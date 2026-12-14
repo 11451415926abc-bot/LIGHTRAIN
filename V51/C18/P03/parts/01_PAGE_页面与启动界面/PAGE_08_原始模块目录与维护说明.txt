@@ -1,0 +1,32 @@
+  <script>
+/* *************************************************************************
+ * 灯雨 LIGHTRAIN · 单文件分区架构索引 (opt67b_clean_v51_c18 · C18 性能试跑（基线 C17）：three r187 本地加载；WebGPURenderer 单实例(?gpu=1 WebGPU后端，默认 forceWebGL:true WebGL2节点后端对照)；19处GLSL降级内置材质近似(PILOT_NODE恒开，原GLSL死分支保留)；阴影改逐灯 LightShadow 调度；Point/Spot 光强×π物理单位重标定；红线/原作盾牌与面板本体未动)
+ * 供开发者与后续任意新对话/新模型快速定位：直接 grep "//#region [MOD_" 即可秒级跳转
+ *
+ * [MOD_00_SHIELD_LOADER]  版本号 APP_VERSION + 早期盾牌异常捕获 + Three.js r187 ESM 三件套多源 CDN 加载（V51-B）
+ * [MOD_01_CONFIG_STORIES] 物理常量 CONFIG + 随机乘客故事对话库
+ * [MOD_02_PHONES_STORAGE] 10款 2026 旗舰/折叠手机参数 + localStorage 自动存档
+ * [MOD_03_AUDIO_RADIO]    WebAudio 合成引擎(四档雨声/阵风/胎噪/6MT声浪) + 本地音频播控
+ * [MOD_04_STATE_ENV_DIST] 核心状态 STATE + 四档雨天预设 + 四大街区自动轮换 + ENV 控制器
+ * [MOD_05_HUD_UI]         顶部单行 HUD 状态栏 + 对话框 + 夜班小结 UI
+ * [MOD_06_SHADERS_PBR]    PBR 管线 + 湿滑路面/人行道/港湾/暗舱遮蔽着色器 + 贴图生成器
+ * [MOD_07_GLASS_RAIN]     3D 前挡风与侧窗水珠/划痕/雨刷刮除/车内起雾物理系统
+ * [MOD_08_COCKPIT_3D]     深空灰+摩卡棕真皮 3D 驾驶舱（仪表台/方向盘/中控/车门/座椅）
+ * [MOD_09_SCREENS_MIRROR] 车内四屏(仪表/HUD/中控/手机)与三后视镜实时 Canvas 绘制
+ * [MOD_10_WORLD_BUILDERS] 港湾/建筑/NPC社会车辆/行人/候车亭/斑马线/多样式隧道/跨江大桥
+ * [MOD_11_INIT3D_SCENE]   Three.js 场景/天空云穹/雨帘/路灯/合批 InstancedMesh/3D雨丝初始化
+ * [MOD_12_UPDATE_LOOP]    主循环 update(dt, timeSec)：驾驶物理/街区轮换/AI车流/光影同步
+ * [MOD_13_INTERACT_BOOT]  3D射线交互/触控油门转向/天气胶囊栏/手机选择器/启动引导
+ * [MOD_14_DIAG_SHIELD]    轻量级 Debug 诊断注册表(DIAG_REGISTRY) + 多Pass性能统计 + 池化辅助线框 + 定格控制
+ *
+ * 【不可违背的工程红线 / DESIGN GUARDRAILS】
+ * 1. 动态光源总数严控 <= 11 盏（含 4 路灯 + 2 NPC + 2 前大灯 + 1 车内扫光 + 1 半球光），禁加逐楼点光源。
+ * 2. 主循环 update() 严禁高频 new Vector3/Color/Matrix4，保持零 GC 与手机 60fps 温控。
+ * 3. 顶部 HUD 严格单行防挤压锁宽（右侧数据与按钮 flex-shrink:0 + nowrap），非必要不新增顶栏按钮。
+ * 4. 隧道内严格保持干燥无落雨、无车尾白雾、玻璃水珠只蒸发不重生；隧道/大桥自动清空沿街建筑与路灯。
+ * 5. 建筑立面保持平整克制法线（写字楼玻璃幕墙禁用凹凸 normalMap），座舱保持深空灰+摩卡棕哑光真皮质感。
+ * 6. 严守 sRGB 色彩管线与单文件直开兼容（纯 Android 端零电脑可运行，无需本地构建服务器）。
+ * 7. 【诊断系统同步规范】每次发版仅需更新 APP_VERSION；增删动态光源、路段类型、物理核心字段或 NPC 池时，
+ *    同步在 [MOD_14_DIAG_SHIELD] 的 DIAG_REGISTRY 对应提供器增减 1 行采集项，确保体检报告与版本永远对齐且关闭面板时 0 GC。
+ ************************************************************************* */
+

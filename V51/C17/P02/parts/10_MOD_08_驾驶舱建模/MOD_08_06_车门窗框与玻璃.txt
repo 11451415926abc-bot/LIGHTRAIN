@@ -1,0 +1,245 @@
+  // 8. 流线软包圆角车门
+  init3DGlassRain();
+  const rearDoorNoCast = [];
+  [-1, 1].forEach(side => {
+    const doorX = side * 0.84;
+    // 真实双层中空车门内板与外钣金
+    const doorLower = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.71, 1.44), dashLeather);
+    doorLower.position.set(side * 0.800, 0.565, -0.135);
+    const doorOuter = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.71, 1.44), hoodPaint);
+    doorOuter.position.set(side * 0.864, 0.565, -0.135);
+    // 柔和圆弧内门肩 + 门肩内外橡胶水切密封条与深邃升降窗槽
+    const doorSill = new THREE.Mesh(makeSquircleGeo(0.056, 0.042, 0.018, 1.38, 0.007), dashLeather);
+    doorSill.position.set(side * 0.795, 0.920, -0.120);
+    const beltOuterTrim = new THREE.Mesh(makeSquircleGeo(0.024, 0.026, 0.006, 1.38, 0.003), pianoDark);
+    beltOuterTrim.position.set(side * 0.854, 0.930, -0.120);
+    const beltSealIn = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 1.35), pianoDark);
+    beltSealIn.position.set(side * 0.821, 0.938, -0.135);
+    const beltSealOut = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 1.35), pianoDark);
+    beltSealOut.position.set(side * 0.841, 0.938, -0.135);
+    const beltSlotDark = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 1.33), beltSlotDarkMat);
+    beltSlotDark.position.set(side * 0.831, 0.931, -0.135);
+    carRig.add(doorOuter, beltOuterTrim, beltSealIn, beltSealOut, beltSlotDark);
+    const doorWood = new THREE.Mesh(makeSquircleGeo(0.018, 0.042, 0.007, 1.26, 0.003), walnutWood);
+    doorWood.position.set(side * 0.786, 0.844, -0.20);
+    const doorTrim = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 1.28), brushedSilver);
+    doorTrim.position.set(side * 0.785, 0.818, -0.20);
+    const doorAmb = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.0042, 1.26), ambientWarmMat);
+    doorAmb.position.set(side * 0.784, 0.810, -0.20);
+    const doorAmbSpill = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.050), ambientSpillMat);
+    doorAmbSpill.rotation.y = -side * (Math.PI / 2);
+    doorAmbSpill.position.set(side * 0.774, 0.784, -0.20);
+    const doorInsert = new THREE.Mesh(makeSquircleGeo(0.022, 0.24, 0.018, 1.18, 0.006), saddleLeather);
+    doorInsert.position.set(side * 0.788, 0.68, -0.18);
+    const armrest = new THREE.Mesh(makeSquircleGeo(0.092, 0.050, 0.020, 0.74, 0.009), saddleLeather);
+    armrest.position.set(side * 0.772, 0.648, -0.12);
+    if (!SHARED.doorArmStitchGeo) {
+      const dg = new THREE.PlaneGeometry(0.68, 0.016);
+      dg.attributes.uv.setXY(0, 0, 1); dg.attributes.uv.setXY(1, 5.8, 1);
+      dg.attributes.uv.setXY(2, 0, 0); dg.attributes.uv.setXY(3, 5.8, 0);
+      dg.attributes.uv.needsUpdate = true;
+      SHARED.doorArmStitchGeo = dg;
+    }
+    const doorArmStitch = new THREE.Mesh(SHARED.doorArmStitchGeo, SHARED.stitchMat);
+    doorArmStitch.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+    doorArmStitch.position.set(side * 0.744, 0.6825, -0.12);
+    carRig.add(doorArmStitch);
+    // 贴合门板内侧的拉手凹框、纤细镀铬拉手拨片、斜切地图储物格围边与哑光微孔音响网罩
+    const handleBezel = new THREE.Mesh(makeSquircleGeo(0.012, 0.044, 0.010, 0.132, 0.002), pianoDark);
+    handleBezel.position.set(side * 0.777, 0.785, -0.44);
+    const handle = new THREE.Mesh(makeSquircleGeo(0.012, 0.017, 0.005, 0.094, 0.0018), satinChrome);
+    handle.position.set(side * 0.771, 0.785, -0.44);
+    const mapPocketWall = new THREE.Mesh(makeSquircleGeo(0.028, 0.145, 0.018, 0.68, 0.005), dashLeather);
+    mapPocketWall.position.set(side * 0.761, 0.405, -0.09);
+    const mapPocketSlot = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.010, 0.64), carpetMat);
+    mapPocketSlot.position.set(side * 0.768, 0.478, -0.09);
+    if (!SHARED.speakerGrilleMat) {
+      const spTex = mkTex(256, 256, (sg) => {
+        sg.fillStyle = '#14171f'; sg.fillRect(0, 0, 256, 256);
+        const radG = sg.createRadialGradient(128, 128, 12, 128, 128, 124);
+        radG.addColorStop(0.0, '#1c212c'); radG.addColorStop(0.88, '#12161e'); radG.addColorStop(1.0, '#0a0c12');
+        sg.fillStyle = radG; sg.beginPath(); sg.arc(128, 128, 122, 0, Math.PI * 2); sg.fill();
+        sg.fillStyle = '#050609';
+        for (let r = 10; r <= 108; r += 10) {
+          const n = Math.max(6, Math.round((2 * Math.PI * r) / 10));
+          for (let k = 0; k < n; k++) {
+            const a = (k / n) * Math.PI * 2;
+            sg.beginPath(); sg.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 2.3, 0, Math.PI * 2); sg.fill();
+          }
+        }
+      });
+      SHARED.speakerGrilleMat = cabMat(new THREE.MeshStandardMaterial({ map: spTex, roughness: 0.72, metalness: 0.28, envMapIntensity: 0.42 }));
+    }
+    const speaker = new THREE.Mesh(new THREE.CircleGeometry(0.072, 24), SHARED.speakerGrilleMat);
+    speaker.rotation.y = -side * (Math.PI / 2); speaker.position.set(side * 0.774, 0.44, -0.55);
+    const speakerTrim = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0028, 8, 28), satinChrome);
+    speakerTrim.rotation.y = -side * (Math.PI / 2); speakerTrim.position.set(side * 0.774, 0.44, -0.55);
+    carRig.add(handleBezel, mapPocketWall, mapPocketSlot, speakerTrim);
+    // 精致小巧、带银边与柔和微光条的真实车窗翘板开关
+    const mkWinSwitch = (wz, action) => {
+      const sw = new THREE.Mesh(makeSquircleGeo(0.022, 0.010, 0.003, 0.032, 0.0015), pianoDark);
+      sw.position.set(side * 0.760, 0.682, wz); sw.rotation.x = 0.16; sw.userData.action = action;
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.003, 0.005), brushedSilver);
+      rim.position.set(side * 0.760, 0.688, wz - 0.012);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.048, 0.064), stalkHitMat);
+      hit.position.set(side * 0.760, 0.686, wz); hit.userData.action = action;
+      carRig.add(sw, rim, hit);
+      interactiveMeshes.push(sw, hit);
+    };
+    if (side === -1) {
+      const swPod = new THREE.Mesh(makeSquircleGeo(0.042, 0.014, 0.008, 0.135, 0.003), pianoDark);
+      swPod.position.set(side * 0.760, 0.674, -0.24);
+      carRig.add(swPod);
+      mkWinSwitch(-0.268, 'window');
+      mkWinSwitch(-0.212, 'windowR');
+    } else {
+      const swPassPod = new THREE.Mesh(makeSquircleGeo(0.040, 0.014, 0.008, 0.078, 0.003), pianoDark);
+      swPassPod.position.set(side * 0.760, 0.674, -0.24);
+      carRig.add(swPassPod);
+      mkWinSwitch(-0.24, 'windowR');
+    }
+    // 圆角倒角 B 柱 + 弧形无缝顶棚侧纵梁饰条
+    const bPillar = new THREE.Mesh(makeSquircleGeo(0.080, 0.64, 0.024, 0.13, 0.008), softTrim);
+    bPillar.position.set(doorX, 1.24, 0.50);
+    const beltAnchor = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.042, 0.042), brushedSilver);
+    beltAnchor.position.set(doorX - side * 0.046, 1.28, 0.46);
+    const beltStrap = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.62, 0.040), pianoDark);
+    beltStrap.position.set(doorX - side * 0.048, 0.97, 0.46);
+    // 与侧窗顶缘共用同一套数学弧线 winTopY(z)
+    const winTopY = (rz) => {
+      const t = Math.max(0, Math.min(1, (rz - (-0.415)) / (1.525 - (-0.415))));
+      return 1.504 + 0.018 * Math.sin(t * Math.PI);
+    };
+    // 左右完全对称的外置扁平冲压上窗框
+    {
+      const sashShape = new THREE.Shape();
+      sashShape.moveTo(-0.752, 1.072);
+      sashShape.lineTo(-0.415, winTopY(-0.415) + 0.030);
+      for (let k = 1; k <= 12; k++) {
+        const sz = -0.415 + (0.895 * k / 12);
+        sashShape.lineTo(sz, winTopY(sz) + 0.030);
+      }
+      sashShape.lineTo(0.480, winTopY(0.480) - 0.008);
+      for (let k = 11; k >= 0; k--) {
+        const sz = -0.415 + (0.895 * k / 12);
+        sashShape.lineTo(sz, winTopY(sz) - 0.008);
+      }
+      sashShape.lineTo(-0.734, 1.070);
+      sashShape.closePath();
+      const sashGeo = new THREE.ExtrudeGeometry(sashShape, { depth: 0.018, bevelEnabled: false });
+      sashGeo.translate(0, 0, -0.009);
+      sashGeo.rotateY(-Math.PI / 2);
+      const doorOuterSash = new THREE.Mesh(sashGeo, pianoDark);
+      doorOuterSash.position.set(side * 0.854, 0, 0);
+      carRig.add(doorOuterSash);
+    }
+    // 连续一体式 EPDM 哑光黑门窗密封胶条
+    {
+      const sealPts = [
+        new THREE.Vector3(side * 0.808, 0.938, -0.822),
+        new THREE.Vector3(side * 0.806, 1.125, -0.680),
+        new THREE.Vector3(side * 0.804, 1.330, -0.520),
+        new THREE.Vector3(side * 0.808, 1.502, -0.375),
+        new THREE.Vector3(side * 0.818, winTopY(-0.10) - 0.004, -0.10),
+        new THREE.Vector3(side * 0.820, winTopY( 0.20) - 0.004,  0.20),
+        new THREE.Vector3(side * 0.820, winTopY( 0.46) - 0.004,  0.46),
+        new THREE.Vector3(side * 0.822, 1.240,  0.478),
+        new THREE.Vector3(side * 0.822, 0.945,  0.478)
+      ];
+      const sealCurve = new THREE.CatmullRomCurve3(sealPts);
+      const sealTube = new THREE.Mesh(new THREE.TubeGeometry(sealCurve, 34, 0.0085, 8, false), rubberSealMat);
+      carRig.add(sealTube);
+    }
+    // 阻尼折叠车顶辅助拉手
+    const addRoofGrab = (gz) => {
+      const gg = new THREE.Group();
+      gg.position.set(side * 0.735, 1.514, gz);
+      const gCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.006, -0.072),
+        new THREE.Vector3(-side * 0.012, -0.014, -0.052),
+        new THREE.Vector3(-side * 0.016, -0.018,  0.000),
+        new THREE.Vector3(-side * 0.012, -0.014,  0.052),
+        new THREE.Vector3(0, 0.006,  0.072)
+      ]);
+      const bar = new THREE.Mesh(new THREE.TubeGeometry(gCurve, 14, 0.0068, 8, false), headlinerAccentMat);
+      [-0.072, 0.072].forEach(ez => {
+        const esc = new THREE.Mesh(makeSquircleGeo(0.022, 0.012, 0.004, 0.024, 0.002), pianoDark);
+        esc.position.set(0, 0.008, ez);
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.004, 0.008), brushedSilver);
+        pin.position.set(-side * 0.003, 0.003, ez);
+        gg.add(esc, pin);
+      });
+      gg.add(bar);
+      carRig.add(gg);
+    };
+    if (side === 1) addRoofGrab(0.04);
+    addRoofGrab(0.96);
+    carRig.add(beltAnchor, beltStrap);
+    // 左右完全对称的哑光黑后视镜三角收口板
+    const triShape = new THREE.Shape();
+    triShape.moveTo(-0.848, 0.938); triShape.lineTo(-0.674, 0.938); triShape.lineTo(-0.742, 1.084); triShape.closePath();
+    const triGeo = new THREE.ExtrudeGeometry(triShape, { depth: 0.028, bevelEnabled: false });
+    triGeo.translate(0, 0, -0.014);
+    triGeo.rotateY(-Math.PI / 2);
+    const mirrorTri = new THREE.Mesh(triGeo, pianoDark); mirrorTri.position.set(side * 0.848, 0, 0);
+    // 严密嵌入顶棚与外窗框夹槽内的弧形侧窗玻璃
+    if (!SHARED.sideWindowGeo) {
+      const wShape = new THREE.Shape();
+      wShape.moveTo(-0.676, 0.934);
+      wShape.lineTo( 0.464, 0.934);
+      wShape.lineTo( 0.464, winTopY(0.464) + 0.012);
+      for (let k = 11; k >= 0; k--) {
+        const wz = -0.408 + (0.872 * k / 12);
+        wShape.lineTo(wz, winTopY(wz) + 0.012);
+      }
+      wShape.lineTo(-0.742, 1.078);
+      wShape.closePath();
+      const wGeo = new THREE.ShapeGeometry(wShape);
+      const uvAttr = wGeo.attributes.uv, posAttr = wGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        uvAttr.setXY(i, (posAttr.getX(i) - (-0.742)) / (0.464 - (-0.742)), (posAttr.getY(i) - 0.934) / (1.534 - 0.934));
+      }
+      uvAttr.needsUpdate = true;
+      SHARED.sideWindowGeo = wGeo;
+    }
+    const sideWinGroup = new THREE.Group();
+    const sideWindow = new THREE.Mesh(SHARED.sideWindowGeo, side === -1 ? sideGlassMatL : sideGlassMatR);
+    sideWindow.rotation.y = -Math.PI / 2; sideWindow.position.set(side * 0.830, 0, 0);
+    sideWindow.renderOrder = 8;
+    sideWinGroup.add(sideWindow);
+    if (side === -1) leftSideWindowGroup = sideWinGroup; else rightSideWindowGroup = sideWinGroup;
+    // 后排车门总成
+    const rDoorLower = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 1.06), dashLeather); rDoorLower.position.set(doorX, 0.56, 1.08);
+    const rDoorSill = new THREE.Mesh(makeSquircleGeo(0.095, 0.044, 0.018, 1.06, 0.006), dashLeather); rDoorSill.position.set(doorX - side * 0.008, 0.922, 1.08);
+    const rDoorWood = new THREE.Mesh(makeSquircleGeo(0.018, 0.036, 0.006, 0.86, 0.003), walnutWood); rDoorWood.position.set(doorX - side * 0.044, 0.840, 1.08);
+    const rDoorAmb = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.0040, 0.84), ambientWarmMat); rDoorAmb.position.set(doorX - side * 0.045, 0.816, 1.08);
+    const rDoorInsert = new THREE.Mesh(makeSquircleGeo(0.020, 0.24, 0.016, 0.82, 0.004), saddleLeather); rDoorInsert.position.set(doorX - side * 0.042, 0.68, 1.08);
+    const rArmrest = new THREE.Mesh(makeSquircleGeo(0.086, 0.048, 0.018, 0.48, 0.007), saddleLeather); rArmrest.position.set(doorX - side * 0.056, 0.65, 1.06);
+    const rHandle = new THREE.Mesh(makeSquircleGeo(0.016, 0.022, 0.006, 0.10, 0.002), brushedSilver); rHandle.position.set(doorX - side * 0.052, 0.785, 0.78);
+    const cPillar = new THREE.Mesh(makeSquircleGeo(0.084, 0.68, 0.024, 0.22, 0.008), softTrim);
+    cPillar.position.set(doorX, 1.22, 1.58); cPillar.rotation.x = -0.34;
+    if (!SHARED.rearSideWinGeo) {
+      const rwShape = new THREE.Shape();
+      rwShape.moveTo(0.555, 0.942); rwShape.lineTo(1.560, 0.942); rwShape.lineTo(1.445, 1.526); rwShape.lineTo(0.555, 1.526); rwShape.closePath();
+      const rwGeo = new THREE.ShapeGeometry(rwShape);
+      const rUv = rwGeo.attributes.uv, rPos = rwGeo.attributes.position;
+      // 固定后窗顶边嵌入顶棚槽且 UV.y 限制在 0..0.93，避免关闭态后窗误现升降玻璃外露亮青切边
+      for (let i = 0; i < rPos.count; i++) rUv.setXY(i, (rPos.getX(i) - 0.555) / 1.005, ((rPos.getY(i) - 0.942) / 0.584) * 0.93);
+      rUv.needsUpdate = true;
+      SHARED.rearSideWinGeo = rwGeo;
+    }
+    const rearSideWindow = new THREE.Mesh(SHARED.rearSideWinGeo, side === -1 ? sideGlassMatL : sideGlassMatR);
+    rearSideWindow.rotation.y = -Math.PI / 2; rearSideWindow.position.set(side * 0.83, 0, 0);
+    rearSideWindow.renderOrder = 8;
+    const rQuarterLower = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.40), dashLeather); rQuarterLower.position.set(doorX, 0.56, 1.78);
+    const rQuarterSill = new THREE.Mesh(makeSquircleGeo(0.095, 0.044, 0.016, 0.40, 0.006), dashLeather); rQuarterSill.position.set(doorX - side * 0.008, 0.922, 1.78);
+    if (!SHARED.cPillarSealGeo) {
+      const cs = new THREE.Shape();
+      cs.moveTo(1.43, 1.515); cs.lineTo(1.52, 1.525); cs.lineTo(1.96, 0.915); cs.lineTo(1.54, 0.915); cs.closePath();
+      const cGeo = new THREE.ExtrudeGeometry(cs, { depth: 0.082, bevelEnabled: false });
+      cGeo.rotateY(-Math.PI / 2); cGeo.translate(0.041, 0, 0);
+      SHARED.cPillarSealGeo = cGeo;
+    }
+    const cPillarSeal = new THREE.Mesh(SHARED.cPillarSealGeo, dashLeather); cPillarSeal.position.set(doorX, 0, 0);
+    rearDoorNoCast.push(rDoorLower, rDoorSill, rDoorWood, rDoorInsert, rArmrest, rHandle, cPillar, rQuarterLower, rQuarterSill, cPillarSeal);
+    carRig.add(rDoorLower, rDoorSill, rDoorWood, rDoorAmb, rDoorInsert, rArmrest, rHandle, cPillar, rearSideWindow, rQuarterLower, rQuarterSill, cPillarSeal);

@@ -1,0 +1,84 @@
+    /* 四档雨天与前车距离弹出胶囊栏 */
+    #weather-bar, #radar-bar {
+      position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+      right: max(14px, env(safe-area-inset-right)); z-index: 28;
+      background: rgba(9, 13, 21, 0.84); border: 1px solid rgba(214, 226, 244, 0.16);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 11px; padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48); transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .w-chip {
+      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(214, 226, 244, 0.13);
+      color: rgba(232, 238, 248, 0.84); border-radius: 8px; padding: 5px 11px;
+      font-size: 11.5px; letter-spacing: 0.05em; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 58px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .w-chip small { font-size: 8.5px; color: var(--dim); letter-spacing: 0.02em; }
+    .w-chip:active { transform: scale(0.95); }
+    .w-chip.active { background: rgba(122, 184, 245, 0.22); border-color: rgba(122, 184, 245, 0.68); color: #eef6ff; font-weight: 600; }
+    .w-chip.active small { color: var(--blue); }
+    .w-chip[data-weather="storm"].active { background: rgba(242, 211, 152, 0.20); border-color: rgba(242, 211, 152, 0.68); color: var(--warm); }
+    .w-chip[data-weather="storm"].active small { color: var(--warm); }
+    .w-chip[data-aeb="0"].active { background: rgba(245, 158, 11, 0.20); border-color: rgba(245, 158, 11, 0.65); color: #fde68a; }
+    .w-chip[data-aeb="0"].active small { color: #fcd34d; }
+    .w-chip[data-aeb="3"].active { background: rgba(125, 211, 176, 0.20); border-color: rgba(125, 211, 176, 0.66); color: #d1fae5; }
+    .w-chip[data-aeb="3"].active small { color: var(--mint); }
+
+
+    /* 中上部轻提示 */
+    #toast {
+      position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 50px); left: 50%;
+      transform: translateX(-50%) translateY(-5px); padding: 5.5px 15px 5.5px 12px; border-radius: 99px;
+      background: rgba(10, 14, 22, 0.58); border: 1px solid rgba(212, 226, 246, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      font-size: 11px; font-weight: 500; letter-spacing: 0.05em; color: rgba(236, 242, 252, 0.90);
+      display: inline-flex; align-items: center; gap: 7px; opacity: 0; pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.26s ease; z-index: 60;
+      white-space: nowrap; max-width: 72vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(170, 208, 248, 0.80); box-shadow: 0 0 6px rgba(170, 208, 248, 0.55); flex-shrink: 0;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 底部操控层 */
+    #controls-bar {
+      position: absolute; left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between;
+      align-items: flex-end; pointer-events: none; z-index: 25;
+    }
+    .ctrl-cluster { display: flex; align-items: flex-end; pointer-events: none; }
+    .ctrl-steer-group { gap: 16px; }
+    .ctrl-pedal-group { gap: 18px; }
+    .steer-btn, .pedal {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(18, 24, 36, 0.64) 0%, rgba(9, 13, 21, 0.72) 100%);
+      border: 1px solid rgba(214, 226, 244, 0.17);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: rgba(232, 240, 250, 0.88); display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.09s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
+    }
+    .steer-btn svg, .pedal-brake svg, .pedal-gas svg { display: block; }
+    .steer-btn { width: 68px; height: 58px; border-radius: 17px; }
+    .steer-btn svg { width: 26px; height: 26px; }
+    .pedal-brake { width: 72px; height: 56px; border-radius: 16px; }
+    .pedal-brake svg { width: 32px; height: 28px; }
+    .pedal-gas { width: 68px; height: 78px; border-radius: 17px; }
+    .pedal-gas svg { width: 30px; height: 42px; }
+    .steer-btn.active, .pedal-gas.active, .pedal-brake.active { transform: scale(0.94); }
+    .steer-btn.active {
+      background: linear-gradient(180deg, rgba(148, 197, 255, 0.22) 0%, rgba(110, 165, 232, 0.18) 100%);
+      border-color: rgba(186, 218, 255, 0.50); box-shadow: 0 3px 14px rgba(122, 184, 245, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18); color: #ffffff;
+    }
+    .pedal-gas.active {
+      background: linear-gradient(180deg, rgba(218, 232, 252, 0.20) 0%, rgba(168, 196, 232, 0.15) 100%);
+      border-color: rgba(226, 238, 255, 0.50); box-shadow: 0 3px 16px rgba(186, 214, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.20); color: #ffffff;
+    }
+    .pedal-brake.active {
+      background: linear-gradient(180deg, rgba(220, 74, 74, 0.24) 0%, rgba(168, 42, 42, 0.22) 100%);
+      border-color: rgba(248, 120, 120, 0.56); box-shadow: 0 3px 16px rgba(220, 74, 74, 0.22), inset 0 1px 0 rgba(255, 210, 210, 0.18); color: #fecaca;
+    }
+

@@ -1,0 +1,182 @@
+function toggleScreenSound() {
+  AUDIO.init();
+  AUDIO.soundLevel = (AUDIO.soundLevel + 1) % 3;
+  RADIO_PLAYER.syncMute();
+  const btn = document.getElementById('btn-sound');
+  const labels = ['静音', '音效', '增强'];
+  if (btn) {
+    btn.textContent = labels[AUDIO.soundLevel];
+    btn.classList.toggle('active', AUDIO.soundLevel > 0);
+  }
+  if (AUDIO.soundLevel > 0) AUDIO.playClick(620);
+  UI.toast(['已静音', '标准车内声场', '增强雨夜声场'][AUDIO.soundLevel], 1400);
+}
+document.getElementById('btn-sound').addEventListener('click', toggleScreenSound);
+
+function toggleCruise() {
+  if (!STATE.started || STATE.paused) return;
+  AUDIO.playClick(700);
+  STATE.cruiseOn = !STATE.cruiseOn;
+  if (STATE.cruiseOn) {
+    if (STATE.handbrakeOn) STATE.handbrakeOn = false;
+    if (STATE.autoHoldActive) STATE.autoHoldActive = false;
+    STATE.cruiseTarget = STATE.speed > 20 ? Math.min(180, Math.max(40, Math.round(STATE.speed))) : 55;
+    UI.toast(`定速巡航 · ${STATE.cruiseTarget} km/h`, 1800);
+  } else {
+    UI.toast('定速巡航已关闭', 1400);
+  }
+  markScreensDirty(false);
+}
+
+document.getElementById('btn-recenter').addEventListener('click', () => {
+  STATE.targetLookYaw = 0; STATE.targetLookPitch = 0; STATE.lookIdleTimer = 0;
+});
+
+function reqFull() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) {
+    el.requestFullscreen().then(() => {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    }).catch(() => {});
+  }
+}
+document.getElementById('btn-full').addEventListener('click', reqFull);
+document.getElementById('btn-force-land').addEventListener('click', reqFull);
+document.getElementById('btn-start').addEventListener('click', () => {
+  AUDIO.init();
+  STATE.started = true;
+  document.getElementById('start-overlay').classList.add('hidden');
+  if (STORAGE.warning) UI.toast(STORAGE.warning,5300);
+  else UI.toast('C19 独立存档 · 轻踩油门出发',2600);
+});
+
+function syncPhoneDispatchBtn() {
+  const b = document.getElementById('btn-phone-dispatch');
+  if (!b) return;
+  b.textContent = STATE.dispatchOn ? '● 在线接单中' : '○ 自由巡航';
+  b.classList.toggle('active', STATE.dispatchOn);
+}
+
+let phonePickerCat = 'all';
+let phonePickerRenderedCat = '';
+let ppTrackMoved = 0;
+
+function renderPhonePicker() {
+  const track = document.getElementById('phone-picker-track');
+  if (!track) return;
+  track.textContent = '';
+  for (let i = 0; i < PHONE_MODELS.length; i++) {
+    const m = PHONE_MODELS[i];
+    if (phonePickerCat !== 'all' && m.cat !== phonePickerCat) continue;
+    const card = document.createElement('div');
+    card.className = 'pp-card' + (STATE.phoneModel === m.id ? ' active' : '');
+    const hexCss = '#' + m.frameHex.toString(16).padStart(6, '0');
+    const cutHtml = m.cutout === 'island' ? '<div class="pp-cutout-pill"></div>'
+      : (m.cutout === 'tri' ? '<div class="pp-cutout-tri"></div>'
+      : (m.cutout === 'pill' ? '<div class="pp-cutout-pill"></div>'
+      : (m.cutout === 'dotR' ? '<div class="pp-cutout-dot-r"></div>' : '<div class="pp-cutout-dot"></div>')));
+    const creaseHtml = m.layout === 'fold' ? '<div class="pp-crease" style="left:50%"></div>'
+      : (m.layout === 'trifold' ? '<div class="pp-crease" style="left:33%"></div><div class="pp-crease" style="left:66%"></div>' : '');
+    card.innerHTML =
+      `<div class="pp-mockup-stage">` +
+        `<div class="pp-device" style="width:${m.mw}px;height:${m.mh}px;border-radius:${m.mr}px;border-color:${hexCss};background:linear-gradient(155deg,${m.bgTop} 0%,${m.bgBot} 100%);">` +
+          `${cutHtml}${creaseHtml}` +
+          `<div class="pp-ui-card" style="background:${m.cardBg};border-color:${m.accent};"></div>` +
+          `<div class="pp-ui-bar" style="border-color:${m.accent};background:${m.cardBg};"></div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="pp-name">${m.name}</div>` +
+      `<div class="pp-spec">${m.desc}</div>` +
+      `<div class="pp-tag">${STATE.phoneModel === m.id ? '使用中 · ' + m.colorName : m.tag}</div>`;
+    card.dataset.mid = m.id;
+    card.addEventListener('click', () => {
+      if (ppTrackMoved > 10) return;
+      AUDIO.playClick(760);
+      applyPhoneModel(m.id, true);
+      syncPhonePickerActive();
+      UI.toast(`已更换：${m.name}（${m.colorName}）`, 1800);
+    });
+    track.appendChild(card);
+  }
+  phonePickerRenderedCat = phonePickerCat;
+  syncPhoneDispatchBtn();
+}
+
+function syncPhonePickerActive() {
+  const track = document.getElementById('phone-picker-track');
+  if (!track) return;
+  const cards = track.children;
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i], mid = c.dataset.mid;
+    const isAct = (mid === STATE.phoneModel);
+    c.classList.toggle('active', isAct);
+    const m = PHONE_MODELS.find(x => x.id === mid);
+    const tag = c.querySelector('.pp-tag');
+    if (m && tag) tag.textContent = isAct ? ('使用中 · ' + m.colorName) : m.tag;
+  }
+}
+
+(function setupPhonePickerControls() {
+  const track = document.getElementById('phone-picker-track');
+  const tabs = document.getElementById('pp-tabs');
+  if (tabs) {
+    tabs.addEventListener('click', e => {
+      const btn = e.target.closest('.pp-tab');
+      if (!btn) return;
+      AUDIO.playClick(640);
+      phonePickerCat = btn.dataset.cat || 'all';
+      tabs.querySelectorAll('.pp-tab').forEach(b => b.classList.toggle('active', b === btn));
+      if (track) track.scrollLeft = 0;
+      renderPhonePicker();
+    });
+  }
+  const prevB = document.getElementById('pp-prev');
+  const nextB = document.getElementById('pp-next');
+  if (prevB && track) prevB.addEventListener('click', () => { AUDIO.playClick(540); track.scrollBy({ left: -240, behavior: 'smooth' }); });
+  if (nextB && track) nextB.addEventListener('click', () => { AUDIO.playClick(580); track.scrollBy({ left:  240, behavior: 'smooth' }); });
+  // 鼠标拖拽兼容
+  if (track) {
+    let mDown = false, startX = 0, startScroll = 0;
+    track.addEventListener('pointerdown', e => {
+      ppTrackMoved = 0;
+      if (e.pointerType !== 'mouse') return;
+      mDown = true; startX = e.clientX; startScroll = track.scrollLeft;
+      track.classList.add('dragging');
+    });
+    window.addEventListener('pointermove', e => {
+      if (!mDown) return;
+      const dx = e.clientX - startX;
+      ppTrackMoved = Math.abs(dx);
+      track.scrollLeft = startScroll - dx;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!mDown) return;
+      mDown = false;
+      track.classList.remove('dragging');
+    });
+  }
+})();
+
+function closePhonePicker() {
+  if (!STATE.phonePickerOpen) return;
+  STATE.phonePickerOpen = false;
+  document.getElementById('phone-picker-overlay').classList.add('hidden');
+}
+
+function openPhonePicker() {
+  closeWeatherBar();
+  closeRadarBar();
+  releaseAllInputs();
+  if (STATE.cruiseOn) {
+    STATE.cruiseOn = false;
+    UI.toast('进入换机界面，已自动退出巡航并柔和减速', 1800);
+  } else if (STATE.speed > 20) {
+    UI.toast('换机期间车辆将柔和减速以保安全', 1600);
+  }
+  STATE.phonePickerOpen = true;
+  if (phonePickerRenderedCat !== phonePickerCat) renderPhonePicker();
+  else { syncPhonePickerActive(); syncPhoneDispatchBtn(); }
+  // 不暂停 3D 场景！毛玻璃背后保持实时雨景、雨刷与街灯流动渲染
+  document.getElementById('phone-picker-overlay').classList.remove('hidden');
+}
+

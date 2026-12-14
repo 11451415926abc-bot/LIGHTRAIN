@@ -1,0 +1,161 @@
+function configureTunnel(lenMeters, styleIdx) {
+  if (!tunnelObj) return;
+  const T = tunnelObj;
+  const st = TUNNEL_STYLES[styleIdx % TUNNEL_STYLES.length];
+  T.curLen = lenMeters;
+  T.styleIdx = styleIdx % TUNNEL_STYLES.length;
+  T.style = st;
+  const namePool = lenMeters <= 1150 ? st.namesS : (lenMeters <= 1650 ? st.namesM : st.namesL);
+  T.name = namePool[Math.floor(VRAND() * namePool.length)];
+  // 1. 缩放 5 层主壳体 & 同步防火搪瓷壁面 / 喷涂拱顶 / 玻璃天幕贴图平铺比例
+  T.shellGroup.scale.z = lenMeters;
+  const wTex = T.styleWallTexes[T.styleIdx];
+  wTex.repeat.set(Math.max(24, Math.round(lenMeters / 10)), 1);
+  if (T.innerWallMat.normalMap) T.innerWallMat.normalMap.repeat.set(Math.max(24, Math.round(lenMeters / 10)), 1);
+  T.innerWallMat.map = wTex;
+  T.innerWallMat.emissiveMap = wTex;
+  T.innerWallMat.emissive.setHex(st.wallEmissive);
+  T.innerWallMat.emissiveIntensity = st.wallEmInt;
+  T.innerWallMat.needsUpdate = true;
+  T.vaultMat = st.skyDome ? T.glassVaultMat : T.concreteVaultMat;
+  T.vault.material = T.vaultMat;
+  if (st.skyDome) {
+    T.skyDomeTex.repeat.set(1, Math.max(22, Math.round(lenMeters / 18)));
+    T.vaultMat.map = T.skyDomeTex;
+    T.vaultMat.emissiveMap = null;
+    T.vaultMat.color.setHex(st.vaultHex);
+    T.vaultMat.emissive.setHex(st.vaultEmissive);
+    T.vaultMat.emissiveIntensity = 0.22;
+    T.vaultMat.transparent = true;
+    T.vaultMat.opacity = 0.94;
+    T.vaultMat.depthWrite = false;
+    T.vaultMat.roughness = 0.16;
+    T.vaultMat.metalness = 0.24;
+    T.vaultMat.envMapIntensity = 0.92;
+    if (T.vault) T.vault.renderOrder = 3;
+  } else {
+    T.vaultConcreteTex.repeat.set(1, Math.max(24, Math.round(lenMeters / 14)));
+    T.vaultMat.map = T.vaultConcreteTex;
+    T.vaultMat.emissiveMap = T.vaultConcreteTex;
+    T.vaultMat.color.setHex(st.vaultHex);
+    T.vaultMat.emissive.setHex(st.vaultEmissive);
+    T.vaultMat.emissiveIntensity = 0.26;
+    T.vaultMat.transparent = false;
+    T.vaultMat.opacity = 1.0;
+    T.vaultMat.depthWrite = true;
+    T.vaultMat.roughness = 0.84;
+    T.vaultMat.metalness = 0.04;
+    T.vaultMat.envMapIntensity = 0.38;
+    if (T.vault) T.vault.renderOrder = 0;
+  }
+  T.stripMat.color.setHex(st.ledHex);
+  T.stripGlowMat.color.setHex(st.haloHex);
+  if (T.stripHaloTex) {
+    // 精确锁定 16m 顶灯物理间距，使亮峰与 ledBarInst (-halfL+6+16n) 及车内 cabinSweepLight 100% 同相
+    T.stripHaloTex.repeat.set(1, (0.999 * lenMeters) / 16.0);
+    T.stripHaloTex.offset.y = ((0.5 - (6.0 - 0.0005 * lenMeters) / 16.0) % 1.0 + 1.0) % 1.0;
+  }
+  // 2. 精准定位削竹洞门 & 重绘入口龙门信息牌
+  const halfL = lenMeters * 0.5;
+  T.portalIn.position.z = halfL;
+  T.portalOut.position.z = -halfL;
+  const c = T.inSignCtx;
+  c.fillStyle = '#0c2748'; c.fillRect(0, 0, 768, 176);
+  c.strokeStyle = '#f8fafc'; c.lineWidth = 7; c.strokeRect(6, 6, 756, 164);
+  c.fillStyle = '#ffffff'; c.font = 'bold 50px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(T.name, 384, 62);
+  c.fillStyle = '#fde68a'; c.font = 'bold 28px sans-serif';
+  c.fillText(`全长 ${formatDistLen(lenMeters)} · 净宽 15.7m · 限高 4.5m · 限速 80`, 384, 128);
+  T.inSignTex.needsUpdate = true;
+  // 3. 按当前长度重排全部 8 组内部 InstancedMesh，并用精确 .count 裁除死实例
+  let k = 0;
+  for (let z = -halfL + 12; z <= halfL - 12 && k < 146; z += 16) setInstBox(T.ribInst, k++, 0, 0, z, 1, 1, 1);
+  T.ribInst.count = k; T.ribInst.visible = k > 0; T.ribInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 6; z <= halfL - 6 && k < 310; ) {
+    const nearEnd = (halfL - Math.abs(z)) < 32;
+    setInstBox(T.ledBarInst, k++, -3.8, 6.86, z, 1, 1, 1);
+    if (k < 310) setInstBox(T.ledBarInst, k++, 3.8, 6.86, z, 1, 1, 1);
+    z += nearEnd ? 8 : 16;
+  }
+  T.ledBarInst.count = k; T.ledBarInst.visible = k > 0; T.ledBarInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 24; z <= halfL - 24 && k < 99; z += 48) {
+    setInstBox(T.evInst, k++, -9.02, 2.55, z, 1, 1, 1);
+    setInstBox(T.evInst, k++,  9.02, 2.55, z, 1, 1, 1);
+  }
+  T.evInst.count = k; T.evInst.visible = k > 0; T.evInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 36; z <= halfL - 36 && k < 69; z += 72) {
+    setInstBox(T.sosInst, k++, -8.98, 1.72, z, 1, 1, 1);
+    setInstBox(T.sosInst, k++,  8.98, 1.72, z, 1, 1, 1);
+  }
+  T.sosInst.count = k; T.sosInst.visible = k > 0; T.sosInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 8; z <= halfL - 8 && k < 289; z += 16) {
+    setInstBox(T.delinInst, k++, -7.96, 1.04, z, 1, 1, 1);
+    setInstBox(T.delinInst, k++,  7.96, 1.04, z, 1, 1, 1);
+  }
+  T.delinInst.count = k; T.delinInst.visible = k > 0; T.delinInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 48; z <= halfL - 48 && k < 51; z += 96) {
+    setInstBox(T.fanInst, k++, -2.3, 6.46, z, 1, 1, 1);
+    setInstBox(T.fanInst, k++,  2.3, 6.46, z, 1, 1, 1);
+  }
+  T.fanInst.count = k; T.fanInst.visible = k > 0; T.fanInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 60; z <= halfL - 60 && k < 43; z += 120) {
+    setInstBox(T.laneArrowInst, k++, 2.0, 6.45, z, 1, 1, 1);
+    setInstBox(T.laneArrowInst, k++, 5.4, 5.95, z, 1, 1, 1);
+  }
+  T.laneArrowInst.count = k; T.laneArrowInst.visible = k > 0; T.laneArrowInst.instanceMatrix.needsUpdate = true;
+  k = 0;
+  for (let z = -halfL + 6; z <= halfL - 6 && k < 389; z += 12) {
+    setInstBox(T.catEyeInst, k++, -7.48, 0.025, z, 1, 1, 1);
+    setInstBox(T.catEyeInst, k++,  7.48, 0.025, z, 1, 1, 1);
+  }
+  T.catEyeInst.count = k; T.catEyeInst.visible = k > 0; T.catEyeInst.instanceMatrix.needsUpdate = true;
+}
+
+function placeSpecialSegment(obj, segLen, desiredStartZ, otherZone) {
+  if (!obj) return;
+  const sz = desiredStartZ;
+  obj.zone.startZ = sz;
+  obj.zone.endZ = sz + segLen;
+  obj.midZ = sz + segLen * 0.5;
+  obj.notified = false;
+  // 防连环重排吞没远端港湾或斑马线
+  const ezFinal = obj.zone.endZ;
+  for(const st of stationPool)if(st.worldZ>=sz-100 && st.worldZ<=ezFinal+100)
+    st.worldZ=adjustNonOverlappingZ(ezFinal+115,true,true,true,st);
+  if (typeof adjustNonOverlappingZ === 'function') {
+    for (let i = 0; i < bayPool.length; i++) {
+      const b = bayPool[i];
+      if (b.worldZ >= sz - 125 && b.worldZ <= ezFinal + 125) {
+        b.worldZ = adjustNonOverlappingZ(ezFinal + 150, true, true, true, b);
+      }
+    }
+    for (let i = 0; i < crosswalkPool.length; i++) {
+      const cw = crosswalkPool[i];
+      if (cw.worldZ >= sz - 185 && cw.worldZ <= ezFinal + 185) {
+        cw.worldZ = adjustNonOverlappingZ(ezFinal + 205, true, true, true, cw);
+        cw.checked = false;
+        resetCrosswalkPed(cw);
+      }
+    }
+  }
+  if (gantryObj && gantryObj.worldZ >= sz - 95 && gantryObj.worldZ <= ezFinal + 95 && typeof placeHighwayGantry === 'function') {
+    placeHighwayGantry(Math.max(STATE.carZ + 180, ezFinal + 110));
+  }
+  worldInstDirty = true;
+}
+
+let lastTunnelStyleIdx = -1;
+function placeTunnel(desiredStartZ) {
+  if (!tunnelObj) return;
+  const len=1120, sIdx=1;
+  lastTunnelStyleIdx = sIdx;
+  configureTunnel(len, sIdx);
+  placeSpecialSegment(tunnelObj, len, desiredStartZ, bridgeObj ? bridgeObj.zone : null);
+}
+

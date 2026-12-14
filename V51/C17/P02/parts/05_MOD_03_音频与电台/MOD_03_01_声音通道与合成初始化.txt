@@ -1,0 +1,231 @@
+//#region [MOD_03_AUDIO_RADIO]
+/* =========================================================
+ * 3. 音频引擎 AUDIO
+ * ========================================================= */
+const AUDIO = {
+  ctx: null, inited: false,
+  soundLevel: 1, // 0=静音, 1=标准声场, 2=增强声场（四档雨势、车顶滴答声与风声由 ENV 实时驱动）
+  rainGain: null, rainLP: null, rainGlassDip: null,
+  patterGain: null, patterLP: null,
+  windGain: null, windBP: null,
+  tireGain: null, tireBP: null,
+  fanGain: null,
+  engineOsc: null, engineGain: null, motorHarmOsc: null, motorHarmGain: null,
+  masterComp: null, outNode: null,
+  windBuf: null, tireBuf: null,
+  dropTimer: 0.12,
+  _updAccum: 0.05,
+  _lastSoundLvl: -1,
+  setPaused(paused) {
+    if (!this.inited || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (paused) {
+      if (this.rainGain) this.rainGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.patterGain) this.patterGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.windGain) this.windGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.tireGain) this.tireGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.fanGain) this.fanGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.engineGain) this.engineGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.motorHarmGain) this.motorHarmGain.gain.setTargetAtTime(0, now, 0.06);
+    } else {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      this._lastSoundLvl = -1;
+      this._updAccum = 0.05;
+    }
+  },
+  // 生成双声道去相关无缝循环粉红噪底
+  _makeStereoPinkBuf(sec, seedSalt) {
+    const sr = this.ctx.sampleRate;
+    const len = Math.floor(sr * sec);
+    const xfade = Math.min(Math.floor(sr * 0.45), Math.floor(len * 0.2));
+    const buf = this.ctx.createBuffer(2, len, sr);
+    let s = (seedSalt >>> 0) || 13579;
+    const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 4294967296) * 2 - 1; };
+    for (let ch = 0; ch < 2; ch++) {
+      const out = buf.getChannelData(ch);
+      const tmp = new Float32Array(len + xfade);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len + xfade; i++) {
+        const w = rand();
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+        b6 = w * 0.115926;
+        tmp[i] = pink;
+      }
+      for (let i = 0; i < len; i++) {
+        if (i < xfade) {
+          const t = i / xfade;
+          const a = Math.sin(t * Math.PI * 0.5);
+          const b = Math.cos(t * Math.PI * 0.5);
+          out[i] = tmp[i] * a + tmp[len + i] * b;
+        } else {
+          out[i] = tmp[i];
+        }
+      }
+    }
+    return buf;
+  },
+  // 生成双声道车顶铁皮+挡风玻璃真实雨滴敲击无缝循环缓冲
+  _makeRainPatterBuf(sec) {
+    const sr = this.ctx.sampleRate;
+    const len = Math.floor(sr * sec);
+    const buf = this.ctx.createBuffer(2, len, sr);
+    const chL = buf.getChannelData(0);
+    const chR = buf.getChannelData(1);
+    let s = 918273645;
+    const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    // 1. 极微弱雨丝气垫底纹，防止雨点之间过于干涩
+    for (let i = 0; i < len; i++) {
+      chL[i] = (rand() * 2 - 1) * 0.012;
+      chR[i] = (rand() * 2 - 1) * 0.012;
+    }
+    // 2. 散布 ~1040 颗立体声随机雨点敲击
+    const totalDrops = 1040;
+    for (let d = 0; d < totalDrops; d++) {
+      const start = Math.floor(rand() * len);
+      const isGlass = rand() < 0.42;
+      const pan = rand(); // 0=左, 1=右
+      const gL = Math.cos(pan * Math.PI * 0.5);
+      const gR = Math.sin(pan * Math.PI * 0.5);
+      const amp = (isGlass ? 0.095 : 0.135) * (0.35 + Math.pow(rand(), 1.8) * 1.15);
+      const durMs = isGlass ? (2.5 + rand() * 4.5) : (5.0 + rand() * 9.0);
+      const durSamp = Math.max(24, Math.floor(sr * durMs * 0.001));
+      const f0 = isGlass ? (1250 + rand() * 2100) : (260 + rand() * 380);
+      const fEnd = isGlass ? f0 * (1.18 + rand() * 0.24) : f0 * 0.68;
+      const decay = isGlass ? (5.2 + rand() * 3.0) : (3.6 + rand() * 2.2);
+      let phase = rand() * 6.283;
+      for (let k = 0; k < durSamp; k++) {
+        const u = k / durSamp;
+        const env = Math.sin(Math.min(1, u * 7.5) * Math.PI * 0.5) * Math.exp(-u * decay);
+        const freq = f0 + (fEnd - f0) * u;
+        phase += (6.2831853 * freq) / sr;
+        const microNoise = (rand() * 2 - 1) * (isGlass ? 0.42 : 0.55);
+        const sig = (Math.sin(phase) * 0.68 + microNoise * 0.32) * env * amp;
+        const idx = (start + k) % len;
+        chL[idx] += sig * gL;
+        chR[idx] += sig * gR;
+      }
+    }
+    // 软限幅防止多滴重叠削波
+    for (let i = 0; i < len; i++) {
+      chL[i] = Math.tanh(chL[i] * 1.35) * 0.78;
+      chR[i] = Math.tanh(chR[i] * 1.35) * 0.78;
+    }
+    return buf;
+  },
+  init() {
+    if (this.inited) {
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+      if (this.ctx.createDynamicsCompressor) {
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -6;
+        comp.knee.value = 12;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.12;
+        comp.connect(this.ctx.destination);
+        this.masterComp = comp;
+        this.outNode = comp;
+      } else {
+        this.outNode = this.ctx.destination;
+      }
+      // 4 条完全独立、精简质数时长、双声道去相关的无缝缓冲
+      const rainBedBuf    = this._makeStereoPinkBuf(3.7, 104729);
+      const rainPatterBuf = this._makeRainPatterBuf(4.3);
+      this.windBuf        = this._makeStereoPinkBuf(3.1, 224737);
+      this.tireBuf        = this._makeStereoPinkBuf(2.9, 350377);
+      // 1. 车外宽广雨幕环境底噪层
+      const rSrc = this.ctx.createBufferSource(); rSrc.buffer = rainBedBuf; rSrc.loop = true;
+      const rHP = this.ctx.createBiquadFilter(); rHP.type = 'highpass'; rHP.frequency.value = 175; rHP.Q.value = 0.60;
+      this.rainLP = this.ctx.createBiquadFilter(); this.rainLP.type = 'lowpass'; this.rainLP.frequency.value = 1150; this.rainLP.Q.value = 0.55;
+      this.rainGlassDip = this.ctx.createBiquadFilter(); this.rainGlassDip.type = 'peaking';
+      this.rainGlassDip.frequency.value = 2300; this.rainGlassDip.Q.value = 0.9; this.rainGlassDip.gain.value = -4.0;
+      this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
+      rSrc.connect(rHP); rHP.connect(this.rainLP); this.rainLP.connect(this.rainGlassDip);
+      this.rainGlassDip.connect(this.rainGain); this.rainGain.connect(this.outNode);
+      rSrc.start(0, 0.3);
+      // 2. 车顶铁皮与挡风玻璃雨滴敲击声层
+      const pSrc = this.ctx.createBufferSource(); pSrc.buffer = rainPatterBuf; pSrc.loop = true;
+      const pHP = this.ctx.createBiquadFilter(); pHP.type = 'highpass'; pHP.frequency.value = 210; pHP.Q.value = 0.55;
+      this.patterLP = this.ctx.createBiquadFilter(); this.patterLP.type = 'lowpass'; this.patterLP.frequency.value = 2100; this.patterLP.Q.value = 0.55;
+      this.patterGain = this.ctx.createGain(); this.patterGain.gain.value = 0;
+      pSrc.connect(pHP); pHP.connect(this.patterLP); this.patterLP.connect(this.patterGain);
+      this.patterGain.connect(this.outNode);
+      pSrc.start(0, 1.1);
+      // 3. 自然室外阵风与跨江风声层
+      const wSrc = this.ctx.createBufferSource(); wSrc.buffer = this.windBuf; wSrc.loop = true;
+      this.windBP = this.ctx.createBiquadFilter(); this.windBP.type = 'bandpass'; this.windBP.frequency.value = 290; this.windBP.Q.value = 0.62;
+      const wLP = this.ctx.createBiquadFilter(); wLP.type = 'lowpass'; wLP.frequency.value = 640; wLP.Q.value = 0.5;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0;
+      wSrc.connect(this.windBP); this.windBP.connect(wLP); wLP.connect(this.windGain);
+      this.windGain.connect(this.outNode);
+      wSrc.start(0, 1.4);
+      // 4. 湿润柏油路面高速胎噪（独立缓冲，丝滑沙沙水路胎声）
+      const tSrc = this.ctx.createBufferSource(); tSrc.buffer = this.tireBuf; tSrc.loop = true;
+      this.tireBP = this.ctx.createBiquadFilter(); this.tireBP.type = 'bandpass'; this.tireBP.frequency.value = 1150; this.tireBP.Q.value = 0.70;
+      const tLP = this.ctx.createBiquadFilter(); tLP.type = 'lowpass'; tLP.frequency.value = 2600;
+      this.tireGain = this.ctx.createGain(); this.tireGain.gain.value = 0;
+      tSrc.connect(this.tireBP); this.tireBP.connect(tLP); tLP.connect(this.tireGain);
+      this.tireGain.connect(this.outNode);
+      tSrc.start(0, 0.9);
+      // 5. 车内空调暖风/除雾低频柔和风声（独立播放速率避免与任何风声同相）
+      const fSrc = this.ctx.createBufferSource(); fSrc.buffer = this.windBuf; fSrc.loop = true; fSrc.playbackRate.value = 0.87;
+      const fBP = this.ctx.createBiquadFilter(); fBP.type = 'bandpass'; fBP.frequency.value = 310; fBP.Q.value = 0.85;
+      this.fanGain = this.ctx.createGain(); this.fanGain.gain.value = 0;
+      fSrc.connect(fBP); fBP.connect(this.fanGain); this.fanGain.connect(this.outNode);
+      fSrc.start(0, 2.2);
+      // 6. 燃油车六缸/涡轮发动机声浪合成
+      this.engineOsc = this.ctx.createOscillator(); this.engineOsc.type = 'sawtooth'; this.engineOsc.frequency.value = 38;
+      const eLP = this.ctx.createBiquadFilter(); eLP.type = 'lowpass'; eLP.frequency.value = 140;
+      this.engineGain = this.ctx.createGain(); this.engineGain.gain.value = 0;
+      this.engineOsc.connect(eLP); eLP.connect(this.engineGain); this.engineGain.connect(this.outNode);
+      this.engineOsc.start();
+      this.motorHarmOsc = this.ctx.createOscillator(); this.motorHarmOsc.type = 'triangle'; this.motorHarmOsc.frequency.value = 76;
+      const mBP = this.ctx.createBiquadFilter(); mBP.type = 'lowpass'; mBP.frequency.value = 245;
+      this.motorHarmGain = this.ctx.createGain(); this.motorHarmGain.gain.value = 0;
+      this.motorHarmOsc.connect(mBP); mBP.connect(this.motorHarmGain); this.motorHarmGain.connect(this.outNode);
+      this.motorHarmOsc.start();
+      this.inited = true;
+    } catch (e) {}
+  },
+  // 实时近景挡风玻璃/车顶单滴微敲（为自然雨声增添有机立体声细节，极低开销）
+  _playSingleGlassDrop(intensity, openCurve, rainMult) {
+    if (!this.ctx || this.soundLevel === 0) return;
+    try {
+      const now = this.ctx.currentTime;
+      const isGlass = P02random() < 0.55;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      const f0 = isGlass ? (950 + P02random() * 1450) : (210 + P02random() * 240);
+      const dur = isGlass ? (0.012 + P02random() * 0.016) : (0.020 + P02random() * 0.022);
+      o.frequency.setValueAtTime(f0, now);
+      o.frequency.exponentialRampToValueAtTime(isGlass ? f0 * 1.24 : f0 * 0.62, now + dur);
+      const peak = (isGlass ? 0.016 : 0.022) * (0.45 + 0.55 * P02random()) * Math.min(1.4, intensity) * (1.0 + openCurve * 0.45) * rainMult;
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.0022);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + dur);
+      o.connect(g);
+      if (this.ctx.createStereoPanner) {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = (P02random() * 2 - 1) * 0.78;
+        g.connect(pan);
+        pan.connect((this.outNode || this.ctx.destination));
+      } else {
+        g.connect((this.outNode || this.ctx.destination));
+      }
+      o.start(now);
+      o.stop(now + dur + 0.005);
+    } catch (e) {}
+  },

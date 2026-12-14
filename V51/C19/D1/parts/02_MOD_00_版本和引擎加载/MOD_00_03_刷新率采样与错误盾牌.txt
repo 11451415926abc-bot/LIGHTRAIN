@@ -1,0 +1,169 @@
+// 刷新率采样：在帧率闸门之前记录原始 rAF 间隔（不受闸门量子化污染），60 样本中位数估算，锁定后清空数组。
+// V49 SAMPLE_START_FIX：驾驶期也继续采样（rAF 原始间隔在闸门前采集，同样不受量子化污染），
+// 治封面停留过短样本不足 60 导致 _hzMinMs 恒兜底 13.8 的 D 项缺陷；出车重置时样本≥30 立即提前锁定。
+let _hzSamples = [];
+let _hzLocked = false;
+let _hzMinMs = 13.8; // 默认兜底（120/144Hz 及采样未完成时）
+let _hzLastRaw = 0;
+function _sampleRefreshHz(now) {
+  // 已锁定/页面隐藏（后台 rAF 被节流至 1Hz，样本会污染）：只推进时间戳不采样（V49：驾驶期继续采样）
+  if (_hzLocked || document.hidden) { _hzLastRaw = now; return; }
+  if (_hzLastRaw > 0) {
+    const raw = now - _hzLastRaw;
+    if (raw > 2 && raw < 50) _hzSamples.push(raw); // 过滤异常帧（首帧/切后台/卡顿）
+  }
+  _hzLastRaw = now;
+  if (_hzSamples.length >= 60) {
+    _hzSamples.sort((a, b) => a - b);
+    const med = _hzSamples[30]; // 中位数（60 样本取第 30，偏差 <1% 可忽略）
+    const hz = 1000 / med;
+    // 维持区收窄 [118,144]（120/144 主力档锁 60/72 省电）；
+    // 115Hz 量化 57.5fps、145/150Hz 量化 48/50fps 均低于回升线 58，必须走自适应 med*0.92
+    _hzMinMs = (hz >= 118 && hz <= 144) ? 13.8 : med * 0.92;
+    _hzLocked = true;
+    _hzSamples.length = 0; // 采样完成即清空
+  }
+}
+// 轻量诊断核心前置壳
+const DIAG = {
+  version: APP_VERSION,
+  open: false,
+  mini: false,
+  frozen: false,
+  wireMode: 0, // 0=关, 1=仅碰撞盒, 2=全开(含光源标记)
+  wireOn: false,
+  nanTripped: false,
+  shaderErrCount: 0,
+  _lastProgCount: 0,
+  _badProgIds: {},
+  errCount: 0,
+  errors: [],
+  softWarns: [],
+  stutters: [],
+  stutterCount: 0,
+  jitterCount: 0,
+  clipCount: 0,
+  impactBlockCount: 0,
+  _impactCd: 0,
+  _clipActive: false,
+  dprCooldownSec: 0,
+  countImpact() {
+    if (this._impactCd <= 0) {
+      this.impactBlockCount++;
+      this._impactCd = 0.65;
+    }
+  },
+  lastFrameMs: 16.6,
+  recentMinFps: 60,
+  _minFpsWin: 60,
+  _minFpsTimer: 0,
+  _uiTimer: 0,
+  _wantSnap: false,
+  _frozenDirty: false,
+  _prevProgCnt: 0,
+  _prevGeoCnt: 0,
+  _prevTexCnt: 0,
+  _warmupSkip: 3,
+  passActive: false,
+  mainCalls: 0,
+  mainTris: 0,
+  mirrorCalls: 0,
+  mirrorTris: 0,
+  glassCalls: 0,
+  glassTris: 0,
+  offCalls: 0,
+  offTris: 0,
+  totalCalls: 0,
+  totalTris: 0,
+  glassPassesFrame: 0,
+  mirrorPassesFrame: 0,
+  _wireGroup: null,
+  _wirePool: null,
+  _wireTmpV3: null,
+  reportError(kind, msg) {
+    const line = `[${kind}] ${String(msg || 'Unknown error')}`;
+    this.errCount++;
+    this.errors.push(line);
+    if (this.errors.length > 6) this.errors.shift();
+    const box = document.getElementById('error-shield');
+    const msgEl = document.getElementById('error-shield-msg');
+    const cntEl = document.getElementById('error-shield-cnt');
+    const trig = document.getElementById('diag-trigger');
+    if (msgEl) msgEl.textContent = this.errors.join('\n');
+    if (cntEl) cntEl.textContent = `${this.version} · 共 ${this.errCount} 条`;
+    if (box) box.style.display = 'block';
+    if (trig) trig.classList.add('has-error');
+  },
+  reportSoftWarn(tag, msg) {
+    const line = `[${tag}] ${String(msg || '')}`;
+    if (this.softWarns.indexOf(line) >= 0) return;
+    this.softWarns.push(line);
+    if (this.softWarns.length > 8) this.softWarns.shift();
+  },
+  // 着色器钩子替换断言：若目标占位符未命中，立刻记入软警告
+  assertReplace(tag, src, find, repl) {
+    const out = src.replace(find, repl);
+    if (out === src) {
+      this.reportSoftWarn('HookMiss', `${tag} 未命中 ${String(find).slice(0, 40)}`);
+    }
+    return out;
+  }
+};
+
+function copyTextFallback(str, onDone) {
+  const done = ok => { if (onDone) onDone(ok); };
+  const execFallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(!!ok);
+    } catch (e) { done(false); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).then(() => done(true)).catch(execFallback);
+  } else {
+    execFallback();
+  }
+}
+
+(function setupShield() {
+  const box = document.getElementById('error-shield');
+  const copyBtn = document.getElementById('error-copy-btn');
+  const openDiagBtn = document.getElementById('error-open-diag-btn');
+  const closeBtn = document.getElementById('error-close-btn');
+  const stopEvt = e => e.stopPropagation();
+  if (box) {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown'].forEach(ev =>
+      box.addEventListener(ev, stopEvt, { passive: true })
+    );
+  }
+  window.addEventListener('error', e => {
+    if (!e || (!e.message && !e.error)) return;
+    const loc = e.lineno ? ` (L${e.lineno}:${e.colno || 0})` : '';
+    DIAG.reportError('JS', `${e.message || e.error}${loc}`);
+  });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e && e.reason;
+    DIAG.reportError('Promise', r && r.message ? r.message : r);
+  });
+  if (closeBtn) closeBtn.addEventListener('click', () => { if (box) box.style.display = 'none'; });
+  if (openDiagBtn) openDiagBtn.addEventListener('click', () => {
+    if (box) box.style.display = 'none';
+    if (typeof DIAG.setOpen === 'function') DIAG.setOpen(true);
+  });
+  if (copyBtn) copyBtn.addEventListener('click', () => {
+    const payload = typeof DIAG.buildErrorPacket === 'function'
+      ? DIAG.buildErrorPacket()
+      : `[LIGHTRAIN ${APP_VERSION}]\n${DIAG.errors.join('\n')}`;
+    copyTextFallback(payload, ok => {
+      copyBtn.textContent = ok ? '已复制 ✓' : '复制失败';
+      setTimeout(() => (copyBtn.textContent = '复制报错+快照'), 1500);
+    });
+  });
+})();
+

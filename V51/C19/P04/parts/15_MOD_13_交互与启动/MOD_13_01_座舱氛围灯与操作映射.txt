@@ -1,0 +1,219 @@
+//#region [MOD_13_INTERACT_BOOT]
+/* =========================================================
+ * 8. 车内 3D 射线交互与沉稳视角微动
+ * ========================================================= */
+let raycaster = null;
+let pointerNDC = null;
+const glCanvasEl = document.getElementById('gl-canvas');
+let dragActive = false, dragPointerId = null, dragMoved = 0, lastX = 0, lastY = 0, downAction = null;
+const holdCleanups = [];
+
+const AMBIENT_THEMES = [
+  { name: '暖琥珀', hex: 0xe6a856 },
+  { name: '冰川蓝', hex: 0x60a5fa },
+  { name: '极光青', hex: 0x34d399 },
+  { name: '暮光红', hex: 0xf45d6d },
+  { name: '关闭',   hex: 0x161922 }
+];
+
+const CABIN_FADE = { init:false, spill:0, foot:0, amb:0, spillT:0, footT:0, ambT:0, last:0 };
+function tickCabinFade(now) {
+  if(P17LAB.done)return;
+  requestAnimationFrame(tickCabinFade);
+  const dt = Math.min(0.05, Math.max(0, (now - (CABIN_FADE.last || now)) / 1000));
+  CABIN_FADE.last = now;
+  const k = 1 - Math.exp(-dt / 0.065);
+  CABIN_FADE.spill += (CABIN_FADE.spillT - CABIN_FADE.spill) * k;
+  CABIN_FADE.foot += (CABIN_FADE.footT - CABIN_FADE.foot) * k;
+  CABIN_FADE.amb += (CABIN_FADE.ambT - CABIN_FADE.amb) * k;
+  if (ambientSpillMat) ambientSpillMat.opacity = CABIN_FADE.spill;
+  if (footwellGlowMat) footwellGlowMat.opacity = CABIN_FADE.foot;
+  CABIN_SHADER_UNIFORMS.uAmbStr.value = CABIN_FADE.amb;
+}
+requestAnimationFrame(tickCabinFade);
+function applyCabinLighting() {
+  const idx = STATE.ambientMode % AMBIENT_THEMES.length;
+  const th = AMBIENT_THEMES[idx];
+  const isOff = (idx === AMBIENT_THEMES.length - 1) && !STATE.sportMode;
+  const bScale = STATE.ambBright === 0 ? 0.50 : (STATE.ambBright === 2 ? 1.48 : 1.0);
+  const showHex = STATE.sportMode ? 0xf87171 : th.hex;
+  if (ambientWarmMat) {
+    ambientWarmMat.color.setHex(showHex);
+    if (!isOff) ambientWarmMat.color.multiplyScalar(bScale);
+  }
+  if (ambientSpillMat) ambientSpillMat.color.setHex(showHex);
+  if (footwellGlowMat) footwellGlowMat.color.setHex(showHex);
+  CABIN_FADE.spillT = isOff ? 0.0 : (0.14 * bScale);
+  CABIN_FADE.footT = isOff ? 0.0 : (0.055 * bScale);
+  CABIN_FADE.ambT = isOff ? 0.0 : ((STATE.sportMode ? 0.18 : 0.14) * bScale);
+  if (!CABIN_FADE.init) { CABIN_FADE.spill=CABIN_FADE.spillT; CABIN_FADE.foot=CABIN_FADE.footT; CABIN_FADE.amb=CABIN_FADE.ambT; CABIN_FADE.init=true; }
+  if (mirrorLedMat) mirrorLedMat.color.setHex(0x262d38); // 防眩目已移除，固定熄灭
+  if (domeLensMat) domeLensMat.color.setHex(STATE.domeLightOn ? 0xffe4b8 : (isOff ? 0x2a2f3a : 0x5c4f3c));
+  CABIN_SHADER_UNIFORMS.uDomeStr.value = STATE.domeLightOn ? 1.0 : 0.0;
+  if (rearWindshieldMat) rearWindshieldMat.color.setHex(STATE.rearDefogOn ? 0xffdfc2 : 0xffffff);
+  if (radioFaceMat) radioFaceMat.color.setHex(STATE.screenDimOn ? 0x707b8c : 0xffffff);
+  if (SHARED.cabinBacklightMats) {
+    const blScale = (STATE.lightMode === 0 ? 0.30 : (STATE.lightMode === 1 ? 0.78 : 1.00)) * (STATE.screenDimOn ? 0.65 : 1.0);
+    for (let i = 0; i < SHARED.cabinBacklightMats.length; i++) {
+      SHARED.cabinBacklightMats[i].color.setRGB(blScale, blScale, blScale);
+    }
+  }
+  if (hudMeshRef) hudMeshRef.visible = STATE.hudOn;
+  CABIN_SHADER_UNIFORMS.uAmbR.value = ((showHex >> 16) & 255) / 255;
+  CABIN_SHADER_UNIFORMS.uAmbG.value = ((showHex >> 8) & 255) / 255;
+  CABIN_SHADER_UNIFORMS.uAmbB.value = (showHex & 255) / 255;
+  CABIN_SHADER_UNIFORMS.uAmbStr.value = CABIN_FADE.amb;
+}
+
+// 表驱动座舱标准开关映射
+const CABIN_TOGGLE_MAP = {
+  hudToggle:  ['hudOn',               640, 0, 1, 'HUD 抬头显示已开启',           'HUD 抬头显示已关闭',           1400],
+  screenDim:  ['screenDimOn',         560, 0, 1, '中控护眼暗屏已开启',           '中控亮度已恢复标准',           1400],
+  nightPanel: ['nightPanelOn',        620, 0, 0, '夜航极简仪表已开启',           '全液晶仪表已恢复全显',         1500],
+  frontDefog: ['frontDefogOn',        600, 1, 0, '前挡风强力除雾已开启',         '前挡除雾已关闭',               1400],
+  rearDefog:  ['rearDefogOn',         580, 0, 1, '后窗加热除霜已开启',           '后窗加热已关闭',               1400],
+  recirc:     ['recircOn',            560, 1, 0, '空调内循环 · 车厢更静谧',      '空调外循环 · 车内透气防雾',    1500],
+  hazard:     ['manualHazard',        500, 0, 0, '双闪警示灯已开启',             '双闪警示灯已关闭',             1300],
+  domeLight:  ['domeLightOn',         700, 0, 1, '车顶阅读灯已开启',             '车顶阅读灯已关闭',             1300],
+  window:     ['driverWindowOpen',    480, 1, 0, '主驾车窗已降下',               '主驾车窗已关闭',               1400],
+  windowR:    ['passengerWindowOpen', 480, 1, 0, '副驾车窗已降下',               '副驾车窗已关闭',               1400]
+};
+const HORN_RES_TOAST = {
+  alreadyYielding: [1.5, '前车正在平滑让行中', 1200],
+  accelFirst:      [1.4, '前车正在提速准备变道让行', 1400],
+  stationHold:     [1.6, '前方站台区域 · 前车加速过站后让道', 1600],
+  accelSeek:       [1.6, '旁道有车 · 前车正加速寻找让道空隙', 1600],
+  red:             [1.4, '前车正在礼让红灯', 1300]
+};
+
+function handle3DAction(action) {
+  const tog = CABIN_TOGGLE_MAP[action];
+  if (tog) {
+    if (tog[2]) AUDIO.init();
+    AUDIO.playClick(tog[1]);
+    STATE[tog[0]] = !STATE[tog[0]];
+    if (tog[3]) applyCabinLighting();
+    UI.toast(STATE[tog[0]] ? tog[4] : tog[5], tog[6]);
+  } else if (action === 'aebToggle') {
+    AUDIO.playClick(600);
+    applyAebLevel((STATE.aebLevel + 1) % 4, true, true);
+  } else if (action === 'phone') {
+    AUDIO.playClick(760);
+    openPhonePicker();
+  } else if (action === 'radio') {
+    AUDIO.init(); AUDIO.playClick(520);
+    RADIO_PLAYER.togglePower();
+    const trk = RADIO_PLAYER.getCurrentTrack();
+    UI.toast(RADIO_PLAYER.power ? (trk ? `已打开音乐 · 正在播放：${trk.title}` : 'FM 97.4 夜航已开启') : '已关闭音乐', 1700);
+    updateRadioTexture(performance.now() / 1000);
+  } else if (action === 'radioPrev' || action === 'radioNext') {
+    const isNext = action === 'radioNext';
+    AUDIO.init(); AUDIO.playClick(isNext ? 560 : 500);
+    if (!RADIO_PLAYER.tracks.length) {
+      UI.toast('暂无曲目', 1800);
+    } else {
+      RADIO_PLAYER.power = true;
+      if (isNext) RADIO_PLAYER.next(); else RADIO_PLAYER.prev();
+      const trk = RADIO_PLAYER.getCurrentTrack();
+      UI.toast(trk ? `${isNext ? '下一首' : '上一首'}：${trk.title}` : `已切换${isNext ? '下一首' : '上一首'}`, 1600);
+    }
+    updateRadioTexture(performance.now() / 1000);
+  } else if (action === 'radioLoop') {
+    AUDIO.init(); AUDIO.playClick(620);
+    UI.toast(RADIO_PLAYER.toggleLoop() ? '车载音乐 · 单曲循环' : '车载音乐 · 列表循环', 1500);
+    updateRadioTexture(performance.now() / 1000);
+  } else if (action === 'weatherCycle') {
+    AUDIO.init(); AUDIO.playClick(660);
+    const wOrder = ['drizzle', 'moderate', 'heavy', 'storm'];
+    applyWeatherPreset(wOrder[(wOrder.indexOf(ENV.weatherId) + 1) % wOrder.length], true, true, false);
+  } else if (action === 'ambBright') {
+    AUDIO.playClick(680);
+    STATE.ambBright = (STATE.ambBright + 1) % 3;
+    applyCabinLighting();
+    UI.toast(['氛围灯亮度 · 柔和低', '氛围灯亮度 · 标准中', '氛围灯亮度 · 明亮高'][STATE.ambBright], 1300);
+  } else if (action === 'tripReset') {
+    AUDIO.playClick(700);
+    STATE.tripBaseZ = STATE.wheelOdoMeters;
+    UI.toast('小计里程 TRIP 已清零', 1400);
+  } else if (action === 'acTemp') {
+    AUDIO.playClick(600);
+    const temps = [20, 22, 24, 26, 28];
+    STATE.acTemp = temps[(temps.indexOf(STATE.acTemp) + 1) % temps.length];
+    if (STATE.acMode === 0) STATE.acMode = 1;
+    UI.toast(`空调设定温度 · ${STATE.acTemp}°C`, 1300);
+  } else if (action === 'musicVol') {
+    AUDIO.init(); AUDIO.playClick(640);
+    const vols = [0.30, 0.55, 0.80, 1.0, 0.0];
+    let idxV = 0;
+    for (let i = 0; i < vols.length; i++) {
+      if (Math.abs(RADIO_PLAYER.volume - vols[i]) < 0.09) { idxV = (i + 1) % vols.length; break; }
+    }
+    RADIO_PLAYER.volume = vols[idxV];
+    RADIO_PLAYER.syncMute();
+    UI.toast(RADIO_PLAYER.volume === 0 ? '音乐音量 · 静音' : `音乐音量 · ${Math.round(RADIO_PLAYER.volume * 100)}%`, 1300);
+  } else if (action === 'seatHeat') {
+    AUDIO.playClick(580);
+    STATE.seatHeat = (STATE.seatHeat + 1) % 4;
+    UI.toast(['座椅加热已关闭', '座椅加热 · 1挡微暖', '座椅加热 · 2挡舒适', '座椅加热 · 3挡高热'][STATE.seatHeat], 1400);
+  } else if (action === 'autoHold') {
+    AUDIO.playClick(620);
+    STATE.autoHoldOn = !STATE.autoHoldOn;
+    if (!STATE.autoHoldOn) STATE.autoHoldActive = false;
+    else if (STATE.speed < 0.5) { STATE.speed = 0; STATE.autoHoldActive = true; STATE.cruiseOn = false; }
+    UI.toast(STATE.autoHoldOn ? 'AUTO HOLD 自动驻车已开启' : '自动驻车已关闭', 1500);
+  } else if (action === 'horn') {
+    AUDIO.playHorn();
+    const res = triggerHornYield();
+    if (res === 'yieldRight' || res === 'yieldLeft') {
+      STATE.hornToastCd = 1.2;
+      UI.toast(res === 'yieldRight' ? '前车打灯 · 正平滑向右车道让行' : '前车打灯 · 正平滑向左同向道让行', 1600);
+    } else if (HORN_RES_TOAST[res]) {
+      if (STATE.hornToastCd <= 0) { const h = HORN_RES_TOAST[res]; STATE.hornToastCd = h[0]; UI.toast(h[1], h[2]); }
+    } else if (STATE.hornToastCd <= 0) {
+      STATE.hornToastCd = 0.8; UI.toast('嘀—— 鸣笛', 900);
+    }
+  } else if (action === 'wiper') {
+    AUDIO.init(); AUDIO.playClick(600);
+    STATE.wiperMode = (STATE.wiperMode + 1) % 3;
+    UI.toast(['雨刷已关闭', '雨刷 · 慢速', '雨刷 · 快速'][STATE.wiperMode], 1300);
+  } else if (action === 'beam') {
+    AUDIO.playClick(640);
+    if (STATE.lightMode < 2) { STATE.lightMode = 2; STATE.highBeam = true; UI.toast('远光灯已开启', 1300); }
+    else { STATE.highBeam = !STATE.highBeam; UI.toast(STATE.highBeam ? '远光灯已开启' : '已切回近光灯', 1300); }
+    applyCabinLighting();
+  } else if (action === 'lightSwitch') {
+    AUDIO.playClick(580);
+    STATE.lightMode = (STATE.lightMode + 2) % 3;
+    if (STATE.lightMode < 2) STATE.highBeam = false;
+    applyCabinLighting();
+    UI.toast(['前大灯已关闭', '示宽灯已开启', '近光灯已开启'][STATE.lightMode], 1400);
+  } else if (action === 'ac') {
+    AUDIO.init(); AUDIO.playClick(560);
+    STATE.acMode = (STATE.acMode + 1) % 4;
+    UI.toast(STATE.acMode === 0 ? '空调已关闭' : `空调 · ${STATE.acTemp}°C · ${STATE.acMode}挡风量`, 1400);
+  } else if (action === 'ambient') {
+    AUDIO.playClick(720);
+    STATE.ambientMode = (STATE.ambientMode + 1) % AMBIENT_THEMES.length;
+    applyCabinLighting();
+    UI.toast(`氛围灯 · ${AMBIENT_THEMES[STATE.ambientMode].name}`, 1300);
+  } else if (action === 'lock') {
+    STATE.doorLocked = !STATE.doorLocked;
+    AUDIO.playLock(STATE.doorLocked);
+    UI.toast(STATE.doorLocked ? '全车已落锁' : '车门已解锁', 1300);
+  } else if (action === 'handbrake') {
+    AUDIO.playClick(460);
+    STATE.handbrakeOn = !STATE.handbrakeOn;
+    if (STATE.handbrakeOn && STATE.cruiseOn) STATE.cruiseOn = false;
+    UI.toast(STATE.handbrakeOn ? '手刹已拉起' : '手刹已放下', 1300);
+  } else if (action === 'cruise') {
+    toggleCruise();
+    applyCabinLighting();
+  } else if (action === 'sportMode') {
+    AUDIO.init(); AUDIO.playClick(STATE.sportMode ? 520 : 820);
+    STATE.sportMode = !STATE.sportMode;
+    applyCabinLighting();
+    UI.toast(STATE.sportMode ? '已切换运动模式' : '已切换舒适模式', 1500);
+  }
+  markScreensDirty(false);
+}
+

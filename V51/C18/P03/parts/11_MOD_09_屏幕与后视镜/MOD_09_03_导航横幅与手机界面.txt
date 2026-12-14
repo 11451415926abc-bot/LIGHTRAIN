@@ -1,0 +1,153 @@
+  // 顶部导航指引大卡
+  const drawNavBanner = (ox, oy, ow, oh, rad) => {
+    const bMode = isCarry ? 'c' : (isPick ? 'p' : 'f');
+    const bKey = bMode + '_' + oy + '_' + oh;
+    if (!g._bannerGrads) g._bannerGrads = {};
+    let bGrad = g._bannerGrads[bKey];
+    if (!bGrad) {
+      bGrad = g.createLinearGradient(0, oy, 0, oy + oh);
+      bGrad.addColorStop(0, isCarry ? '#065f46' : (isPick ? '#92400e' : '#12243d'));
+      bGrad.addColorStop(1, isCarry ? '#043f32' : (isPick ? '#662b09' : '#0a1628'));
+      g._bannerGrads[bKey] = bGrad;
+    }
+    rRectPath(g, ox, oy, ow, oh, rad);
+    g.fillStyle = bGrad; g.fill();
+    g.strokeStyle = isCarry ? '#34d399' : (isPick ? '#fbbf24' : 'rgba(122,184,245,0.45)');
+    g.lineWidth = 3; g.stroke();
+    if (isNavActive) {
+      const ax = ox + 46, ay = oy + oh * 0.5;
+      g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round';
+      if (dist > -14 && dist < 55) {
+        g.beginPath(); g.moveTo(ax - 8, ay + 24); g.lineTo(ax - 8, ay - 6); g.quadraticCurveTo(ax - 8, ay - 18, ax + 6, ay - 18); g.lineTo(ax + 16, ay - 18); g.stroke();
+        g.beginPath(); g.moveTo(ax + 24, ay - 18); g.lineTo(ax + 10, ay - 29); g.lineTo(ax + 10, ay - 7); g.closePath(); g.fill();
+      } else {
+        g.beginPath(); g.moveTo(ax, ay + 24); g.lineTo(ax, ay - 18); g.stroke();
+        g.beginPath(); g.moveTo(ax, ay - 28); g.lineTo(ax - 16, ay - 8); g.lineTo(ax + 16, ay - 8); g.closePath(); g.fill();
+      }
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      const tx = ox + 90;
+      const navMaxW = Math.max(120, ow - 104);
+      if (isCarry) {
+        g.fillStyle = '#ffffff'; g.font = 'bold 54px monospace';
+        g.fillText(`${Math.max(0, dist)}m`, tx, oy + oh * 0.36, navMaxW);
+        g.fillStyle = '#a7f3d0'; g.font = 'bold 28px sans-serif';
+        g.fillText(`送往 ${STATE.story.stationName}`, tx, oy + oh * 0.76, navMaxW);
+      } else {
+        g.fillStyle = '#ffffff'; g.font = 'bold 54px monospace';
+        g.fillText(`${Math.max(0, dist)}m`, tx, oy + oh * 0.36, navMaxW);
+        g.fillStyle = '#fde68a'; g.font = 'bold 28px sans-serif';
+        g.fillText(dist < 30 ? '靠右白框接乘客' : '前方候车亭接客', tx, oy + oh * 0.76, navMaxW);
+      }
+    } else {
+      const wpB = ENV.weatherPreset || WEATHER_PRESETS.moderate;
+      const freeMaxW = Math.max(160, ow - 44);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff'; g.font = 'bold 40px sans-serif';
+      g.fillText(ENV.shelterFactor > 0.35 ? (tunnelObj ? tunnelObj.name : '隧道通行') : (ENV.bridgeFactor > 0.35 ? (bridgeObj ? bridgeObj.name : '跨海大桥') : distObj.name), ox + 26, oy + oh * 0.36, freeMaxW);
+      g.fillStyle = '#bae6fd'; g.font = 'bold 26px sans-serif';
+      g.fillText(`自由巡航 · ${wpB.name} ${wpB.tempC}°C`, ox + 26, oy + oh * 0.74, freeMaxW);
+    }
+  };
+  // 1. 纯净深邃 OLED 底色
+  g.fillStyle = '#040812'; g.fillRect(0, 0, W, H);
+  // 2. 顶部极简高对比状态栏 + 机型专属灵动岛/挖孔
+  const sbH = m.layout === 'trifold' ? 46 : 56;
+  g.fillStyle = '#ffffff'; g.font = 'bold 26px monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(`${hh}:${mm}`, 20, sbH * 0.54);
+  g.textAlign = 'right'; g.fillStyle = '#e2e8f0'; g.font = 'bold 23px monospace';
+  g.fillText('5G 96%', W - 20, sbH * 0.54);
+  g.fillStyle = '#000000';
+  if (m.cutout === 'island') {
+    rRectPath(g, W * 0.5 - 78, 10, 156, 36, 18); g.fill();
+    g.fillStyle = isOnline ? '#4ade80' : '#60a5fa';
+    g.beginPath(); g.arc(W * 0.5 - 54, 28, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.font = 'bold 17px sans-serif'; g.textAlign = 'center';
+    g.fillText(isCarry ? '行程中' : (STATE.dispatchOn ? '接单中' : '自由行'), W * 0.5 + 10, 29);
+  } else if (m.cutout === 'tri') {
+    rRectPath(g, W * 0.5 - 66, 12, 132, 30, 15); g.fill();
+  } else if (m.cutout === 'pill') {
+    rRectPath(g, W * 0.5 - 44, 13, 88, 28, 14); g.fill();
+  } else if (m.cutout === 'dot') {
+    g.beginPath(); g.arc(W * 0.5, 27, 11, 0, Math.PI * 2); g.fill();
+  } else if (m.cutout === 'dotR') {
+    g.beginPath(); g.arc(W * 0.78, 24, 10, 0, Math.PI * 2); g.fill();
+  }
+  const cardRad = m.os === 'frosted' ? 28 : (m.os === 'crisp' ? 14 : 22);
+  // 三形态共用圆角卡片与双行按钮绘制助手（像素级一致）
+  const drawCard = (x, y, w, h, rad, fill, stroke, lw) => {
+    rRectPath(g, x, y, w, h, rad);
+    g.fillStyle = fill; g.fill();
+    g.strokeStyle = stroke; g.lineWidth = lw; g.stroke();
+  };
+  const drawStatusCard = (x, y, w, h, rad, stroke, lw, px, statusStr, subStr, f1, f2, f3, y1, y2, y3) => {
+    drawCard(x, y, w, h, rad, '#0c1628', stroke, lw);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = isOnline ? '#4ade80' : '#60a5fa'; g.font = `bold ${f1}px sans-serif`; g.fillText(statusStr, x + px, y1);
+    g.fillStyle = '#ffffff'; g.font = `bold ${f2}px monospace`; g.fillText(`${spdInt} KM/H`, x + px, y2);
+    g.fillStyle = '#cbd5e1'; g.font = `bold ${f3}px sans-serif`; g.fillText(subStr, x + px, y3);
+  };
+  const drawCenterActionCard = (x, y, w, h, rad, fill, t1, t2, f1, f2, y1, y2) => {
+    drawCard(x, y, w, h, rad, fill, m.accent, 3);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.font = `bold ${f1}px sans-serif`; g.fillText(t1, x + w * 0.5, y1);
+    g.fillStyle = m.accent;  g.font = `bold ${f2}px sans-serif`; g.fillText(t2, x + w * 0.5, y2);
+  };
+  const wpNow = ENV.weatherPreset || WEATHER_PRESETS.moderate;
+  if (m.layout === 'bar') {
+    const pad = 16;
+    if (isNavActive) {
+      drawNavBanner(pad, 62, W - pad * 2, 142, cardRad);
+      drawNavMap(pad, 218, W - pad * 2, 682, true);
+    } else {
+      drawNavMap(pad, 62, W - pad * 2, 838, true);
+    }
+    drawCard(pad, 914, W - pad * 2, 82, 20, '#0d1729', m.accent, 3);
+    g.fillStyle = '#ffffff'; g.font = 'bold 28px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(m.name, pad + 20, 956);
+    g.textAlign = 'right'; g.fillStyle = m.accent; g.font = 'bold 25px sans-serif';
+    g.fillText(isOnline ? '● 接单 / 换机' : '○ 巡航 / 换机', W - pad - 20, 956);
+  } else if (m.layout === 'fold') {
+    const pad = 22, leftW = 436, rightX = pad + leftW + 20, rightW = W - rightX - pad;
+    drawNavBanner(pad, 68, leftW, 186, cardRad);
+    drawStatusCard(
+      pad, 274, leftW, 250, cardRad, 'rgba(148,197,255,0.28)', 2.5, 24,
+      isCarry ? '● 载客导航中' : (STATE.dispatchOn ? '● 在线接单中' : '○ 自由巡航'),
+      isOnline ? `${distObj.name} · 已送 ${STORAGE.data.trips} 单` : `${distObj.name} · 无束缚夜行`,
+      30, 52, 26, 326, 404, 474
+    );
+    drawCenterActionCard(pad, 544, leftW, 196, cardRad, '#111d33', m.name, '轻触更换机型 / 切接单', 34, 28, 608, 678);
+    drawCard(pad, 760, leftW, 214, cardRad, '#0a1322', 'rgba(255,255,255,0.14)', 2);
+    g.textAlign = 'left';
+    g.fillStyle = '#94a3b8'; g.font = 'bold 24px sans-serif'; g.fillText('实时天气 · 折叠视界', pad + 24, 816);
+    g.fillStyle = '#ffffff'; g.font = 'bold 38px sans-serif'; g.fillText(`${wpNow.name} ${wpNow.tempC}°C`, pad + 24, 882);
+    g.fillStyle = m.accent;  g.font = 'bold 24px sans-serif'; g.fillText(`${m.colorName} · ${m.tag}`, pad + 24, 938);
+    drawNavMap(rightX, 68, rightW, 906, false);
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(W * 0.5 - 2, 0, 4, H);
+  } else {
+    const pad = 16, topY = 54, colH = H - topY - 26;
+    const c1W = 304, c2X = pad + c1W + 14, c2W = 420, c3X = c2X + c2W + 14, c3W = W - c3X - pad;
+    drawNavBanner(pad, topY, c1W, 186, 20);
+    drawStatusCard(
+      pad, topY + 200, c1W, colH - 200, 20, 'rgba(148,197,255,0.26)', 2, 20,
+      isCarry ? '● 载客导航' : (STATE.dispatchOn ? '● 在线接单' : '○ 自由巡航'),
+      isOnline ? `今夜已送 ${STORAGE.data.trips} 单` : '纯净自由夜行',
+      28, 46, 24, topY + 248, topY + 318, topY + 382
+    );
+    drawNavMap(c2X, topY, c2W, colH, false);
+    drawCard(c3X, topY, c3W, colH - 140, 20, '#0c1628', 'rgba(242,199,133,0.34)', 2);
+    g.textAlign = 'left';
+    g.fillStyle = m.accent;  g.font = 'bold 28px sans-serif'; g.fillText(m.name, c3X + 18, topY + 46);
+    g.fillStyle = '#ffffff'; g.font = 'bold 25px sans-serif'; g.fillText(distObj.name, c3X + 18, topY + 104);
+    g.fillStyle = '#bae6fd'; g.font = 'bold 24px sans-serif'; g.fillText(`${wpNow.name} ${wpNow.tempC}°C`, c3X + 18, topY + 158);
+    g.fillStyle = '#cbd5e1'; g.font = 'bold 22px sans-serif'; g.fillText(m.colorName, c3X + 18, topY + 214);
+    drawCenterActionCard(c3X, H - 154, c3W, 128, 20, 'rgba(242,199,133,0.18)', '轻触更换机型', '或切换接单', 28, 24, H - 108, H - 64);
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(W * 0.333 - 1.5, 0, 3, H);
+    g.fillRect(W * 0.666 - 1.5, 0, 3, H);
+  }
+  rRectPath(g, W * 0.5 - Math.min(110, W * 0.22), H - 14, Math.min(220, W * 0.44), 5, 2.5);
+  g.fillStyle = 'rgba(255,255,255,0.50)'; g.fill();
+  g.restore();
+  phoneTex.needsUpdate = true;
+}
+

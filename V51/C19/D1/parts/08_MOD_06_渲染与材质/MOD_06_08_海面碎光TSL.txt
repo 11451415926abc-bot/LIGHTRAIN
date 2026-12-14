@@ -1,0 +1,50 @@
+// ===== V51C1 核心保真批#12：riverMat P5 海面碎光 TSL（原 GLSL 注入全语义等价）=====
+// emissiveNode＝原 tonemapping_fragment 注入位同位（opaque 后 tonemap 前 fog 前）；materialEmissive 自动＝emissive×intensity×emissiveMap，
+// emissiveIntensity 每帧由 emissiveMats 循环动态写→自动跟随。outputNode＝原 fog_fragment 注入位（标准雾后 mix 雾色）。
+// uFogCol 帧内 copy scene.fog.color（雾色每帧闪电脉冲＋天气切换动态）；uTime/uP5 共享 ROAD_SHADER_UNIFORMS 表（PERF_GATE 降级置 0 自动跟随）。
+let RIVER_TSL_CACHE = null;
+function buildRiverTSLNodes() {
+  if (RIVER_TSL_CACHE) return RIVER_TSL_CACHE;
+  const T = window.TSL;
+  const U = ROAD_SHADER_UNIFORMS;
+  const n = {
+    uTime: T.uniform(U.uTime.value), uP5: T.uniform(U.uP5.value),
+    uFogCol: T.uniform(new THREE.Vector3(0.024, 0.043, 0.082), 'vec3')
+  };
+  const lrSeaHash21 = T.Fn(([p]) => {
+    const q = T.fract(p.mul(T.vec2(123.34, 456.21))).toVar();
+    q.addAssign(T.dot(q, q.add(45.32)));
+    return T.fract(q.x.mul(q.y));
+  });
+  // 原 13515–13531 全语义：两层 hash 闪烁×正弦波带（冷月光＋沿 x≈±7.3 护栏灯位暖桥灯倒影带），uTime 微动、距离渐隐
+  const riverGlintFn = T.Fn(() => {
+    const xz = T.positionWorld.xz;
+    const glR = T.length(xz.sub(T.cameraPosition.xz));
+    const glDist = T.float(1.0).sub(T.smoothstep(90.0, 430.0, glR)).mul(T.smoothstep(6.0, 26.0, glR));
+    const glCol = T.vec3(0.0, 0.0, 0.0).toVar();
+    T.If(n.uP5.greaterThan(0.001).and(glDist.greaterThan(0.003)), () => {
+      const p1 = xz.mul(T.vec2(0.86, 2.35));
+      const p2 = xz.mul(T.vec2(1.74, 4.15)).add(T.vec2(31.7, 11.3));
+      const tw1 = T.smoothstep(0.84, 0.985, lrSeaHash21(T.floor(p1).add(T.floor(n.uTime.mul(2.1)))));
+      const tw2 = T.smoothstep(0.88, 0.995, lrSeaHash21(T.floor(p2).add(T.floor(n.uTime.mul(3.3).add(17.0)))));
+      const wave = T.float(0.5).add(T.float(0.5).mul(T.sin(xz.y.mul(0.92).add(n.uTime.mul(0.62)).add(T.sin(xz.x.mul(0.34).add(n.uTime.mul(0.21))).mul(1.7)))));
+      const band = T.float(0.5).add(T.float(0.5).mul(T.sin(xz.y.mul(2.15).sub(n.uTime.mul(0.44)).add(2.3))));
+      const spark = tw1.mul(wave).add(tw2.mul(band).mul(0.7)).mul(glDist);
+      const warmBand = T.exp(T.pow(xz.x.abs().sub(7.3).mul(0.55), 2.0).negate());
+      glCol.assign(T.vec3(0.62, 0.78, 1.0).mul(spark.mul(0.34)).add(T.vec3(1.0, 0.82, 0.55).mul(spark.mul(warmBand).mul(0.42))));
+    });
+    return glCol.mul(n.uP5);
+  });
+  const seaFadeFn = T.Fn(() => T.smoothstep(380.0, 610.0, T.length(T.positionWorld.xz.sub(T.cameraPosition.xz))));
+  RIVER_TSL_CACHE = { n, riverGlintFn, seaFadeFn };
+  return RIVER_TSL_CACHE;
+}
+function syncRiverTSLUniforms() {
+  if (!RIVER_TSL_CACHE) return;
+  const n = RIVER_TSL_CACHE.n, U = ROAD_SHADER_UNIFORMS;
+  n.uTime.value = U.uTime.value; n.uP5.value = U.uP5.value;
+  // 缺陷修复（桌面三轮自测 fogNode 恒 null 实证）：Color.copy(Vector3) 按 r/g/b 取值→undefined 写入 x/y/z→雾色恒 NaN。
+  // 改逐分量 set（零GC）；uFogCol 语义＝原 GLSL 内置 fogColor＝scene.fog.color（每帧闪电脉冲＋天气切换动态）。
+  if (scene && scene.fog) { const fc = scene.fog.color; n.uFogCol.value.set(fc.r, fc.g, fc.b); }
+}
+

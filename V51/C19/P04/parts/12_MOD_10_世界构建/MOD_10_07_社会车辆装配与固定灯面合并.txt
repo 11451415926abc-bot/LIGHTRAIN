@@ -1,0 +1,226 @@
+/* 写实雕塑 3D 社会车辆 */
+function createDetailedNPC(colorHex, carType = 'sedan', fixedTail = false) {
+  const N = getNpcShared();
+  const cg = new THREE.Group();
+  const isSUV = carType === 'suv';
+  const isTaxi = carType === 'taxi';
+  const st = N.getStations(isSUV);
+  if (!N.paintCache[colorHex]) {
+    N.paintCache[colorHex] = SHADER_HOOKS.installExteriorEnvTintShader(new THREE.MeshPhysicalMaterial({
+      color: colorHex, roughness: 0.24, metalness: 0.22,
+      clearcoat: 0.78, clearcoatRoughness: 0.14, envMapIntensity: 1.38
+    }));
+  }
+  const paint = N.paintCache[colorHex];
+  // 1. 双曲 Tumblehome 放样车体 + 一体共形玻璃舱 + 暗黑底盘
+  cg.add(new THREE.Mesh(isSUV ? N.suvBodyGeo : N.sedanBodyGeo, paint));
+  cg.add(new THREE.Mesh(isSUV ? N.suvGlassGeo : N.sedanGlassGeo, N.glassMat));
+  const chassis = new THREE.Mesh(isSUV ? N.suvChassisGeo : N.sedanChassisGeo, N.darkTrim);
+  chassis.position.set(0, isSUV ? 0.32 : 0.25, -0.02);
+  cg.add(chassis);
+  // 2. 贴合车顶穹顶弧线的鲨鱼鳍天线、SUV 行李架与粤绿出租车顶灯
+  const sfZ = isSUV ? -1.36 : -0.62;
+  const sSf = N.sampleSt(st, sfZ);
+  const sharkFin = new THREE.Mesh(N.sharkFinGeo, paint);
+  sharkFin.scale.set(0.42, 1.0, 1.65);
+  sharkFin.position.set(0, sSf[4] + sSf[9] + 0.042, sfZ);
+  cg.add(sharkFin);
+  if (isSUV) {
+    const sRail = N.sampleSt(st, -0.55);
+    const uRail = 0.62 / sRail[8];
+    const railY = sRail[4] + sRail[9] * (1.0 - uRail * uRail) + 0.026;
+    [-0.62, 0.62].forEach(rx => {
+      const rail = new THREE.Mesh(N.railGeo, N.chromeMat);
+      rail.position.set(rx, railY, -0.55);
+      cg.add(rail);
+    });
+  } else if (isTaxi) {
+    const sTx = N.sampleSt(st, -0.14);
+    const txY = sTx[4] + sTx[9];
+    const taxiBox = new THREE.Mesh(N.taxiBoxGeo, N.taxiBoxMats);
+    taxiBox.position.set(0, txY + 0.072, -0.14);
+    const taxiGlow = new THREE.Sprite(N.taxiGlowMat);
+    taxiGlow.scale.set(0.95, 0.65, 1);
+    taxiGlow.position.set(0, txY + 0.095, -0.06);
+    cg.add(taxiBox, taxiGlow);
+  }
+  // 3. 精准匹配 Tumblehome 倾角的黑色 B 柱（SUV 增配 C 柱）+ 外置双件式流线后视镜 + 齐平车门拉手
+  const pillarZs = isSUV ? [0.02, -0.82] : [-0.14];
+  const sMir = N.sampleSt(st, 0.78);
+  [-1, 1].forEach(side => {
+    for (let pi = 0; pi < pillarZs.length; pi++) {
+      const zp = pillarZs[pi];
+      const sp = N.sampleSt(st, zp);
+      const dyP = sp[4] - sp[3], dwP = sp[7] - sp[8], lenP = Math.hypot(dyP, dwP);
+      const leanAng = Math.atan2(dwP, dyP);
+      const pil = new THREE.Mesh(N.pillarGeo, N.darkTrim);
+      pil.scale.set(1, lenP * 0.84, 1);
+      pil.rotation.z = side * leanAng; // 精确贴合内收玻璃斜度！
+      pil.position.set(
+        side * ((sp[7] + sp[8]) * 0.5 + 0.017 * (dyP / lenP)),
+        (sp[3] + sp[4]) * 0.5 + 0.017 * (dwP / lenP),
+        zp
+      );
+      cg.add(pil);
+    }
+    const mirY = sMir[3] + 0.062;
+    const mirStalk = new THREE.Mesh(N.mirStalkGeo, N.darkTrim);
+    mirStalk.position.set(side * (sMir[7] + 0.042), mirY - 0.014, 0.78);
+    mirStalk.rotation.z = side * 0.22;
+    const mirCap = new THREE.Mesh(N.mirCapGeo, paint);
+    mirCap.position.set(side * (sMir[7] + 0.115), mirY + 0.004, 0.76);
+    mirCap.rotation.y = side * -0.14;
+    cg.add(mirStalk, mirCap);
+    [0.20, -0.64].forEach(hz => {
+      const sh = N.sampleSt(st, hz);
+      const hy = sh[3] - 0.095;
+      const th = (hy - sh[2]) / Math.max(0.05, sh[3] - sh[2]);
+      const hx = sh[6] + (sh[7] - sh[6]) * th;
+      const hMesh = new THREE.Mesh(N.handleGeo, N.chromeMat);
+      hMesh.position.set(side * (hx + 0.008), hy, hz);
+      cg.add(hMesh);
+    });
+  });
+  // 4. 齐平内收车轮 + 暗黑轮拱底衬与立体拱眉
+  const wheelR = isSUV ? 0.37 : 0.32;
+  const tireW = isSUV ? 0.23 : 0.22;
+  const wxOff = isSUV ? 0.850 : 0.835;
+  const archX = isSUV ? 0.928 : 0.908;
+  const wheelGeo = isSUV ? N.suvWheelGeo : N.sedanWheelGeo;
+  const archGeo = isSUV ? N.suvArchGeo : N.sedanArchGeo;
+  const archBackGeo = isSUV ? N.suvArchBackGeo : N.sedanArchBackGeo;
+  const wheelMeshes = [];
+  [[-wxOff, 1.40], [wxOff, 1.40], [-wxOff, -1.40], [wxOff, -1.40]].forEach(([wx, wz]) => {
+    const sgn = Math.sign(wx);
+    // 暗黑轮舱底衬圆盘 + 外包弧形轮拱眉
+    const archBack = new THREE.Mesh(archBackGeo, N.archMat);
+    archBack.rotation.y = sgn * (Math.PI / 2);
+    archBack.position.set(sgn * archX, wheelR, wz);
+    const archLip = new THREE.Mesh(archGeo, N.archMat);
+    archLip.rotation.z = Math.PI / 2;
+    archLip.position.set(sgn * (archX + 0.024), wheelR, wz);
+    cg.add(archBack, archLip);
+    const wg = new THREE.Mesh(wheelGeo, N.wheelUnifiedMat);
+    wg.rotation.order = 'YXZ';
+    wg.position.set(wx, wheelR, wz);
+    cg.add(wg);
+    wheelMeshes.push(wg);
+  });
+  // 5. 微弧前脸格栅、包裹式大灯组、日行灯、雾灯与前牌照
+  const sFront = st[st.length - 1];
+  const frontZ = sFront[0];
+  const frontMaxW = Math.max(sFront[6], sFront[7]);
+  const frontZAt = (ax) => frontZ - sFront[10] * Math.pow(Math.min(1, ax / frontMaxW), 2);
+  const hlY = isSUV ? 0.78 : 0.65;
+  const plateMat = isTaxi ? N.plateGreenMat : N.plateBlueMat;
+  const grilleFrame = new THREE.Mesh(N.grilleFrameGeo, N.chromeMat);
+  grilleFrame.position.set(0, hlY - 0.05, frontZ - 0.010);
+  const grilleCore = new THREE.Mesh(N.grilleCoreGeo, N.darkTrim);
+  grilleCore.position.set(0, hlY - 0.05, frontZ + 0.020);
+  const lowerIntake = new THREE.Mesh(N.lowerIntakeGeo, N.darkTrim);
+  lowerIntake.position.set(0, hlY - 0.25, frontZ + 0.006);
+  const plateF = new THREE.Mesh(N.plateGeo, plateMat);
+  plateF.position.set(0, hlY - 0.22, frontZ + 0.018);
+  cg.add(grilleFrame, grilleCore, lowerIntake, plateF);
+  const hlX = isSUV ? 0.62 : 0.60;
+  const hlZ = frontZAt(hlX);
+  const hlYaw = Math.atan2(2 * sFront[10] * hlX / (frontMaxW * frontMaxW), 1.0);
+  [-hlX, hlX].forEach(hx => {
+    const sgn = Math.sign(hx);
+    const yaw = sgn * hlYaw; // +hx 绕 Y 正转使法线朝 (+X,+Z)，完美贴合微弧车头角
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const housing = new THREE.Mesh(N.hlHousingGeo, N.darkTrim);
+    housing.position.set(hx, hlY, hlZ - 0.008); housing.rotation.y = yaw;
+    const lens = new THREE.Mesh(N.hlLensGeo, N.lensMat);
+    lens.position.set(hx + sinY * 0.028, hlY + 0.010, hlZ - 0.008 + cosY * 0.035); lens.rotation.y = yaw;
+    const drl = new THREE.Mesh(N.hlDrlGeo, N.drlMat);
+    drl.position.set(hx + sinY * 0.030, hlY - 0.044, hlZ - 0.008 + cosY * 0.037); drl.rotation.y = yaw;
+    const fog = new THREE.Mesh(N.hlFogGeo, N.fogMat);
+    fog.position.set(hx * 1.01 + sinY * 0.022, hlY - 0.21, hlZ - 0.016 + cosY * 0.024); fog.rotation.y = yaw;
+    cg.add(housing, lens, drl, fog);
+  });
+  // 单面定向双头灯光晕合批
+  const hlHaloDual = new THREE.Mesh(isSUV ? N.suvHlHaloDualGeo : N.sedanHlHaloDualGeo, N.hlHaloMat);
+  hlHaloDual.position.set(0, hlY + 0.010, hlZ + 0.055);
+  cg.add(hlHaloDual);
+  // 6. 微弧车尾贯穿式尾灯、运动扩散器+扰流鳍片、双出中空镀铬排气、高位刹车灯与后牌照
+  const sRear = st[0];
+  const rearZ = sRear[0];
+  const rearMaxW = Math.max(sRear[6], sRear[7]);
+  const rearZAt = (ax) => rearZ - sRear[10] * Math.pow(Math.min(1, ax / rearMaxW), 2);
+  const tlY = isSUV ? 0.85 : 0.74;
+  const rearDiffuser = new THREE.Mesh(N.rearDiffuserGeo, N.darkTrim);
+  rearDiffuser.position.set(0, isSUV ? 0.43 : 0.35, rearZ + 0.008);
+  [-0.24, 0.0, 0.24].forEach(fx => {
+    const fin = new THREE.Mesh(N.diffFinGeo, N.darkTrim);
+    fin.position.set(fx, isSUV ? 0.41 : 0.33, rearZ - 0.012);
+    cg.add(fin);
+  });
+  const plateR = new THREE.Mesh(N.plateGeo, plateMat);
+  plateR.rotation.y = Math.PI;
+  plateR.position.set(0, tlY - 0.19, rearZ - 0.018);
+  const tbZ = isSUV ? -1.70 : -0.92;
+  const sTb = N.sampleSt(st, tbZ);
+  const thirdBrake = new THREE.Mesh(N.thirdBrakeGeo, N.thirdBrakeMat);
+  thirdBrake.position.set(0, sTb[4] + sTb[9] - 0.022, tbZ - 0.022);
+  const tlBar = new THREE.Mesh(N.tlBarGeo, N.tlBarMat);
+  tlBar.rotation.y = Math.PI;
+  tlBar.position.set(0, tlY, rearZ - 0.016);
+  cg.add(rearDiffuser, plateR, thirdBrake, tlBar);
+  const sprays = [], tailMeshes = [];
+  const tlX = isSUV ? 0.62 : 0.60;
+  const tlZ = rearZAt(tlX);
+  const tlYaw = Math.atan2(2 * Math.abs(sRear[10]) * tlX / (rearMaxW * rearMaxW), 1.0);
+  // 严格保持 [-tlX, +tlX] 顺序，与 sameDirPool 转向/刹车左右尾灯材质绑定 100% 一致
+  [-tlX, tlX].forEach(hx => {
+    const sgn = Math.sign(hx);
+    const tl = new THREE.Mesh(N.tlGeo, N.tlMat);
+    tl.position.set(hx, tlY, tlZ + 0.005);
+    tl.rotation.y = -sgn * tlYaw;
+    const exhaust = new THREE.Mesh(N.exhaustGeo, N.chromeMat);
+    exhaust.rotation.x = Math.PI / 2;
+    exhaust.position.set(hx * 0.84, isSUV ? 0.39 : 0.31, rearZAt(Math.abs(hx * 0.84)) - 0.015);
+    const spray = new THREE.Mesh(N.sprayGeo, N.sprayMat);
+    spray.rotation.x = -Math.PI / 2 + 0.18;
+    spray.position.set(hx * 1.24, 0.22, rearZ - 0.80);
+    cg.add(tl, exhaust, spray);
+    sprays.push(spray);
+    tailMeshes.push(tl);
+  });
+  // 单面定向双尾灯光晕合批
+  const rlHaloDual = new THREE.Mesh(isSUV ? N.suvRlHaloDualGeo : N.sedanRlHaloDualGeo, N.rlHaloMat);
+  rlHaloDual.rotation.y = Math.PI;
+  rlHaloDual.position.set(0, tlY, tlZ - 0.055);
+  cg.add(rlHaloDual);
+  const beamPlane = new THREE.Mesh(N.beamPlaneGeo, N.beamMat);
+  beamPlane.rotation.x = -Math.PI / 2; beamPlane.position.set(0, 0.032, 8.6);
+  const rearGlowPlane = new THREE.Mesh(N.rearGlowGeo, N.rearGlowMat);
+  rearGlowPlane.rotation.x = -Math.PI / 2; rearGlowPlane.position.set(0, 0.032, -4.4);
+  cg.add(beamPlane, rearGlowPlane);
+  addBlobShadow(cg, isSUV ? 2.55 : 2.42, 5.15, 0.020, 0.68);
+  // 无损合批 NPC 车身纯静态同材质部件
+  const npcSkip = new Set([rearGlowPlane, thirdBrake, beamPlane, hlHaloDual, rlHaloDual]);
+  for (let i = 0; i < wheelMeshes.length; i++) npcSkip.add(wheelMeshes[i]);
+  for (let i = 0; i < sprays.length; i++) npcSkip.add(sprays[i]);
+  for (let i = 0; i < tailMeshes.length; i++) npcSkip.add(tailMeshes[i]);
+  const combined=optimizeStaticMeshesInGroup(cg,npcSkip,null,false,null,C19_BATCH?N.c19Cache:null);
+  if(C19_BATCH) {
+    const front=[N.lensMat,N.drlMat,N.fogMat].map(m=>combined.default?.find(o=>o.material===m));
+    c19Lamps(cg,front);
+    if(fixedTail)c19Lamps(cg,[tlBar,thirdBrake,...tailMeshes]);
+  }
+  const npcDyn = new Set();
+  for (let i = 0; i < wheelMeshes.length; i++) npcDyn.add(wheelMeshes[i]);
+  for (let i = 0; i < sprays.length; i++) npcDyn.add(sprays[i]);
+  freezeStaticSubtree(cg, npcDyn, false);
+  cg.userData.wheels = wheelMeshes;
+  cg.userData.wheelR = wheelR;
+  cg.userData.sprays = sprays;
+  cg.userData.beamPlane = beamPlane;
+  cg.userData.rearGlowPlane = rearGlowPlane;
+  cg.userData.tailMeshes = tailMeshes;
+  cg.userData.thirdBrake = thirdBrake;
+  cg.userData.isBraking = false;
+  return cg;
+}
+

@@ -1,0 +1,58 @@
+// ===== V51-B：three r187 ESM 三件套（core/tsl/webgpu）五源回退 =====
+// webgpu.js/tsl.js 内部相对导入 ./three.core.js、./three.tsl.js → fetch 文本后改写为 blob URL 再动态 import。
+// 源序按实测可达性与体积：jsdelivr-min → cdnjs-min → bootcdn-min → unpkg非压缩 → staticfile-min（不稳兜底）。
+const THREE_CDNS=[{core:'core',tsl:'tsl',webgpu:'webgpu'}];
+function setLoadProgress(pct, msg) {
+  const fill = document.getElementById('load-bar-fill');
+  const hint = document.getElementById('load-hint');
+  const wrap = document.getElementById('load-bar-wrap');
+  if (fill) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  if (hint && msg) hint.textContent = pct < 100 ? `${msg} (${Math.round(pct)}%)` : msg;
+  if (wrap && pct >= 100) wrap.classList.add('done');
+}
+
+async function loadThree(idx = 0) {
+  if (window.THREE) { onThreeReady(); return; }
+  if (idx >= THREE_CDNS.length) {
+    document.getElementById('btn-start').textContent = '3D 引擎加载失败（请用新版 Chrome）';
+    setLoadProgress(0, '请使用支持本地脚本的新版 Chrome');
+    return;
+  }
+  setLoadProgress(8 + idx * 4, '正在连接 3D 渲染引擎');
+  const src = THREE_CDNS[idx];
+  const blobs = [];
+  const fetchText=async part=>{
+    const item=document.getElementById('r187-'+part);
+    const bin=atob(item.textContent);item.remove();
+    const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    return await new Response(new Blob([arr]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  };
+  const toBlobUrl = (text) => {
+    const u = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    blobs.push(u);
+    return u;
+  };
+  try {
+    // core → tsl（引 core）→ webgpu（引 core+tsl）；相对导入改写为 blob URL
+    const coreUrl = toBlobUrl(await fetchText(src.core));
+    let tslText = await fetchText(src.tsl);
+    tslText = tslText.replace(/from\s*["']\.\/three\.core(?:\.min)?\.js["']/g, `from"${coreUrl}"`);
+    const tslUrl = toBlobUrl(tslText);
+    let wgText = await fetchText(src.webgpu);
+    wgText = wgText.replace(/from\s*["']\.\/three\.core(?:\.min)?\.js["']/g, `from"${coreUrl}"`)
+                   .replace(/from\s*["']\.\/three\.tsl(?:\.min)?\.js["']/g, `from"${tslUrl}"`);
+    const tslMod = await import(tslUrl); // V51-C1：TSL 双入口（webgpu 构建不重导出 TSL 符号）；tslUrl 与 webgpu 内部引用同 blob，单实例
+    const mod = await import(toBlobUrl(wgText));
+    if (!mod || !mod.WebGPURenderer) throw new Error('模块缺少 WebGPURenderer');
+    if (!tslMod || !tslMod.uniform || !tslMod.Fn) throw new Error('模块缺少 TSL 导出');
+    window.THREE = mod;
+    window.TSL = tslMod;
+    onThreeReady();
+  } catch (e) {
+    for (const u of blobs) { try { URL.revokeObjectURL(u); } catch (_) {} }
+    loadThree(idx + 1);
+  }
+}
+
+//#endregion [MOD_00_SHIELD_LOADER]
+

@@ -1,0 +1,127 @@
+  // 123 栋建筑池共用暗壳、女儿墙、一楼雨棚与墙脚接触暗影合批为 4 个动态 InstancedMesh
+  const bCnt = buildingPool.length;
+  bldgCoreInst    = prepDynInst(new THREE.InstancedMesh(SHARED.openFrontBoxGeo, SHARED.bldgTrimMat, bCnt));
+  bldgParapetInst = prepDynInst(new THREE.InstancedMesh(SHARED.unitBoxGeo, SHARED.bldgTrimMat, bCnt));
+  bldgAwningInst  = prepDynInst(new THREE.InstancedMesh(SHARED.unitBoxGeo, SHARED.bldgMetalMat, bCnt));
+  bldgAoInst      = prepDynInst(new THREE.InstancedMesh(SHARED.aoStripGeo, SHARED.bldgBaseAoMat, bCnt));
+  scene.add(bldgCoreInst, bldgParapetInst, bldgAwningInst, bldgAoInst);
+  syncBuildingInstances();
+
+  // 第二排背景高层天际线塔楼群（显式指向 cbd_glass_tower，避免数组下标偏移）
+  const skyWallTex = createUpperTowerTexture(SHARED.bldgSpecMap.cbd_glass_tower, 1);
+  skyWallTex.repeat.set(1, 3);
+  const skyMat = new THREE.MeshStandardMaterial({
+    map: skyWallTex, color: 0x3b4a66,
+    emissive: 0x8fb0dc, emissiveMap: skyWallTex, emissiveIntensity: 0.36,
+    roughness: 0.68, metalness: 0.05, envMapIntensity: 0.65
+  });
+  skyMat.userData.baseEmissive = 0.36;
+  SHARED.emissiveMats.push(skyMat);
+  // 28 栋远景天际线塔楼 + 阶梯退台塔冠剪影
+  skylineInst = prepDynInst(new THREE.InstancedMesh(SHARED.unitBoxGeo, skyMat, 28));
+  skylineCrownInst = prepDynInst(new THREE.InstancedMesh(SHARED.unitBoxGeo, skyMat, 28));
+  for (let i = 0; i < 28; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const sw = 16 + VRAND() * 14, sh = 42 + VRAND() * 58, sd = 18 + VRAND() * 14;
+    const sx = side * (56 + VRAND() * 34), sy = sh * 0.5, sz = 100 - i * 20;
+    const hasCrown = (i % 4 !== 0);
+    const cw = sw * (0.50 + ((i * 19) % 23) * 0.01);
+    const cd = sd * (0.50 + ((i * 29) % 23) * 0.01);
+    const ch = 7.5 + ((i * 13) % 11);
+    const cox = ((i % 3) - 1) * (sw - cw) * 0.22;
+    const coz = (((i >> 1) % 3) - 1) * (sd - cd) * 0.22;
+    skylinePool.push({ x: sx, y: sy, z: sz, sw, sh, sd, hasCrown, cw, cd, ch, cox, coz });
+    setInstBox(skylineInst, i, sx, sy, sz, sw, sh, sd);
+    if (hasCrown) setInstBox(skylineCrownInst, i, sx + cox, sh + ch * 0.5, sz + coz, cw, ch, cd);
+    else hideInst(skylineCrownInst, i);
+  }
+  skylineInst.instanceMatrix.needsUpdate = skylineCrownInst.instanceMatrix.needsUpdate = true;
+  scene.add(skylineInst, skylineCrownInst);
+  // 36 棵纯不透明分叉枝干有机行道树
+  const trunkGeo = (() => {
+    const upV = new THREE.Vector3(0, 1, 0);
+    const makeLimb = (p0, p1, rTop, rBot, segs = 6) => {
+      const dir = new THREE.Vector3().subVectors(p1, p0);
+      const len = dir.length();
+      const geo = new THREE.CylinderGeometry(rTop, rBot, len, segs);
+      const q = new THREE.Quaternion().setFromUnitVectors(upV, dir.normalize());
+      const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+      return { geo, matrix: new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1)) };
+    };
+    const parts = [
+      // 树根微膨基部 + 自然微曲主干 + 3 根深入叶簇中心的 Y 型分叉主枝
+      makeLimb(new THREE.Vector3(0, -0.02, 0),    new THREE.Vector3(0.02, 0.52, -0.01), 0.165, 0.235, 7),
+      makeLimb(new THREE.Vector3(0.02, 0.46, -0.01), new THREE.Vector3(-0.02, 2.52, 0.03), 0.115, 0.165, 7),
+      makeLimb(new THREE.Vector3(-0.02, 2.38, 0.03), new THREE.Vector3(0.05, 3.65, 0.02),  0.052, 0.088, 6),
+      makeLimb(new THREE.Vector3(-0.01, 2.40, 0.03), new THREE.Vector3(0.76, 4.10, 0.35),  0.044, 0.082, 6),
+      makeLimb(new THREE.Vector3(-0.02, 2.34, 0.02), new THREE.Vector3(-0.70, 3.92, -0.40), 0.044, 0.080, 6)
+    ];
+    const merged = mergeStaticGeos(parts);
+    parts.forEach(p => p.geo.dispose());
+    return merged;
+  })();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.26 });
+  // 80面有机多瓣叶团
+  const foliageGeo = (() => {
+    const g = new THREE.IcosahedronGeometry(1.0, 1);
+    const pos = g.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      let x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+      const len = Math.hypot(x, y, z) || 1;
+      const nx = x / len, ny = y / len, nz = z / len;
+      const ang = Math.atan2(nz, nx);
+      const lobe = 1.0
+        + 0.11 * Math.sin(ang * 3.0 + ny * 2.4)
+        + 0.07 * Math.cos(ang * 5.0 - ny * 3.1)
+        - (ny < 0 ? 0.12 * (-ny) : 0.0);
+      pos.setXYZ(k, x * lobe, y * lobe, z * lobe);
+    }
+    pos.needsUpdate = true;
+    g.computeVertexNormals();
+    return g;
+  })();
+  const foliageMat = SHADER_HOOKS.installFoliageCanopyShader(new THREE.MeshStandardMaterial({ color: 0x0b1712, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.48 }));
+  // 立体倒角石砌树池围边（中空围框+微沉树土，1个合并几何体 0 额外 DC）
+  const pitGeo = (() => {
+    const m4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+    const gEdgeNS = new THREE.BoxGeometry(1.62, 0.15, 0.14);
+    const gEdgeEW = new THREE.BoxGeometry(0.14, 0.15, 1.34);
+    const gSoil   = new THREE.BoxGeometry(1.34, 0.06, 1.34);
+    const merged = mergeStaticGeos([
+      { geo: gEdgeNS, matrix: m4(0, 0.075,  0.74) },
+      { geo: gEdgeNS, matrix: m4(0, 0.075, -0.74) },
+      { geo: gEdgeEW, matrix: m4( 0.74, 0.075, 0) },
+      { geo: gEdgeEW, matrix: m4(-0.74, 0.075, 0) },
+      { geo: gSoil,   matrix: m4(0, 0.030, 0) }
+    ]);
+    [gEdgeNS, gEdgeEW, gSoil].forEach(gg => gg.dispose());
+    return merged;
+  })();
+  const pitMat = new THREE.MeshStandardMaterial({ color: 0x1d222c, roughness: 0.84 });
+  const treeBlobMat = new THREE.MeshBasicMaterial({
+    map: SHARED.blobTex, transparent: true, opacity: 0.44, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  treePitInst = prepDynInst(new THREE.InstancedMesh(pitGeo, pitMat, 36));
+  treeTrunkInst = prepDynInst(new THREE.InstancedMesh(trunkGeo, trunkMat, 36));
+  treeFoliageInst = prepDynInst(new THREE.InstancedMesh(foliageGeo, foliageMat, 108));
+  treeBlobInst = prepDynInst(new THREE.InstancedMesh(SHARED.blobGeo, treeBlobMat, 36));
+  for (let i = 0; i < 36; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const tx = side * 13.0, tz = 96 - i * 16;
+    const rotY = (i * 2.39996) % (Math.PI * 2);
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const sc = 0.86 + (((i * 37 + 11) % 100) / 100) * 0.30;
+    // 预计算 3 个错落叶簇与 3 根分叉枝端精确咬合的世界偏移
+    const c1dx = (cosY * 0.82 + sinY * 0.38) * sc, c1dz = (-sinY * 0.82 + cosY * 0.38) * sc;
+    const c2dx = (cosY * (-0.76) + sinY * (-0.44)) * sc, c2dz = (-sinY * (-0.76) + cosY * (-0.44)) * sc;
+    treePool.push({ side, x: tx, z: tz, cosY, sinY, sc, c1dx, c1dz, c2dx, c2dz, slotSeed: ((i * 7 + 3) % 10) / 10, activeInDist: true });
+    setInstBox(treePitInst, i, tx, 0.22, tz, 1, 1, 1);
+    setInstRotY(treeTrunkInst, i, tx, 0.22, tz, cosY, sinY, sc, sc, sc);
+    setInstRotY(treeFoliageInst, i * 3,     tx,        0.22 + 3.78 * sc, tz,        cosY,  sinY, 1.38 * sc, 0.82 * sc, 1.28 * sc);
+    setInstRotY(treeFoliageInst, i * 3 + 1, tx + c1dx, 0.22 + 4.24 * sc, tz + c1dz, -sinY, cosY, 1.04 * sc, 0.74 * sc, 0.98 * sc);
+    setInstRotY(treeFoliageInst, i * 3 + 2, tx + c2dx, 0.22 + 4.02 * sc, tz + c2dz, -cosY, -sinY, 0.98 * sc, 0.72 * sc, 0.94 * sc);
+    setInstFlat(treeBlobInst, i, tx, 0.225, tz, 3.6 * sc, 3.6 * sc);
+  }
+  treePitInst.instanceMatrix.needsUpdate = treeTrunkInst.instanceMatrix.needsUpdate = treeFoliageInst.instanceMatrix.needsUpdate = treeBlobInst.instanceMatrix.needsUpdate = true;
+  scene.add(treePitInst, treeTrunkInst, treeFoliageInst, treeBlobInst);

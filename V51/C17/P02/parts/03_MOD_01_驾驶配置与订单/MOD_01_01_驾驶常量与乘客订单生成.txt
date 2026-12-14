@@ -1,0 +1,90 @@
+//#region [MOD_01_CONFIG_STORIES]
+/* =========================================================
+ * 1. 配置 & 乘客池
+ * ========================================================= */
+const CONFIG = {
+  STORAGE_KEY: 'water_lightrain_v9_save',
+  MAX_SPEED: 240,
+  BRAKE: 48.0,
+  LANE_MIN_X: -5.8,
+  LANE_MAX_X: 6.1,
+  BAY_MAX_X: 11.45,
+  BAY_INTERVAL_MIN: 1700,
+  BAY_INTERVAL_MAX: 2800,
+  DEFAULT_X: 2.2,
+  RIDE_TIERS: [480, 540, 610, 680, 750, 820, 900, 970, 1050, 1140],
+  CROSSWALK_TIERS: [620, 780, 960, 1180, 1420, 1680],
+  NEXT_PICKUP_MIN: 170,
+  NEXT_PICKUP_MAX: 245
+};
+// 前车随速动态识别距离 4 档配置
+const AEB_DETECT_TIERS = [
+  { id: 0, name: '完全关闭', btnLabel: '前车:关 ▾',   clusterTag: 'AEB关', distScale: 0.00, maxLen: 0.0,   desc: '关闭前车雷达识别与自动制动' },
+  { id: 1, name: '低',       btnLabel: '前车:低 ▾',   clusterTag: 'AEB低', distScale: 0.42, maxLen: 68.0,  desc: '近距随速识别 · 保留贴车绕行空间' },
+  { id: 2, name: '中',       btnLabel: '前车:中 ▾',   clusterTag: 'AEB中', distScale: 0.72, maxLen: 104.0, desc: '均衡随速前瞻 · 兼顾超车与缓冲' },
+  { id: 3, name: '最高',     btnLabel: '前车:最高 ▾', clusterTag: '',      distScale: 1.00, maxLen: 142.0, desc: '现行最高随速距离 · 提前柔和预减速' }
+];
+
+const STATIONS = [
+  '老码头公交站', '北街菜场口', '老火车站广场', '南岸公寓站',
+  '江滨公园东门', '新桥客运站', '西城文化馆', '红星电影院路口'
+];
+
+const PASSENGER_POOL = [
+  {
+    role: '穿风衣的加班画师',
+    coat: 0x2a3140, umb: 0x1b202b
+  },
+  {
+    role: '提着保温袋的面包师',
+    coat: 0x352c26, umb: 0x26201d
+  },
+  {
+    role: '背双肩包的大学生',
+    coat: 0x222c2b, umb: 0x1b2422
+  },
+  {
+    role: '戴耳机的夜班主播',
+    coat: 0x2d2838, umb: 0x221f2b
+  },
+  {
+    role: '下晚班的急诊护士',
+    coat: 0x222a38, umb: 0x1e2a38
+  },
+  {
+    role: '背吉他的驻唱歌手',
+    coat: 0x2d2420, umb: 0x1b191d
+  },
+  {
+    role: '刚收摊的炒粉大叔',
+    coat: 0x302a22, umb: 0x252420
+  },
+  {
+    role: '赶早班机的工程师',
+    coat: 0x1e2530, umb: 0x171c26
+  }
+];
+
+function pick(arr) { return arr[Math.floor(P02random() * arr.length)]; }
+function formatDistLen(meters) {
+  const m = Math.max(0, Math.round(meters || 0));
+  if (m >= 1000) return parseFloat((m / 1000).toFixed(2)) + 'km';
+  return m + 'm';
+}
+let lastPassengerRole = '';
+
+function generateRandomOrder() {
+  let p = pick(PASSENGER_POOL);
+  if (PASSENGER_POOL.length > 1 && p.role === lastPassengerRole) p = pick(PASSENGER_POOL);
+  lastPassengerRole = p.role;
+  const stName = pick(STATIONS);
+  return {
+    stationName: stName,
+    passenger: p.role,
+    coat: p.coat,
+    umb: p.umb
+  };
+}
+
+//#endregion [MOD_01_CONFIG_STORIES]
+

@@ -1,0 +1,84 @@
+  ROAD_SHADER_UNIFORMS.uNpcTail0.value = new THREE.Vector4(0, -999, 0, 0);
+  ROAD_SHADER_UNIFORMS.uNpcTail1.value = new THREE.Vector4(0, -999, 0, 0);
+  ROAD_SHADER_UNIFORMS.uNpcHead0.value = new THREE.Vector4(0, -999, 0, 0);
+  ROAD_SHADER_UNIFORMS.uNpcHead1.value = new THREE.Vector4(0, -999, 0, 0);
+  ROAD_SHADER_UNIFORMS.uLampCol.value  = new THREE.Vector3(1.0, 0.67, 0.28);
+  const rTex = createWetRoadTextures();
+  roadTex = rTex.mapTex; roadRoughTex = rTex.roughTex; roadNormalTex = rTex.normalTex;
+  roadMat = SHADER_HOOKS.installRoadWetShader(new THREE.MeshStandardMaterial({
+    map: roadTex, roughnessMap: roadRoughTex,
+    normalMap: roadNormalTex, normalScale: new THREE.Vector2(0.42, 0.42),
+    roughness: 0.90, metalness: 0.0, envMapIntensity: 0.68
+  }));
+  const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1200.0), roadMat);
+  roadMesh.name = 'LIGHTRAIN_ROAD_MESH';
+  roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, 0, -400.0);
+  freezeStaticSubtree(roadMesh, null, true);
+  scene.add(roadMesh);
+  const swSet = createSidewalkTextures();
+  const swMat = SHADER_HOOKS.installSidewalkWetShader(new THREE.MeshStandardMaterial({
+    map: swSet.mapTex, normalMap: swSet.normalTex, normalScale: new THREE.Vector2(0.70, 0.70),
+    roughness: 0.80, metalness: 0.0, envMapIntensity: 0.74
+  }));
+  const curbTex = mkRepeatTex(128, 1, 2, g => {
+    g.fillStyle = '#181d27'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 650; i++) {
+      const v = 18 + Math.floor(VRAND() * 18);
+      g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+      g.fillRect(VRAND() * 128, VRAND() * 128, 2, 2);
+    }
+    g.fillStyle = 'rgba(0,0,0,0.68)'; g.fillRect(0, 62, 128, 5);
+    g.fillStyle = 'rgba(200,214,232,0.14)'; g.fillRect(0, 58, 128, 3);
+  }, true);
+  const curbStaticMat = new THREE.MeshStandardMaterial({
+    map: curbTex, roughness: 0.56, metalness: 0.0, envMapIntensity: 0.85
+  });
+  SHARED.swMat = swMat;
+  SHARED.curbStaticMat = curbStaticMat;
+  const prepDynInst = inst => {
+    inst.frustumCulled = false;
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    return inst;
+  };
+  // 左右双侧 112×12m 动态合批道牙
+  curbRInst = prepDynInst(new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.24, 12.0), curbStaticMat, 112));
+  let cIdx = 0;
+  [-1, 1].forEach(side => {
+    for (let slot = 0; slot < 56; slot++) {
+      const cz = 114 - slot * 12;
+      curbRPool.push({ side, z: cz });
+      setInstBox(curbRInst, cIdx++, side * 7.76, 0.12, cz, 1, 1, 1);
+    }
+  });
+  curbRInst.instanceMatrix.needsUpdate = true;
+  scene.add(curbRInst);
+  // 112 段 12m 精细人行道合并为 1 个动态 InstancedMesh
+  walkInst = prepDynInst(new THREE.InstancedMesh(new THREE.BoxGeometry(10.0, 0.22, 12.0), swMat, 112));
+  let wIdx = 0;
+  [-1, 1].forEach(side => {
+    for (let slot = 0; slot < 56; slot++) {
+      const wx = side * 12.9, wz = 114 - slot * 12;
+      walkPool.push({ side, x: wx, z: wz });
+      setInstBox(walkInst, wIdx++, wx, 0.11, wz, 1, 1, 1);
+    }
+  });
+  walkInst.instanceMatrix.needsUpdate = true;
+  scene.add(walkInst);
+  // 64 段连续护栏（车前 464m + 车后 112m 全覆盖三后视镜，0 新增 DrawCall）合并为 3 个动态 InstancedMesh
+  const grMat = new THREE.MeshStandardMaterial({ color: 0x3a4252, metalness: 0.72, roughness: 0.35 });
+  grTopInst = prepDynInst(new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.05, 17.6), grMat, 64));
+  grMidInst = prepDynInst(new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.04, 17.6), grMat, 64));
+  grPostInst = prepDynInst(new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.85, 0.06), grMat, 192));
+  for (let i = 0; i < 64; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const slot = Math.floor(i / 2);
+    const gx = side * 7.9, gz = 108 - slot * 18;
+    guardrailPool.push({ side, x: gx, z: gz });
+    setInstBox(grTopInst, i, gx, 1.07, gz, 1, 1, 1);
+    setInstBox(grMidInst, i, gx, 0.74, gz, 1, 1, 1);
+    setInstBox(grPostInst, i * 3,     gx, 0.645, gz - 7.5, 1, 1, 1);
+    setInstBox(grPostInst, i * 3 + 1, gx, 0.645, gz,       1, 1, 1);
+    setInstBox(grPostInst, i * 3 + 2, gx, 0.645, gz + 7.5, 1, 1, 1);
+  }
+  grTopInst.instanceMatrix.needsUpdate = grMidInst.instanceMatrix.needsUpdate = grPostInst.instanceMatrix.needsUpdate = true;
+  scene.add(grTopInst, grMidInst, grPostInst);

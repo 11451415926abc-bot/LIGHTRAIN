@@ -1,0 +1,71 @@
+//#region [MOD_11_INIT3D_SCENE]
+async function init3D() { // V51-B：渲染器 init 为 async，调用点须 await
+  const glCanvas = document.getElementById('gl-canvas');
+  // V51-B 双后端分叉：?gpu=1 → WebGPU；默认 forceWebGL:true → r187 WebGL2 节点后端（对照轮）
+  renderer = new THREE.WebGPURenderer({ canvas: glCanvas, antialias: !MSAA_OFF, powerPreference: 'high-performance', forceWebGL: !GPU_ON });
+  await renderer.init(); // r187：init 前 render() 会 throw
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER_PIPELINE.maxPixelRatio));
+  renderer.setSize(P17LAB.W,P17LAB.H);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = RENDER_PIPELINE.exposure;
+  if (RENDER_PIPELINE.sRGB) renderer.outputColorSpace = THREE.SRGBColorSpace; // V51-B：outputEncoding 已删
+  // 座舱专属单 Pass 软阴影：严禁 autoUpdate 防止三后视镜触发重复阴影 Pass 与前舱隐藏缺影
+  // V51-B：r187 shadowMap 无 autoUpdate/needsUpdate → 调度改逐灯 LightShadow（cabinSweepLight 创建处设 autoUpdate=false）
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // V51-B：后端统一映射 PCF
+  renderer.shadowMap.autoUpdate = false; // V51-B：r187 无此属性，保留赋值无害（调度走逐灯）
+  maxAniso = Math.min(16, (renderer.getMaxAnisotropy ? renderer.getMaxAnisotropy() : 4) || 4); // V51-B：无 capabilities
+  renderer.info.autoReset = false; // V51-B：r187 默认每显示帧自动清零 → 改 loop 每帧手动 reset，保住主/镜/珠分项口径
+  // 严格在 WebGLRenderer 注册内部恢复回调之后再绑定上下文丢失/恢复保护，防止抢跑引发 PMREM 黑屏
+  glCanvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    STATE.contextLost = true;
+    DIAG.reportError('WebGL', 'WebGL 上下文丢失 (webglcontextlost)，渲染已挂起等待恢复');
+  }, false);
+  glCanvas.addEventListener('webglcontextrestored', () => {
+    STATE.contextLost = false;
+    DIAG._lastProgCount = 0;
+    DIAG._badProgIds = {};
+    resizeAll();
+    if (wiperAgeTex) { wiperAgeTex.needsUpdate = true; wiperTexDirty = true; }
+    if (GLASS_GPU.ready) {
+      GLASS_GPU.front.wasCleared = false;
+      GLASS_GPU.side.wasCleared  = false;
+      // V51-B：r187 删除 updateRange，清空范围＝全量重传
+      GLASS_GPU.front.posAttr.clearUpdateRanges();
+      GLASS_GPU.front.styleAttr.clearUpdateRanges();
+      GLASS_GPU.side.posAttr.clearUpdateRanges();
+      GLASS_GPU.side.styleAttr.clearUpdateRanges();
+      GLASS_GPU.front.posAttr.needsUpdate = GLASS_GPU.front.styleAttr.needsUpdate = true;
+      GLASS_GPU.side.posAttr.needsUpdate  = GLASS_GPU.side.styleAttr.needsUpdate  = true;
+    }
+    markScreensDirty(true);
+    requestAnimationFrame(async () => { // V51-B：环境贴图为 async
+      if (!STATE.contextLost && renderer && scene) {
+        try {
+          const oldEnv = scene.environment;
+          scene.environment = await buildNightCityEnvMap();
+          if (oldEnv && oldEnv.dispose) oldEnv.dispose();
+        } catch (err) {}
+        renderGlassRainHeightmaps();
+        if (cabinSweepLight && cabinSweepLight.shadow) cabinSweepLight.shadow.needsUpdate = true; // V51-B：逐灯阴影调度
+        renderer.render(scene, camera);
+        renderRealMirrors(true);
+        renderer.render(scene, camera);
+        // V49 CONTEXT_RESTORE_V2：恢复注册制——V50 新效果（Planar/RT等）在此登记重建钩子，逐个隔离异常
+        if (!LEGACY_RESTORE) {
+          for (let ri = 0; ri < RESTORE_HOOKS.hooks.length; ri++) {
+            try { RESTORE_HOOKS.hooks[ri](); } catch (err) { DIAG.reportError('RestoreHook', '恢复钩子#' + ri + ' 异常: ' + (err && err.message)); }
+          }
+        }
+      }
+    });
+  }, false);
+  scene = new THREE.Scene();
+  _instM4 = new THREE.Matrix4();
+  _instZero = new THREE.Matrix4().makeScale(0, 0, 0);
+  SHARED.unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  SHARED.unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  SHARED.openFrontBoxGeo = createOpenFrontUnitBoxGeo();
+  SHARED.unitBoxSignGeo  = collapseBoxFaceGroups(new THREE.BoxGeometry(1, 1, 1), [4, 5]);
+  scene.background = new THREE.Color(0x050912);

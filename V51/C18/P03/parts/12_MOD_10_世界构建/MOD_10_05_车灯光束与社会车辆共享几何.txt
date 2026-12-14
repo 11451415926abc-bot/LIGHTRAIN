@@ -1,0 +1,198 @@
+function createTaperedBeamTex(r, g, b, isRear = false) {
+  return mkTex(128, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // 方向性锥形灯束
+    for (let y = 0; y < h; y++) {
+      const t = y / (h - 1); // 0=远端, 1=车灯近端（Plane rotated -PI/2 时 v=0 在 +Z, v=1 在 -Z）
+      const u = isRear ? t : (1.0 - t); // u=0 紧贴车灯, u=1 远端消散
+      const lonFade = Math.sin(Math.min(1, u * 4.2) * Math.PI * 0.5) * Math.pow(1.0 - u, 2.25);
+      const halfW = (0.16 + u * 0.32) * w;
+      const grad = ctx.createLinearGradient(w * 0.5 - halfW, y, w * 0.5 + halfW, y);
+      const a = lonFade * (isRear ? 0.42 : 0.34);
+      grad.addColorStop(0.0, `rgba(${r},${g},${b},0)`);
+      grad.addColorStop(0.28, `rgba(${r},${g},${b},${(a * 0.65).toFixed(3)})`);
+      grad.addColorStop(0.50, `rgba(${r},${g},${b},${a.toFixed(3)})`);
+      grad.addColorStop(0.72, `rgba(${r},${g},${b},${(a * 0.65).toFixed(3)})`);
+      grad.addColorStop(1.0, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, y, w, 1.5);
+    }
+  }, false, true);
+}
+
+function getNpcShared() {
+  if (SHARED.npc) return SHARED.npc;
+  // 参数化汽车工业分段放样规格表：[z, yBot, yMid, yBelt, yTop, wBot, wMid, wBelt, wTop, crown, zBow]
+  // 兼具腰线弧度、轮眉齐平内收与真实 35~41cm 梯形内收乘员舱（Tumblehome），并同步驱动全部玻璃与灯组贴合
+  const getStations = (isSUV) => isSUV ? [
+    [-2.34, 0.38, 0.60, 0.96, 0.98, 0.78, 0.87, 0.86, 0.80, 0.016, -0.09],
+    [-2.14, 0.35, 0.66, 1.06, 1.08, 0.86, 0.925,0.935,0.88, 0.020, -0.05],
+    [-1.68, 0.35, 0.68, 1.07, 1.60, 0.87, 0.925,0.945,0.75, 0.032, -0.02],
+    [-1.38, 0.35, 0.68, 1.07, 1.64, 0.87, 0.925,0.950,0.755,0.036,  0.00],
+    [-0.70, 0.35, 0.68, 1.07, 1.65, 0.87, 0.930,0.945,0.755,0.038,  0.00],
+    [ 0.02, 0.35, 0.68, 1.07, 1.65, 0.87, 0.930,0.945,0.755,0.038,  0.00],
+    [ 0.56, 0.35, 0.68, 1.07, 1.60, 0.87, 0.930,0.945,0.745,0.032,  0.02],
+    [ 1.08, 0.35, 0.68, 1.06, 1.07, 0.87, 0.925,0.945,0.88, 0.024,  0.04],
+    [ 1.44, 0.35, 0.68, 1.04, 1.05, 0.87, 0.925,0.940,0.87, 0.026,  0.05],
+    [ 2.12, 0.36, 0.62, 0.96, 0.98, 0.84, 0.90, 0.89, 0.83, 0.020,  0.08],
+    [ 2.36, 0.39, 0.58, 0.85, 0.87, 0.76, 0.84, 0.82, 0.77, 0.014,  0.11]
+  ] : [
+    [-2.36, 0.30, 0.52, 0.85, 0.87, 0.76, 0.85, 0.84, 0.78, 0.014, -0.09],
+    [-2.14, 0.28, 0.56, 0.94, 0.96, 0.84, 0.905,0.915,0.85, 0.018, -0.05],
+    [-1.60, 0.28, 0.58, 0.95, 0.97, 0.85, 0.905,0.925,0.85, 0.020, -0.02],
+    [-1.38, 0.28, 0.58, 0.95, 1.105,0.85, 0.905,0.930,0.80, 0.025, -0.01],
+    [-0.88, 0.28, 0.58, 0.95, 1.38, 0.85, 0.910,0.925,0.70, 0.032,  0.00],
+    [-0.16, 0.28, 0.58, 0.95, 1.42, 0.85, 0.910,0.925,0.70, 0.036,  0.00],
+    [ 0.42, 0.28, 0.58, 0.95, 1.38, 0.85, 0.910,0.925,0.70, 0.030,  0.02],
+    [ 1.04, 0.28, 0.58, 0.94, 0.95, 0.85, 0.905,0.925,0.85, 0.022,  0.04],
+    [ 1.44, 0.28, 0.58, 0.92, 0.93, 0.85, 0.905,0.920,0.84, 0.024,  0.05],
+    [ 2.12, 0.29, 0.54, 0.84, 0.86, 0.82, 0.88, 0.87, 0.80, 0.018,  0.08],
+    [ 2.38, 0.31, 0.50, 0.73, 0.75, 0.74, 0.82, 0.80, 0.74, 0.014,  0.11]
+  ];
+  const sampleSt = (st, z) => {
+    if (z <= st[0][0]) return st[0];
+    if (z >= st[st.length - 1][0]) return st[st.length - 1];
+    for (let k = 0; k < st.length - 1; k++) {
+      if (st[k][0] <= z && z <= st[k + 1][0]) {
+        const t = (z - st[k][0]) / (st[k + 1][0] - st[k][0]);
+        const out = new Array(11);
+        for (let m = 0; m < 11; m++) out[m] = st[k][m] + (st[k + 1][m] - st[k][m]) * t;
+        return out;
+      }
+    }
+    return st[st.length - 1];
+  };
+  const makeSculptBodyGeo = (isSUV) => {
+    const st = getStations(isSUV);
+    const P = 12;
+    const pos = [], uv = [], idx = [];
+    const rings = [];
+    for (let i = 0; i < st.length; i++) {
+      const [z, yBot, yMid, yBelt, yTop, wBot, wMid, wBelt, wTop, crown, zBow] = st[i];
+      const maxW = Math.max(wMid, wBelt, wTop, 0.01);
+      const xy = [
+        [0, yBot], [-wBot, yBot + 0.02], [-wMid, yMid], [-wBelt, yBelt],
+        [-wTop, yTop], [-wTop * 0.52, yTop + crown * 0.76], [0, yTop + crown],
+        [ wTop * 0.52, yTop + crown * 0.76], [ wTop, yTop],
+        [ wBelt, yBelt], [ wMid, yMid], [ wBot, yBot + 0.02]
+      ];
+      const ring = [];
+      for (let j = 0; j < P; j++) {
+        const x = xy[j][0], y = xy[j][1];
+        const frac = Math.min(1.0, Math.abs(x) / maxW);
+        const zz = z - zBow * frac * frac;
+        ring.push([x, y, zz]);
+        pos.push(x, y, zz);
+        uv.push(j / P, (z + 2.4) / 4.8);
+      }
+      rings.push(ring);
+    }
+    for (let i = 0; i < st.length - 1; i++) {
+      for (let j = 0; j < P; j++) {
+        const jn = (j + 1) % P;
+        const a = i * P + j, b = i * P + jn, d = (i + 1) * P + j, e = (i + 1) * P + jn;
+        idx.push(a, d, b, b, d, e);
+      }
+    }
+    // 独立切边的前/后封口端面（保棱角清晰，不把车头/车尾法线糊成圆球）
+    const addEndCap = (ring, zCenter, isFront) => {
+      const cIdx = pos.length / 3;
+      let cy = 0;
+      for (let j = 0; j < P; j++) cy += ring[j][1];
+      cy /= P;
+      pos.push(0, cy, zCenter); uv.push(0.5, 0.5);
+      const base = pos.length / 3;
+      for (let j = 0; j < P; j++) {
+        pos.push(ring[j][0], ring[j][1], ring[j][2]);
+        uv.push(0.5 + ring[j][0] * 0.4, 0.5 + (ring[j][1] - cy) * 0.5);
+      }
+      for (let j = 0; j < P; j++) {
+        const jn = (j + 1) % P;
+        if (isFront) idx.push(cIdx, base + jn, base + j);
+        else         idx.push(cIdx, base + j, base + jn);
+      }
+    };
+    addEndCap(rings[0], st[0][0] - 0.008, false);
+    addEndCap(rings[rings.length - 1], st[st.length - 1][0] + 0.008, true);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
+  // 共形曲面玻璃舱生成器
+  const makeGlasshouseGeo = (isSUV) => {
+    const st = getStations(isSUV);
+    const iTopR = isSUV ? 2 : 4, iBaseR = isSUV ? 1 : 2, iBaseF = 7, iTopF = 6;
+    const pos = [], uv = [], idx = [];
+    const evalTop = (u, z) => {
+      const s = sampleSt(st, z);
+      const x = u * s[8];
+      const y = s[4] + s[9] * (1.0 - u * u);
+      const maxW = Math.max(s[6], s[7], s[8], 0.01);
+      const frac = Math.min(1.0, Math.abs(x) / maxW);
+      return [x, y, s[0] - s[10] * frac * frac];
+    };
+    const pushGrid = (rows, cols, evalFn) => {
+      const base = pos.length / 3;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = evalFn(r, c);
+          pos.push(p[0], p[1], p[2]);
+          uv.push(c / (cols - 1), r / (rows - 1));
+        }
+      }
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          const p00 = base + r * cols + c, p01 = p00 + 1;
+          const p10 = p00 + cols, p11 = p10 + 1;
+          idx.push(p00, p10, p01, p01, p10, p11);
+        }
+      }
+    };
+    // 1. 前挡风梯形微弧玻璃（法线朝 +Y/+Z）
+    const zFt = st[iTopF][0], zFb = st[iBaseF][0];
+    const dyF = st[iTopF][4] - st[iBaseF][4], dzF = zFt - zFb, lF = Math.hypot(dyF, dzF);
+    const nyF = -dzF / lF, nzF = dyF / lF;
+    pushGrid(2, 5, (r, c) => {
+      const v = r === 0 ? 0.06 : 0.94;
+      const u = -0.87 + 1.74 * (c / 4);
+      const p = evalTop(u, zFt + (zFb - zFt) * v);
+      return [p[0], p[1] + nyF * 0.015, p[2] + nzF * 0.015];
+    });
+    // 2. 后挡风梯形微弧玻璃
+    const zRb = st[iBaseR][0], zRt = st[iTopR][0];
+    const dyR = st[iTopR][4] - st[iBaseR][4], dzR = zRt - zRb, lR = Math.hypot(dyR, dzR);
+    const nyR = dzR / lR, nzR = -dyR / lR;
+    const rRows = isSUV ? 2 : 3;
+    pushGrid(rRows, 5, (r, c) => {
+      const v = 0.07 + 0.86 * (r / (rRows - 1));
+      const u = -0.85 + 1.70 * (c / 4);
+      const p = evalTop(u, zRb + (zRt - zRb) * v);
+      return [p[0], p[1] + nyR * 0.015, p[2] + nzR * 0.015];
+    });
+    // 3. 左/右 Tumblehome 倾斜侧窗
+    const zRearBotOff = isSUV ? 0.20 : 0.30;
+    [-1, 1].forEach(side => {
+      pushGrid(2, 5, (r, c) => {
+        const v = r === 0 ? 0.08 : 0.88;
+        const u = side === -1 ? (1.0 - c / 4) : (c / 4);
+        const zLo = (zRb + zRearBotOff) + (zRt + 0.04 - (zRb + zRearBotOff)) * v;
+        const zHi = (zFb - 0.14) + (zFt - 0.04 - (zFb - 0.14)) * v;
+        const zz = zLo + (zHi - zLo) * u;
+        const s = sampleSt(st, zz);
+        const dyS = Math.max(0.05, s[4] - s[3]), dwS = s[7] - s[8], lS = Math.hypot(dyS, dwS);
+        const nxS = side * (dyS / lS), nyS = dwS / lS;
+        const x = side * (s[7] + (s[8] - s[7]) * v) + nxS * 0.013;
+        const y = s[3] + (s[4] - s[3]) * v + nyS * 0.013;
+        return [x, y, zz];
+      });
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };

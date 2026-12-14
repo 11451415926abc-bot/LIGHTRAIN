@@ -1,0 +1,209 @@
+/* 加油站专属紧凑贴图组（正面横幅 1024×128 比例补偿 + 侧面无字条纹 128×128 + 油价牌 256×256 + 便利店 512×256） */
+function createGasStationTexSet() {
+  const canopyTex = mkTex(1024, 128, g => {
+    g.fillStyle = '#b91c1c'; g.fillRect(0, 0, 1024, 128);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 0, 1024, 22);
+    g.fillStyle = '#f59e0b'; g.fillRect(0, 102, 1024, 14);
+    g.fillStyle = '#1d4ed8'; g.fillRect(0, 116, 1024, 12);
+    // 针对 24m×1.18m (~20.3:1) 宽幅檐口做横向 0.40 比例补偿，3D 中字形与圆标严守 1:1 端正比例
+    g.save();
+    g.translate(512, 62);
+    g.scale(0.40, 1.0);
+    g.fillStyle = '#fde047';
+    g.beginPath(); g.arc(-285, 0, 26, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b91c1c';
+    g.beginPath(); g.arc(-285, 0, 14, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('粤能石化 · 24H加油', 45, 2);
+    g.restore();
+  }, true, true);
+
+  const canopySideTex = mkTex(128, 128, g => {
+    g.fillStyle = '#b91c1c'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 0, 128, 22);
+    g.fillStyle = '#f59e0b'; g.fillRect(0, 102, 128, 14);
+    g.fillStyle = '#1d4ed8'; g.fillRect(0, 116, 128, 12);
+  }, true, true);
+
+  const priceBoardTex = mkTex(256, 256, g => {
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#b91c1c'; g.fillRect(8, 8, 240, 46);
+    g.fillStyle = '#ffffff'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('粤能石化 24H', 128, 32);
+    const rows = [
+      { grade: '92#', price: '7.68', col: '#4ade80' },
+      { grade: '95#', price: '8.32', col: '#facc15' },
+      { grade: '98#', price: '9.18', col: '#f87171' },
+      { grade: '0# ', price: '7.34', col: '#38bdf8' }
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      const ry = 66 + i * 44;
+      g.fillStyle = '#162033'; g.fillRect(14, ry, 228, 36);
+      g.fillStyle = rows[i].col; g.font = 'bold 24px monospace'; g.textAlign = 'left';
+      g.fillText(rows[i].grade, 26, ry + 19);
+      g.fillStyle = '#fef9c3'; g.font = 'bold 25px monospace'; g.textAlign = 'right';
+      g.fillText(rows[i].price, 230, ry + 19);
+    }
+    g.strokeStyle = '#ef4444'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 248);
+  }, true, true);
+
+  const kioskTex = mkTex(512, 256, g => {
+    g.fillStyle = '#111827'; g.fillRect(0, 0, 512, 256);
+    g.fillStyle = '#991b1b'; g.fillRect(12, 14, 488, 56);
+    g.fillStyle = '#f59e0b'; g.fillRect(12, 66, 488, 6);
+    g.fillStyle = '#ffffff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('便捷驿站 · 24H超市 / 洗手间', 256, 42);
+    const wg = g.createLinearGradient(0, 88, 0, 236);
+    wg.addColorStop(0, 'rgba(218,242,255,0.88)');
+    wg.addColorStop(0.55, 'rgba(170,214,242,0.46)');
+    wg.addColorStop(1, 'rgba(14,20,30,0.92)');
+    g.fillStyle = wg; g.fillRect(24, 88, 316, 148);
+    g.fillStyle = 'rgba(12,18,28,0.52)'; g.fillRect(36, 142, 292, 6); g.fillRect(36, 178, 292, 58);
+    g.fillStyle = '#0d1320'; g.fillRect(130, 88, 8, 148); g.fillRect(234, 88, 8, 148);
+    g.fillStyle = 'rgba(180,224,250,0.34)'; g.fillRect(356, 88, 130, 148);
+    g.strokeStyle = '#1f2937'; g.lineWidth = 6;
+    g.strokeRect(24, 88, 316, 148); g.strokeRect(356, 88, 130, 148);
+  }, true, true);
+
+  return { canopyTex, canopySideTex, priceBoardTex, kioskTex };
+}
+
+/* 广东新能源超充站专属紧凑贴图组（1024×128 比例补偿顶棚横幅 + 128×256 液冷超充桩面） */
+function createEvCanopyTexSet() {
+  const canopyTex = mkTex(1024, 128, g => {
+    const bg = g.createLinearGradient(0, 0, 1024, 0);
+    bg.addColorStop(0.0, '#092438'); bg.addColorStop(0.5, '#0e3c57'); bg.addColorStop(1.0, '#092438');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 128);
+    g.fillStyle = '#22d3ee'; g.fillRect(0, 108, 1024, 10);
+    g.fillStyle = '#e0f2fe'; g.fillRect(0, 10, 1024, 6);
+    // 针对 12.7m×0.64m (~19.8:1) 宽幅顶棚做横向 0.41 比例补偿，3D 中字形与闪电图标端正不拉扁
+    g.save();
+    g.translate(512, 62);
+    g.scale(0.41, 1.0);
+    g.fillStyle = '#38bdf8';
+    g.beginPath(); g.moveTo(-270, -34); g.lineTo(-290, 6); g.lineTo(-272, 6); g.lineTo(-284, 38); g.lineTo(-252, -4); g.lineTo(-270, -4); g.closePath(); g.fill();
+    g.fillStyle = '#f0f9ff'; g.font = 'bold 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('粤电超充站 · 600kW', 45, 2);
+    g.restore();
+  }, true, true);
+
+  const chargerTex = mkTex(128, 256, g => {
+    g.fillStyle = '#d8e4ef'; g.fillRect(0, 0, 128, 256);
+    g.fillStyle = '#0f172a'; g.fillRect(14, 20, 100, 128);
+    g.fillStyle = '#22d3ee'; g.fillRect(22, 34, 84, 48);
+    g.fillStyle = '#082f49'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('EV 600kW', 64, 58);
+    g.fillStyle = '#4ade80'; g.fillRect(26, 96, 76, 12);
+    g.fillStyle = '#334155'; g.fillRect(20, 168, 88, 66);
+    g.strokeStyle = '#64748b'; g.lineWidth = 4; g.strokeRect(4, 4, 120, 248);
+  }, true, true);
+
+  return { canopyTex, chargerTex };
+}
+
+/* 档位 D 城市留白地块紧凑贴图组（停车场标线/P牌 + 蓝白/绿白施工围挡 + 街角广场铺装） */
+function createOpenLotTexSet() {
+  const parkingGroundTex = mkTex(256, 256, g => {
+    g.fillStyle = '#11161e'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const v = 14 + ((i * 19) % 14);
+      g.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
+      g.fillRect((i * 73) % 256, (i * 41) % 256, 3, 3);
+    }
+    // 车位白线（后挡止轮线在左 -X，车位格开口朝右 +X 路边，与沿 ±X 停放车廓 100% 对齐）
+    g.fillStyle = 'rgba(226,232,240,0.68)';
+    g.fillRect(22, 20, 5, 209);
+    for (let y = 20; y <= 224; y += 68) g.fillRect(22, y, 148, 5);
+    // 入口黄黑警示减速带沿右侧 +X 路缘纵向排布
+    g.fillStyle = '#0d1118';
+    g.fillRect(214, 16, 14, 224);
+    g.fillStyle = 'rgba(250,204,21,0.68)';
+    for (let y = 20; y < 234; y += 24) g.fillRect(216, y, 10, 12);
+  }, true, true);
+
+  const parkingSignTex = mkTex(128, 256, g => {
+    g.fillStyle = '#123970'; g.fillRect(0, 0, 128, 256);
+    g.strokeStyle = '#e0f2fe'; g.lineWidth = 6; g.strokeRect(8, 8, 112, 240);
+    g.fillStyle = '#ffffff'; g.font = 'bold 96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('P', 64, 92);
+    g.fillStyle = '#bae6fd'; g.font = 'bold 20px sans-serif';
+    g.fillText('社会停车场', 64, 176);
+    g.fillStyle = '#4ade80'; g.font = 'bold 18px monospace';
+    g.fillText('24H OPEN', 64, 214);
+  }, true, true);
+
+  const makeHoarding = (topCol, stripeCol, titleTxt, subTxt) => mkTex(512, 128, g => {
+    g.fillStyle = '#d8e2ec'; g.fillRect(0, 0, 512, 128);
+    g.fillStyle = topCol; g.fillRect(0, 0, 512, 46);
+    // 立板接缝
+    g.fillStyle = 'rgba(15,23,42,0.22)';
+    for (let x = 64; x < 512; x += 64) g.fillRect(x, 0, 2, 128);
+    // 底部黄黑施工警示反光条
+    g.fillStyle = '#111827'; g.fillRect(0, 104, 512, 24);
+    g.fillStyle = stripeCol;
+    for (let x = -16; x < 528; x += 36) {
+      g.beginPath(); g.moveTo(x, 128); g.lineTo(x + 18, 128); g.lineTo(x + 30, 104); g.lineTo(x + 12, 104); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#ffffff'; g.font = 'bold 24px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(titleTxt, 256, 24);
+    g.fillStyle = topCol; g.font = 'bold 22px sans-serif';
+    g.fillText(subTxt, 256, 76);
+  }, true, true);
+
+  const hoardingTexA = makeHoarding('#154784', '#facc15', '城市更新工程 · 文明施工', '安全第一 · 规范作业 · 请减速慢行');
+  const hoardingTexB = makeHoarding('#14532d', '#facc15', '市政轨道管网升级改造', '绿色施工 · 建设品质粤港澳新城');
+
+  const parkGroundTex = mkTex(256, 256, g => {
+    g.fillStyle = '#1b2029'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(148,163,184,0.16)'; g.lineWidth = 2;
+    for (let y = 0; y < 256; y += 32) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+      const off = ((y / 32) % 2) * 16;
+      for (let x = off; x < 256; x += 32) {
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke();
+      }
+    }
+    g.strokeStyle = 'rgba(203,213,225,0.22)'; g.lineWidth = 6; g.strokeRect(10, 10, 236, 236);
+  }, true, true);
+
+  return { parkingGroundTex, parkingSignTex, hoardingTexA, hoardingTexB, parkGroundTex };
+}
+
+const createRadialTex = (stops, isColor = true) => mkTex(128, 128, g => {
+  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  for (let i = 0; i < stops.length; i++) grad.addColorStop(stops[i][0], stops[i][1]);
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+}, false, isColor);
+const createGlowSpriteTex = (r, g, b) => createRadialTex([[0,`rgba(${r},${g},${b},1)`],[0.24,`rgba(${r},${g},${b},0.48)`],[0.6,`rgba(${r},${g},${b},0.12)`],[1,`rgba(${r},${g},${b},0)`]]);
+const createOpticalHaloTex = (cr, cg, cb, r, g, b) => createRadialTex([[0,`rgba(${cr},${cg},${cb},1)`],[0.15,`rgba(${cr},${cg},${cb},0.85)`],[0.34,`rgba(${r},${g},${b},0.36)`],[0.68,`rgba(${r},${g},${b},0.08)`],[1,`rgba(${r},${g},${b},0)`]]);
+const createShopSpillTex  = () => createRadialTex([[0,'rgba(255,255,255,0.85)'],[0.45,'rgba(255,255,255,0.34)'],[1,'rgba(255,255,255,0)']]);
+const createBlobShadowTex = () => createRadialTex([[0,'rgba(0,0,0,0.95)'],[0.48,'rgba(0,0,0,0.78)'],[0.76,'rgba(0,0,0,0.32)'],[1,'rgba(0,0,0,0)']], false);
+// 嵌入式市政 LED 透镜阵列灯面贴图
+const createLedArrayTex = () => mkTex(64, 32, (g, w, h) => {
+  g.fillStyle = '#141922'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#333d4f'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
+  g.fillStyle = '#222a36'; g.fillRect(3, 3, w - 6, h - 6);
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 4; col++) {
+      const cx = 11 + col * 14, cy = 10 + row * 12;
+      const rg = g.createRadialGradient(cx, cy, 0.5, cx, cy, 6.2);
+      rg.addColorStop(0.00, '#ffffff');
+      rg.addColorStop(0.45, '#f4f6fa');
+      rg.addColorStop(0.82, '#aeb8c8');
+      rg.addColorStop(1.00, '#2a3240');
+      g.fillStyle = rg;
+      g.fillRect(cx - 5.5, cy - 4.5, 11, 9);
+    }
+  }
+}, true, true);
+// 高指数紧致光学微辉光贴图
+const createLampMicroGlareTex = () => createRadialTex([
+  [0.00, 'rgba(255,255,255,1.00)'],
+  [0.08, 'rgba(255,255,255,0.72)'],
+  [0.19, 'rgba(255,255,255,0.24)'],
+  [0.36, 'rgba(255,255,255,0.065)'],
+  [0.62, 'rgba(255,255,255,0.014)'],
+  [1.00, 'rgba(255,255,255,0.00)']
+], true);
+

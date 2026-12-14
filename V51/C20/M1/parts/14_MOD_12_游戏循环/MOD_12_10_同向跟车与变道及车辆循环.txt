@@ -1,0 +1,498 @@
+  // 同向双车道智能 AI：自然呼吸速度 + 紧凑动态跟车 + 自主双向超车/停靠绕行 + 变道防碰撞复检 + 雾隐零闪现
+  const npcBlinkOn = Math.floor(timeSec * 4.4) % 2 === 0;
+  const npcEnvMul = (1.0 + ENV.bridgeFactor * 0.08) * (1.0 - Math.max(0, ENV.effectiveRain - 0.85) * 0.08);
+  const sameFarLim = -Math.max(410, fogSpawnDist + openVistaExtra + 115);
+  for (let sc of sameDirPool) {
+    const ud = sc.userData;
+    if(P17LAB.live && -sc.position.z<=206 && sc.position.x<3.4 && !ud.lcActive) {
+      if(startNpcLaneChange(sc,4.95,true)) P17LAB.yielding(sc);
+    }
+    if (ud.hornReactCd > 0) ud.hornReactCd -= dt;
+    if (ud.laneCd > 0) ud.laneCd -= dt;
+    if (ud.hornYieldTimer > 0) {
+      ud.hornYieldTimer -= dt;
+      if (ud.hornYieldTimer <= 0) {
+        ud.hornYieldTimer = 0;
+        ud.hornBoost = 0;
+        ud.hornWantLane = 0;
+      }
+    }
+    if (ud.overtakeTimer > 0) {
+      ud.overtakeTimer -= dt;
+      if (ud.overtakeTimer <= 0) {
+        ud.overtakeTimer = 0;
+        ud.overtakeBoost = 0;
+      }
+    }
+    // 1. 每辆车独立自然呼吸巡航速
+    const myComfyD = ud.comfyDecel || 3.2;
+    const speedDrift = Math.sin(timeSec * (ud.speedDriftFreq || 0.20) + (ud.speedPhase || 0)) * (ud.speedDriftAmp || 1.0);
+    let desiredCruise = Math.max(11.5, (ud.baseSpeed + speedDrift) * npcEnvMul);
+    // 防双车长期并排堵路
+    if (!ud.lcActive && ud.hornYieldTimer <= 0 && ud.curSpeed > 6.0) {
+      const staggerRamp = Math.min(1.0, (ud.curSpeed - 6.0) / 6.0);
+      const mySideLane = (ud.targetLaneX < 3.4) ? 1.85 : 4.95;
+      const oppSideLane = (mySideLane < 3.4) ? 4.95 : 1.85;
+      for (let other of sameDirPool) {
+        if (other === sc) continue;
+        if (Math.abs(other.position.x - oppSideLane) < 1.75 && Math.abs(other.position.z - sc.position.z) < 13.5
+            && Math.abs(other.userData.curSpeed - ud.curSpeed) < 3.0) {
+          desiredCruise += ((mySideLane < 3.4) ? 2.2 : -1.2) * staggerRamp;
+          break;
+        }
+      }
+    }
+    if (ud.hornYieldTimer > 0 && ud.hornWantLane > 0 && !ud.lcActive && Math.abs(ud.targetLaneX - ud.hornWantLane) > 0.2) {
+      ud.hornBoost = calcHornAccelBoost(sc, ud.hornWantLane, desiredCruise);
+    }
+    // 超车/鸣笛加速增量平顺建立与自然收油回落
+    const wantBoost = Math.max(ud.hornYieldTimer > 0 ? ud.hornBoost : 0, ud.overtakeTimer > 0 ? ud.overtakeBoost : 0);
+    const curBoost = ud.activeBoostCur || 0;
+    if (wantBoost > curBoost) ud.activeBoostCur = Math.min(wantBoost, curBoost + dt * 5.2);
+    else ud.activeBoostCur = Math.max(wantBoost, curBoost - dt * 1.8);
+    let targetSpd = Math.min(39.0, desiredCruise + ud.activeBoostCur);
+    let urgentLevel = 0;
+    let minReqDecel = 0;
+    let nearRedLight = false;
+    let blockedBySlow = false;
+    for (let cw of crosswalkPool) {
+      if (cw.sig === 'red' || cw.sig === 'amber') {
+        const dToStop = sc.position.z - cw.z - 6.35;
+        const npcBrakeSpan = Math.max(36.0, (ud.curSpeed * ud.curSpeed) / (2.0 * myComfyD * 0.72) + 14.0);
+        if (dToStop > -0.6 && dToStop < npcBrakeSpan) {
+          const effD = Math.max(0.25, dToStop - 0.45);
+          const needD = (ud.curSpeed * ud.curSpeed) / (2.0 * effD);
+          // 黄灯两难区：离停止线太近且舒适制动停不住时顺滑通过，绝不原地锁死猛刹
+          if (cw.sig === 'amber' && dToStop < 18.0 && needD > myComfyD * 1.40) continue;
+          if (dToStop <= 0.2 && ud.curSpeed >= 4.0) continue;
+          nearRedLight = true;
+          const stopSpd = dToStop <= 0.45 ? 0 : Math.sqrt(2.0 * (myComfyD * 0.85) * (dToStop - 0.45));
+          if (stopSpd < targetSpd) {
+            targetSpd = stopSpd;
+            if (ud.curSpeed > 0.15 && (ud.curSpeed > stopSpd || dToStop < 12.0)) {
+              const kinD = dToStop <= 0.45 ? 6.0 : (needD * 1.06);
+              if (kinD > minReqDecel) minReqDecel = kinD;
+            }
+            urgentLevel = Math.max(urgentLevel, (dToStop < 24.0 && ud.curSpeed > stopSpd + 3.2) ? 2 : 1);
+          }
+        }
+      }
+    }
+    // 2. 双车道前视感知雷达
+    const myLaneX  = (ud.targetLaneX < 3.4) ? 1.85 : 4.95;
+    const altLaneX = (myLaneX < 3.4) ? 4.95 : 1.85;
+    let myAheadCar = null, myAheadGap = 999.0;
+    let altAheadCar = null, altAheadGap = 999.0;
+    for (let other of sameDirPool) {
+      if (other === sc) continue;
+      const gap = sc.position.z - other.position.z;
+      if (gap > 0) {
+        const inMyLane = Math.abs(other.position.x - sc.position.x) < 1.82
+          || (ud.lcActive && Math.abs(other.position.x - ud.lcEndX) < 1.85)
+          || (other.userData.lcActive && Math.abs(other.userData.lcEndX - myLaneX) < 1.45 && Math.abs(other.position.x - sc.position.x) < 2.35);
+        if (inMyLane && gap < myAheadGap) {
+          myAheadGap = gap; myAheadCar = other;
+        }
+        if (Math.abs(other.position.x - altLaneX) < 1.85 && gap < altAheadGap) {
+          altAheadGap = gap; altAheadCar = other;
+        }
+      }
+    }
+    if (myAheadCar) {
+      const myMinGap = ud.minGap || 7.0;
+      const myHeadway = ud.headway || 0.72;
+      const leadSpd = myAheadCar.userData.curSpeed || 0;
+      const detectRange = 30.0 + (ud.aggr || 0.65) * 18.0;
+      if (myAheadGap < detectRange && leadSpd < desiredCruise - 1.4) {
+        blockedBySlow = true;
+      }
+      if (myAheadGap < 125.0) {
+        const followSpd = calcNpcFollowSpeed(myAheadGap, leadSpd, myMinGap, myHeadway, myComfyD);
+        if (followSpd < targetSpd) {
+          targetSpd = followSpd;
+          if (ud.curSpeed > leadSpd + 0.3 && myAheadGap < myMinGap + leadSpd * myHeadway + 18.0) {
+            const netG = Math.max(0.35, myAheadGap - myMinGap);
+            const kinD = ((ud.curSpeed * ud.curSpeed - leadSpd * leadSpd) / (2.0 * netG)) * 1.04;
+            if (kinD > minReqDecel) minReqDecel = kinD;
+          }
+          if (myAheadGap < myMinGap + 5.5 && ud.curSpeed > leadSpd + 2.5) {
+            urgentLevel = Math.max(urgentLevel, 2);
+          } else if (ud.curSpeed > followSpd + 1.0) {
+            urgentLevel = Math.max(urgentLevel, 1);
+          }
+        }
+      }
+    }
+    // 3. 优先响应玩家鸣笛让道：必须完全超越旁道车辆并留足净距(>=11.5m)与多时刻轨迹净空才切道，绝不挤撞旁车
+    if (ud.hornYieldTimer > 0 && ud.hornWantLane > 0 && !nearRedLight && !ud.lcActive) {
+      const wantX = ud.hornWantLane;
+      if (Math.abs(ud.targetLaneX - wantX) > 0.2 && ud.curSpeed >= 2.6) {
+        const hornLaneRes = checkSameDirLane(sc, wantX, true, false);
+        if (hornLaneRes === 'ok') {
+          startNpcLaneChange(sc, wantX, true);
+        } else if (hornLaneRes === 'npc' && ud.hornYieldTimer < 2.2) {
+          // 正在加速超越旁道并行车时自动续期，确保完整超车后再平滑并线而不半途放弃
+          ud.hornYieldTimer = Math.min(4.5, ud.hornYieldTimer + dt * 1.4);
+        }
+      }
+    }
+    // 3.5 后方 NPC 感知停靠或慢速巡航玩家：提前打灯平滑切到空道绕行，跟车使用连续安全曲线杜绝急刹
+    const playerAheadBlocking = sc.position.z > 2.4 && sc.position.z < 92.0 && Math.abs(STATE.carX - sc.position.x) < 1.85;
+    const playerSlowForMe = (STATE.speed < 25) || (desiredCruise > forwardMps + 3.8 && STATE.speed < 85);
+    const playerDriftingToAlt = ((altLaneX - STATE.carX) * STATE.steerInput) > 0.25;
+    if (playerAheadBlocking && sc.position.z < 46.0 && playerSlowForMe && sc.position.z > 11.5 && !playerDriftingToAlt && !ud.lcActive && ud.hornYieldTimer <= 0 && !nearRedLight && ud.curSpeed > 3.6) {
+      if (checkSameDirLane(sc, altLaneX, false, false) === 'ok') {
+        startNpcLaneChange(sc, altLaneX, false);
+        ud.overtakeTimer = 3.8;
+        ud.overtakeBoost = Math.max(3.5, Math.min(7.5, (forwardMps + 5.5) - desiredCruise));
+      }
+    }
+    const steeringClearOfPlayer = ud.lcActive && Math.abs(ud.lcEndX - STATE.carX) > 2.0 && sc.position.z > 8.2;
+    if (playerAheadBlocking && !steeringClearOfPlayer) {
+      const followPlayerSpd = calcNpcFollowSpeed(sc.position.z, forwardMps, 6.4, ud.headway || 0.72, myComfyD);
+      if (followPlayerSpd < targetSpd) {
+        targetSpd = followPlayerSpd;
+        if (ud.curSpeed > forwardMps + 0.3 && sc.position.z < 6.4 + forwardMps * (ud.headway || 0.72) + 18.0) {
+          const netP = Math.max(0.35, sc.position.z - 6.4);
+          const kinD = ((ud.curSpeed * ud.curSpeed - forwardMps * forwardMps) / (2.0 * netP)) * 1.04;
+          if (kinD > minReqDecel) minReqDecel = kinD;
+        }
+        if (sc.position.z < 11.5 && ud.curSpeed > forwardMps + 2.5) urgentLevel = Math.max(urgentLevel, 2);
+        else if (ud.curSpeed > followPlayerSpd + 1.0) urgentLevel = Math.max(urgentLevel, 1);
+      }
+    }
+    // 4. 自主双向超车与动态选道 AI
+    const outerBlockedByZone = nearPoolZ(stationPool, sc.position.z - 8, 19);
+    const fastPlayerClosing = (STATE.speed > 85) && (forwardMps > ud.curSpeed + 3.0) && sc.position.z < 12 && sc.position.z > -180;
+    if (!ud.lcActive && ud.hornYieldTimer <= 0 && !nearRedLight && (sc.position.z < -8 || sc.position.z > 24)) {
+      if (myLaneX > 3.4 && outerBlockedByZone) {
+        if (ud.curSpeed >= 3.0 && checkSameDirLane(sc, 1.85, false, true) === 'ok') {
+          startNpcLaneChange(sc, 1.85, false);
+        } else {
+          // 内道有高速玩家通过时绝不强行并线避站台，温和收油减速顺滑通过候车亭
+          if (13.8 < targetSpd) {
+            targetSpd = 13.8;
+            urgentLevel = Math.max(urgentLevel, 1);
+          }
+        }
+      } else if (blockedBySlow && ud.laneCd <= 0 && ud.curSpeed > 4.0) {
+        const altSafeStation = (altLaneX < 3.4) || !outerBlockedByZone;
+        const altClearer = !altAheadCar || altAheadGap > myAheadGap + 12.0 || altAheadCar.userData.curSpeed > myAheadCar.userData.curSpeed + 2.0;
+        if (altSafeStation && altClearer && checkSameDirLane(sc, altLaneX, false, true) === 'ok') {
+          startNpcLaneChange(sc, altLaneX, false);
+          ud.overtakeTimer = 4.2 + P05random() * 2.4;
+          const needPassSpd = Math.max(desiredCruise + 4.8, myAheadCar.userData.curSpeed + 5.8 + (ud.aggr || 0.65) * 3.0);
+          ud.overtakeBoost = Math.max(4.2, Math.min(37.5, needPassSpd) - desiredCruise);
+        }
+      } else if (ud.laneCd <= 0 && ud.overtakeTimer <= 0 && ud.curSpeed > 6.0 && !fastPlayerClosing) {
+        const wantSlowRight = (ud.style === 0 && myLaneX < 3.4 && !outerBlockedByZone && altAheadGap > 28.0);
+        const wantFastOpen  = (ud.style >= 1 && altAheadGap > myAheadGap + 26.0 && myAheadGap < 65.0 && (altLaneX < 3.4 || !outerBlockedByZone));
+        const wantSpontPref = (Math.abs(myLaneX - (ud.prefLane || 1.85)) > 1.0 && (altLaneX < 3.4 || !outerBlockedByZone) && altAheadGap > 32.0 && P05random() < 0.018);
+        if ((wantSlowRight || wantFastOpen || wantSpontPref) && checkSameDirLane(sc, altLaneX, false, true) === 'ok') {
+          startNpcLaneChange(sc, altLaneX, false);
+        }
+      }
+    } else if (!ud.lcActive && ud.hornYieldTimer > 0 && ud.targetLaneX > 3.5 && nearPoolZ(stationPool, sc.position.z - 6, 16)) {
+      if (ud.curSpeed >= 3.0 && checkSameDirLane(sc, 1.85, true, true) === 'ok') {
+        startNpcLaneChange(sc, 1.85, false);
+      }
+    }
+    if (ud.targetLaneX < 1.85) ud.targetLaneX = 1.85;
+    // 5. 5 阶最小加加速度 S 弯变道 + 全程前 42% 动态防撞/防别车中止复检
+    let latVel = 0, latAccel = 0, signalDir = 0;
+    if (ud.lcActive) {
+      const canAbortCheck = (ud.lcSignalLead > 0 || ud.lcT < 0.42);
+      if (canAbortCheck) {
+        const isYieldLc = ud.hornYieldTimer > 0;
+        const abortStatus = checkSameDirLane(sc, ud.lcEndX, isYieldLc, !isYieldLc);
+        if (abortStatus === 'npc' || abortStatus === 'player') {
+          const origRelV = Math.max(0, forwardMps - ud.curSpeed);
+          const origDangerAhead = 16.0 + Math.min(55.0, origRelV * 1.45);
+          const origPlayerSafe = !(Math.abs(STATE.carX - ud.lcStartX) < 2.10 && sc.position.z > -origDangerAhead && sc.position.z < 10.0);
+          if (origPlayerSafe) {
+            ud.targetLaneX = ud.lcStartX;
+            ud.lcActive = false;
+            ud.lcT = 0;
+            ud.lcSignalLead = 0;
+            if (!isYieldLc) ud.laneCd = 2.6;
+            else ud.hornYieldTimer = Math.max(ud.hornYieldTimer, 5.0);
+          }
+        }
+      }
+    }
+    if (ud.lcActive) {
+      const dirSign = ud.lcEndX > ud.lcStartX ? 1 : -1;
+      signalDir = dirSign;
+      if (ud.lcSignalLead > 0) {
+        ud.lcSignalLead -= dt;
+      } else {
+        const moveScale = Math.min(1.0, Math.max(0.0, (ud.curSpeed - 1.0) / 5.0));
+        const dT = (dt / Math.max(0.85, ud.lcDur)) * moveScale;
+        const prevX = sc.position.x;
+        ud.lcT = Math.min(1.0, ud.lcT + dT);
+        const u = ud.lcT;
+        const s   = u * u * u * (10.0 - 15.0 * u + 6.0 * u * u);
+        const sp  = 30.0 * u * u * (1.0 - u) * (1.0 - u);
+        const spp = 60.0 * u * (1.0 - u) * (1.0 - 2.0 * u);
+        const span = ud.lcEndX - ud.lcStartX;
+        const nextX = Math.max(1.55, ud.lcStartX + span * s);
+        sc.position.x = nextX;
+        latVel = dt > 0.0001 ? ((nextX - prevX) / dt) : ((span * sp / ud.lcDur) * moveScale);
+        latAccel = (span * spp) / (ud.lcDur * ud.lcDur) * moveScale * moveScale;
+        if (ud.lcT >= 1.0) {
+          sc.position.x = ud.lcEndX;
+          ud.lcActive = false;
+          ud.lcT = 0;
+          signalDir = 0;
+        }
+      }
+    } else {
+      const errX = ud.targetLaneX - sc.position.x;
+      if (Math.abs(errX) > 0.008 && ud.curSpeed > 0.8) {
+        const step = errX * Math.min(1, dt * 2.8);
+        sc.position.x = Math.max(1.55, sc.position.x + step);
+        latVel = step / Math.max(0.008, dt);
+      }
+    }
+    ud.laneX = sc.position.x;
+    // 真实二阶平滑车头航向（严格贴合速度矢量 atan2(latVel, curSpeed)）+ 柔和车身侧倾
+    const effFwd = Math.max(6.0, ud.curSpeed);
+    const desiredYawOff = Math.max(-0.175, Math.min(0.175, Math.atan2(latVel, effFwd)));
+    ud.curYaw += (desiredYawOff - ud.curYaw) * Math.min(1, dt * 7.0);
+    const desiredRoll = -Math.max(-0.032, Math.min(0.032, latAccel * 0.0085));
+    ud.curRoll += (desiredRoll - ud.curRoll) * Math.min(1, dt * 6.2);
+    sc.rotation.order = 'YXZ';
+    sc.rotation.y = Math.PI - ud.curYaw;
+    sc.rotation.z = ud.curRoll;
+    // 红灯驻车记录与转绿拟人反应延迟
+    if (nearRedLight && ud.curSpeed < 0.75) {
+      ud.wasRedWait = true;
+      ud.launchDelay = ud.reactTime || 0.38;
+    } else if (ud.wasRedWait) {
+      const leadStillStopped = !!(myAheadCar && myAheadGap < 14.0 && (myAheadCar.userData.curSpeed || 0) < 0.5)
+        || !!(playerAheadBlocking && !steeringClearOfPlayer && sc.position.z < 14.0 && forwardMps < 0.5);
+      if (!leadStillStopped) ud.launchDelay -= dt;
+      if (ud.launchDelay > 0) targetSpd = 0;
+      else { ud.launchDelay = 0; ud.wasRedWait = false; }
+    }
+    stepNpcLongitudinal(ud, P17LAB.live ? 19 : targetSpd, dt, urgentLevel, ud.activeBoostCur > 1.2, minReqDecel);
+    const prevScZ = sc.position.z;
+    sc.position.z += (forwardMps - ud.curSpeed) * dt;
+    // 全向 NPC 间物理防穿模护栏
+    for (let other of sameDirPool) {
+      if (other === sc) continue;
+      const dxN = sc.position.x - other.position.x;
+      const dzN = sc.position.z - other.position.z;
+      if (Math.abs(dxN) < 1.86 && Math.abs(dzN) < 5.65) {
+        if (dzN >= 0 && Math.abs(dxN) < 1.50) {
+          sc.position.z = other.position.z + 5.65;
+          if (ud.curSpeed > other.userData.curSpeed) {
+            ud.curSpeed = other.userData.curSpeed;
+            ud.speedMps = ud.curSpeed;
+            if (ud.curAccel > 0) ud.curAccel = 0;
+          }
+        } else if (Math.abs(dzN) < 5.35) {
+          const sepDir = ud.lcActive ? (ud.lcStartX >= other.position.x ? 1 : -1) : (dxN >= 0 ? 1 : -1);
+          const safeX = Math.max(1.65, Math.min(5.20, other.position.x + sepDir * 1.90));
+          sc.position.x = safeX;
+          ud.laneX = safeX;
+          if (ud.lcActive && Math.abs(ud.lcEndX - other.position.x) < 1.65) {
+            ud.targetLaneX = ud.lcStartX;
+            ud.lcActive = false;
+            ud.lcT = 0;
+            ud.lcSignalLead = 0;
+          }
+        }
+      }
+    }
+    const scNearWheel = (sc.position.z > -125 && sc.position.z < 46);
+    if (ud.wheels) {
+      const wSpin = (ud.curSpeed * dt) / (ud.wheelR || 0.32);
+      const frontSteer = -Math.max(-0.28, Math.min(0.28, ud.curYaw * 1.45 + latAccel * 0.022));
+      for (let wi = 0; wi < ud.wheels.length; wi++) {
+        const w = ud.wheels[wi];
+        w.visible = scNearWheel;
+        if (scNearWheel) {
+          w.rotation.x += wSpin;
+          if (wi < 2) w.rotation.y = frontSteer;
+        }
+      }
+    }
+    if (ud.beamPlane) ud.beamPlane.visible = (sc.position.z > -115 && sc.position.z < 36);
+    if (ud.rearGlowPlane) ud.rearGlowPlane.visible = (sc.position.z > -115 && sc.position.z < 50);
+    // 真实刹车灯：仅在实际减速度超过发动机制动阈值(-0.55m/s²)或驻车踩刹时亮起；绿灯起步松刹瞬间即灭灯
+    const holdBrake = (ud.curSpeed < 0.7 && targetSpd < 0.8 && (!ud.wasRedWait || ud.launchDelay > 0.14));
+    const isBraking = (ud.curAccel < -0.55) || holdBrake;
+    ud.isBraking = isBraking;
+    if (ud.rearGlowMat) {
+      const goalOp = isBraking ? 0.12 : 0.045;
+      ud.rearGlowMat.opacity += (goalOp - ud.rearGlowMat.opacity) * Math.min(1, dt * 8);
+    }
+    const baseTailHex = isBraking ? 0xff3b30 : 0xc82222;
+    const sigRight = signalDir > 0 && npcBlinkOn;
+    const sigLeft  = signalDir < 0 && npcBlinkOn;
+    if (ud.tailMatR) ud.tailMatR.color.setHex(sigRight ? 0xffb703 : baseTailHex);
+    if (ud.tailMatL) ud.tailMatL.color.setHex(sigLeft ? 0xffb703 : baseTailHex);
+    if (ud.thirdBrakeMat) ud.thirdBrakeMat.color.setHex(isBraking ? 0xff2d20 : 0x541010);
+    // 全宽 1.88m 物理防穿模硬限位
+    const dxSame = STATE.carX - sc.position.x;
+    const absDxSame = Math.abs(dxSame);
+    const hitRearBumper = (sc.position.z > -5.55 && sc.position.z < -2.2)
+      || (prevScZ <= -4.65 && sc.position.z >= -4.65 && sc.position.z < 3.6);
+    if (absDxSame < 1.88 && hitRearBumper) {
+      const npcKmh = Math.max(0, ud.curSpeed * 3.6);
+      const maxFollowKmh = Math.max(0, npcKmh - 0.8);
+      const relKmh = Math.max(0, STATE.speed - npcKmh);
+      if (absDxSame > 1.18) {
+        // 偏心贴角切尾：顺势柔滑推离后杠角部，确保横向脱离 1.92m 且纵向不插入
+        const slipX = sc.position.x + (dxSame >= 0 ? 1.92 : -1.92);
+        STATE.carX = Math.max(CONFIG.LANE_MIN_X, Math.min(getDynamicMaxX(), STATE.carX + (slipX - STATE.carX) * Math.min(1, dt * 24.0)));
+        if (Math.abs(STATE.carX - sc.position.x) < 1.88 && sc.position.z > -5.25) sc.position.z = -5.25;
+        if (carRig) carRig.position.x = STATE.carX;
+        if (STATE.speed > maxFollowKmh) {
+          STATE.speed = Math.max(maxFollowKmh, STATE.speed - Math.max(CONFIG.BRAKE * 1.5, relKmh * 5.0) * dt);
+        }
+        if (relKmh > 14 && STATE.warnCooldown <= 0) {
+          DIAG.countImpact();
+          AUDIO.playJointThump(Math.min(1, relKmh / 100), true, false);
+          STATE.carRollVel += (dxSame >= 0 ? 1 : -1) * 0.10;
+          STATE.warnCooldown = 1.6;
+          UI.toast('已触发侧后角防穿模避让');
+        }
+      } else {
+        // 正面追尾硬碰撞限位：锁定最小安全车距 -5.35m，关 AEB 高速撞尾立即强制匹配前车速度并给予真实点头顿挫
+        sc.position.z = Math.min(sc.position.z, -5.35);
+        if (STATE.speed > maxFollowKmh) {
+          const isAebOffImpact = (!STATE.aebOn || STATE.aebLevel === 0) || relKmh > 25;
+          if (isAebOffImpact) {
+            STATE.speed = maxFollowKmh;
+            if (!nearRedLight && ud.curSpeed < 36.0) {
+              ud.curSpeed = Math.min(36.0, ud.curSpeed + Math.min(4.2, relKmh * 0.08));
+              ud.speedMps = ud.curSpeed;
+            }
+            if (relKmh > 12) {
+              DIAG.countImpact();
+              STATE.jointBumpPitch = Math.max(-0.026, STATE.jointBumpPitch - Math.min(0.022, relKmh * 0.00028));
+              STATE.jointBumpY = Math.min(0.022, STATE.jointBumpY + 0.012);
+              if (STATE.warnCooldown <= 0) {
+                AUDIO.playJointThump(Math.min(1, relKmh / 100), true, false);
+                STATE.warnCooldown = 1.8;
+                UI.toast(`追尾碰撞拦截（速差 ${Math.round(relKmh)} km/h）· 已限速贴尾`);
+              }
+            }
+          } else {
+            const smoothImpactDecel = Math.max(CONFIG.BRAKE * 2.2, relKmh * 8.0) * dt;
+            STATE.speed = Math.max(maxFollowKmh, STATE.speed - smoothImpactDecel);
+          }
+          if (STATE.cruiseOn) STATE.cruiseOn = false;
+        }
+      }
+    } else if (sc.position.z > 2.4 && sc.position.z < 5.35 && absDxSame < 1.88) {
+      sc.position.z = 5.35;
+      if (ud.curSpeed > mps) ud.curSpeed = mps;
+    } else if (sc.position.z >= -4.85 && sc.position.z <= 2.4 && absDxSame < 1.90) {
+      const minX = CONFIG.LANE_MIN_X, maxX = getDynamicMaxX();
+      let pushDirS = dxSame >= 0 ? 1 : -1;
+      if (pushDirS > 0 && (maxX - sc.position.x) < 1.96) pushDirS = -1;
+      else if (pushDirS < 0 && (sc.position.x - minX) < 1.96) pushDirS = 1;
+      STATE.carX = Math.max(minX, Math.min(maxX, sc.position.x + pushDirS * 1.96));
+      if (carRig) carRig.position.x = STATE.carX;
+      DIAG.countImpact();
+      const pushDamp = Math.exp(-dt * 24.0); STATE.carYaw *= pushDamp; STATE.latVel *= pushDamp;
+      if (STATE.warnCooldown <= 0) {
+        STATE.warnCooldown = 2.6;
+        UI.toast('注意侧方并行车辆');
+      }
+    }
+    if (ud.fromRear && !ud.overtakePassed && sc.position.z < -1.2) {
+      ud.overtakePassed = true;
+      AUDIO.playPassBy();
+    }
+    if (sc.position.z > 118 || sc.position.z < sameFarLim) {
+      const cycleZ = sc.position.z - 67*sameDirPool.length;
+      const escapedFarAhead = (sc.position.z < sameFarLim);
+      let rearCount = 0;
+      for (let o of sameDirPool) { if (o !== sc && o.position.z > 4.0) rearCount++; }
+      // 远端驶出视野的快车回流至车后盲区（杜绝低速/停靠时眼前凭空刷车！）；常规被玩家甩在车后的车在雾隐边外紧凑补位
+      let placedRear = false;
+      const wantRearSpawn = STATE.started && !STATE.paused
+        && ((escapedFarAhead && STATE.speed < 105 && rearCount < 3) || (!escapedFarAhead && rearCount < 2 && STATE.speed < 115 && P05random() < 0.38));
+      if (wantRearSpawn) {
+        const passLane = (STATE.carX >= 3.2) ? 1.85 : 4.95;
+        let rz = (escapedFarAhead ? 56 : 42) + P05random() * 28;
+        for (let tries = 0; tries < 5; tries++) {
+          let hit = false;
+          for (let other of sameDirPool) {
+            if (other !== sc && Math.abs(other.position.x - passLane) < 1.8 && Math.abs(other.position.z - rz) < 22) {
+              rz += 24; hit = true;
+            }
+          }
+          if (!hit) break;
+        }
+        if (rz <= 112) {
+          sc.position.z = rz;
+          sc.position.x = passLane; ud.laneX = passLane; ud.targetLaneX = passLane;
+          sc.rotation.y = Math.PI; sc.rotation.z = 0;
+          assignNpcDriverProfile(ud, escapedFarAhead ? -1 : 2);
+          ud.baseSpeed = Math.min(36.0, Math.max(19.5, mps + 6.0 + P05random() * 5.0));
+          ud.curSpeed = ud.baseSpeed;
+          ud.fromRear = true; ud.overtakePassed = false;
+          placedRear = true;
+        }
+      }
+      if (!placedRear) {
+        // 严格贴合实时雾隐线寻空刷新
+        let spawnLane = P05random() < 0.52 ? 1.85 : 4.95;
+        const minFrontSpawn = Math.max(240, Math.min(395, fogSpawnDist + openVistaExtra + (STATE.speed > 130 ? 30 : 0)));
+        const maxFrontZ = Math.max(sameFarLim + 24, -minFrontSpawn - 90);
+        let newZ = -minFrontSpawn - P05random() * 55;
+        if (spawnLane > 3.4 && nearPoolZ(stationPool, newZ, 20)) spawnLane = 1.85;
+        for (let tries = 0; tries < 10; tries++) {
+          let moved = false;
+          for (let other of sameDirPool) {
+            if (other === sc) continue;
+            const sameL = Math.abs(other.position.x - spawnLane) < 1.8;
+            if (sameL && Math.abs(other.position.z - newZ) < 32) {
+              newZ -= (26 + P05random() * 14);
+              moved = true;
+            } else if (!sameL && Math.abs(other.position.z - newZ) < 14.0) {
+              newZ -= (12 + P05random() * 8);
+              moved = true;
+            }
+          }
+          if (newZ < maxFrontZ) {
+            spawnLane = (spawnLane < 3.4) ? 4.95 : 1.85;
+            newZ = -minFrontSpawn - P05random() * 48;
+            moved = true;
+          }
+          if (!moved) break;
+        }
+        sc.position.z = Math.max(sameFarLim + 20, newZ);
+        sc.position.x = spawnLane; ud.laneX = spawnLane; ud.targetLaneX = spawnLane;
+        sc.rotation.y = Math.PI; sc.rotation.z = 0;
+        // 遵循快车走内道(1.85)、慢车走外道(4.95)的真实车道纪律，减少刚刷新就频繁乱变道
+        const laneStyle = spawnLane < 3.4 ? (P05random() < 0.56 ? 2 : 1) : (P05random() < 0.44 ? 0 : 1);
+        assignNpcDriverProfile(ud, laneStyle);
+        ud.curSpeed = ud.baseSpeed;
+        // 若同车道前方已有较慢车，匹配其初始车速防刚进视野就急刹
+        for (let other of sameDirPool) {
+          if (other !== sc && Math.abs(other.position.x - spawnLane) < 1.8 && sc.position.z - other.position.z > 0 && sc.position.z - other.position.z < 52) {
+            if (ud.curSpeed > other.userData.curSpeed) ud.curSpeed = other.userData.curSpeed;
+          }
+        }
+        ud.fromRear = false; ud.overtakePassed = false;
+      }
+      ud.speedMps = ud.curSpeed;
+      ud.curAccel = 0; ud.activeBoostCur = 0; ud.launchDelay = 0; ud.wasRedWait = false;
+      if(P17LAB.live) {
+        sc.position.z = cycleZ; sc.position.x = ud.laneX = ud.targetLaneX = 1.85;
+        ud.speedMps=ud.curSpeed=19;ud.fromRear=false;
+      }
+      ud.laneCd = 1.4 + P05random() * 2.6;
+      ud.hornYieldTimer = 0; ud.hornBoost = 0; ud.hornWantLane = 0; ud.hornReactCd = 0;
+      ud.overtakeTimer = 0; ud.overtakeBoost = 0;
+      ud.lcActive = false; ud.lcT = 0; ud.lcSignalLead = 0; ud.curYaw = 0; ud.curRoll = 0;
+    }
+  }
+  _topNpcs[0] = _topNpcs[1] = null;
+  _topNpcD[0] = _topNpcD[1] = 1e9;

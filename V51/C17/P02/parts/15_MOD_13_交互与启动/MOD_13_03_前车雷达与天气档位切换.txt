@@ -1,0 +1,154 @@
+function syncTopBarOverlap() {
+  const wBar = document.getElementById('weather-bar');
+  const rBar = document.getElementById('radar-bar');
+  const open = (wBar && !wBar.classList.contains('hidden')) || (rBar && !rBar.classList.contains('hidden'));
+}
+function closeWeatherBar() {
+  const bar = document.getElementById('weather-bar');
+  if (bar) bar.classList.add('hidden');
+  syncTopBarOverlap();
+}
+function closeRadarBar() {
+  const bar = document.getElementById('radar-bar');
+  if (bar) bar.classList.add('hidden');
+  syncTopBarOverlap();
+}
+
+function getAebCurSpeedBaseDist(level) {
+  const tier = AEB_DETECT_TIERS[level] || AEB_DETECT_TIERS[3];
+  if (tier.id === 0) return 0;
+  const sr = STATE.speed / CONFIG.MAX_SPEED;
+  const maxBase = 9.5 + 32.0 * sr + 52.5 * sr * sr;
+  const scaled = tier.distScale >= 0.999 ? maxBase : (6.5 + (maxBase - 6.5) * tier.distScale);
+  return Math.min(tier.maxLen, Math.max(8.2, scaled));
+}
+
+function applyAebLevel(level, save = true, announce = false) {
+  const lv = (Number.isInteger(level) && level >= 0 && level <= 3) ? level : 3;
+  const tier = AEB_DETECT_TIERS[lv];
+  STATE.aebLevel = lv;
+  STATE.aebOn = lv > 0;
+  if (lv === 0) STATE.aebBrakePedal = 0;
+  if (save) {
+    STORAGE.data.aebLevel = lv;
+    STORAGE.save();
+  }
+  const btn = document.getElementById('btn-radar');
+  if (btn) {
+    btn.textContent = tier.btnLabel;
+    btn.classList.toggle('active', lv > 0);
+    btn.classList.toggle('is-off', lv === 0);
+  }
+  const bar = document.getElementById('radar-bar');
+  if (bar) {
+    const chips = bar.querySelectorAll('.w-chip');
+    for (let i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('active', Number(chips[i].dataset.aeb) === lv);
+    }
+  }
+  if (announce) {
+    if (lv === 0) {
+      UI.toast('前车识别距离：完全关闭（已停用自动防追尾制动）', 2000);
+    } else {
+      const spdInt = Math.round(STATE.speed);
+      const curD = getAebCurSpeedBaseDist(lv).toFixed(1);
+      UI.toast(
+        spdInt >= 5
+          ? `前车识别距离：${tier.name}（当前 ${spdInt}km/h 约 ${curD}m）`
+          : `前车识别距离：${tier.name} · ${tier.desc}`,
+        2000
+      );
+    }
+  }
+  markScreensDirty(false);
+}
+
+function applyWeatherPreset(weatherId, save = true, announce = false, snapImmediate = false) {
+  if (AB_LOCK.weather && WEATHER_PRESETS[AB_LOCK.weather]) weatherId = AB_LOCK.weather; // V49 AB 天气锁
+  const wp = WEATHER_PRESETS[weatherId] || WEATHER_PRESETS.moderate;
+  ENV.weatherId = wp.id;
+  ENV.weatherPreset = wp;
+  if (save) {
+    STORAGE.data.weatherMode = wp.id;
+    STORAGE.save();
+  }
+  if (snapImmediate) {
+    ENV.weatherRain   = wp.rainVal;
+    ENV.effectiveRain = wp.rainVal * (1 - ENV.shelterFactor);
+    for (let wi = 0; wi < WEATHER_ENV_KEYS.length; wi++) {
+      const k = WEATHER_ENV_KEYS[wi];
+      ENV[k] = wp[k];
+    }
+    ENV.windX = wp.windBase;
+    STATE.glassWetFront = Math.min(1.0, 0.32 + wp.glassFrac * 0.68);
+    STATE.glassWetSide  = Math.min(1.0, 0.30 + wp.glassFrac * 0.70);
+  }
+  // 切换到雷雨档位时立刻缩短下一次闪电等待，让暴雨雷电及时响应
+  if (wp.lightningPower > 0.05) {
+    STATE.lightningTimer = Math.min(STATE.lightningTimer, wp.lightningMin * 0.55 + P02random() * 4.0);
+  } else {
+    STATE.lightningTimer = 9999;
+    STATE.thunderDelay = -1;
+  }
+  const wBtn = document.getElementById('btn-weather');
+  if (wBtn) {
+    wBtn.textContent = wp.name + ' ▾';
+    wBtn.classList.toggle('is-storm', wp.id === 'storm');
+  }
+  const wBar = document.getElementById('weather-bar');
+  if (wBar) {
+    const chips = wBar.querySelectorAll('.w-chip');
+    for (let i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('active', chips[i].dataset.weather === wp.id);
+    }
+  }
+  if (announce) UI.toast(`天气切换：${wp.name} · ${wp.shortDesc}`, 2000);
+  markScreensDirty(true);
+}
+
+(function setupTopPopupBars() {
+  const wBtn = document.getElementById('btn-weather');
+  const wBar = document.getElementById('weather-bar');
+  const rBtn = document.getElementById('btn-radar');
+  const rBar = document.getElementById('radar-bar');
+  if (wBtn && wBar) {
+    wBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      AUDIO.playClick(640);
+      closeRadarBar();
+      wBar.classList.toggle('hidden');
+      syncTopBarOverlap();
+    });
+    wBar.addEventListener('click', e => {
+      const chip = e.target.closest('.w-chip');
+      if (!chip) return;
+      e.stopPropagation();
+      AUDIO.playClick(680);
+      applyWeatherPreset(chip.dataset.weather, true, true, false);
+      closeWeatherBar();
+    });
+  }
+  if (rBtn && rBar) {
+    rBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      AUDIO.playClick(640);
+      closeWeatherBar();
+      rBar.classList.toggle('hidden');
+      syncTopBarOverlap();
+    });
+    rBar.addEventListener('click', e => {
+      const chip = e.target.closest('.w-chip');
+      if (!chip) return;
+      e.stopPropagation();
+      const lv = Number(chip.dataset.aeb);
+      AUDIO.playClick(lv === 0 ? 520 : 640 + lv * 45);
+      applyAebLevel(lv, true, true);
+      closeRadarBar();
+    });
+  }
+  window.addEventListener('pointerdown', e => {
+    if (wBar && !wBar.classList.contains('hidden') && !wBar.contains(e.target) && e.target !== wBtn) closeWeatherBar();
+    if (rBar && !rBar.classList.contains('hidden') && !rBar.contains(e.target) && e.target !== rBtn) closeRadarBar();
+  });
+})();
+

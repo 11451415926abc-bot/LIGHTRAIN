@@ -1,0 +1,111 @@
+/* 车载音乐播放器标准接口（支持本地音频文件导入、切歌与打开/关闭音乐） */
+const RADIO_PLAYER = {
+  power: false,
+  tracks: [], // 格式：[{ title: '曲目名', artist: '歌手', src: 'audio/xxx.mp3' }]
+  index: 0,
+  playing: false,
+  volume: 0.80,
+  loopOne: false,
+  el: null,
+  _loadedSrc: '',
+  _blobUrls: [],
+  _playSeq: 0,
+  _revokeBlobs() {
+    for (let i = 0; i < this._blobUrls.length; i++) {
+      try { URL.revokeObjectURL(this._blobUrls[i]); } catch (e) {}
+    }
+    this._blobUrls.length = 0;
+  },
+  _ensureEl() {
+    if (this.el) return this.el;
+    const a = document.createElement('audio');
+    a.preload = 'metadata';
+    a.volume = this.volume;
+    a.addEventListener('ended', () => {
+      if (this.loopOne && this.power) { a.currentTime = 0; this.play(); }
+      else this.next();
+    });
+    this.el = a;
+    return a;
+  },
+  registerTracks(list) {
+    if (!Array.isArray(list)) return;
+    this.pause();
+    if (this.el) this.el.removeAttribute('src');
+    this._revokeBlobs();
+    this.tracks = list.filter(t => t && t.src);
+    for (let i = 0; i < this.tracks.length; i++) {
+      const s = this.tracks[i].src;
+      if (typeof s === 'string' && s.indexOf('blob:') === 0) this._blobUrls.push(s);
+    }
+    this.index = 0;
+    this._loadedSrc = '';
+    if (typeof updateRadioTexture === 'function' && radioCtx) updateRadioTexture(performance.now() / 1000);
+  },
+  getCurrentTrack() {
+    return this.tracks.length ? this.tracks[this.index % this.tracks.length] : null;
+  },
+  play() {
+    this.power = true;
+    const t = this.getCurrentTrack();
+    if (!t) { this.playing = false; return false; }
+    const a = this._ensureEl();
+    if (this._loadedSrc !== t.src) {
+      a.src = t.src;
+      this._loadedSrc = t.src;
+    }
+    a.volume = AUDIO.soundLevel === 0 ? 0 : this.volume;
+    const seq = ++this._playSeq;
+    a.play().then(() => {
+      if (seq !== this._playSeq || !this.power) return;
+      this.playing = true;
+    }).catch(err => {
+      if (seq !== this._playSeq) return;
+      this.playing = false;
+      if (err && err.name === 'AbortError') return;
+      if (this.power && typeof UI !== 'undefined') UI.toast('音频播放失败，请尝试 MP3 / M4A 格式', 2200);
+    });
+    return true;
+  },
+  pause() {
+    this._playSeq++;
+    if (this.el) this.el.pause();
+    this.playing = false;
+  },
+  togglePower() {
+    if (!this.power) {
+      this.power = true;
+      if (this.tracks.length > 0) this.play();
+    } else {
+      this.power = false;
+      this.pause();
+    }
+  },
+  next() {
+    if (!this.tracks.length) return;
+    this.index = (this.index + 1) % this.tracks.length;
+    if (this.power) this.play();
+  },
+  prev() {
+    if (!this.tracks.length) return;
+    this.index = (this.index - 1 + this.tracks.length) % this.tracks.length;
+    if (this.power) this.play();
+  },
+  toggleLoop() {
+    this.loopOne = !this.loopOne;
+    return this.loopOne;
+  },
+  getProgress() {
+    const a = this.el;
+    if (!a || !this.tracks.length) return { cur: 0, dur: 0, frac: 0 };
+    const cur = Number.isFinite(a.currentTime) ? Math.max(0, a.currentTime) : 0;
+    const dur = (Number.isFinite(a.duration) && a.duration > 0) ? a.duration : 0;
+    return { cur, dur, frac: dur > 0 ? Math.min(1, cur / dur) : 0 };
+  },
+  syncMute() {
+    if (this.el) this.el.volume = AUDIO.soundLevel === 0 ? 0 : this.volume;
+  }
+};
+window.LIGHTRAIN_RADIO = RADIO_PLAYER;
+//#endregion [MOD_03_AUDIO_RADIO]
+

@@ -1,0 +1,184 @@
+function createWallNormalTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  // 平整建筑饰面基准：仅保留柔和规整的层间横缝与极细微板缝，彻底消除大面积坑洼杂点
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) {
+    const v = 125 + Math.floor(VRAND() * 6);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(VRAND() * 256, VRAND() * 256, 2, 2);
+  }
+  g.strokeStyle = '#6c6c6c'; g.lineWidth = 1.5;
+  for (let y = 0; y < 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+  g.strokeStyle = '#767676'; g.lineWidth = 1;
+  for (let x = 0; x < 256; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+  return heightCanvasToNormalTex(c, RENDER_PIPELINE.normalStrength.wall, 1, 2);
+}
+
+function createWetRoadTextures() {
+  const w = 1024, h = 1024;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  // 1. 物理 sRGB 标定湿润沥青基底层
+  g.fillStyle = '#242a35'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 45; i++) {
+    const px = VRAND() * w, py = VRAND() * h, pr = 40 + VRAND() * 95;
+    const v = 26 + Math.floor(VRAND() * 22);
+    const gr = g.createRadialGradient(px, py, 6, px, py, pr);
+    gr.addColorStop(0, `rgba(${v},${v + 3},${v + 8},0.34)`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+  }
+  speckleImageData(g, 22000, 44101, 24, 26, 30, 34, 2, 3);
+  g.fillStyle = 'rgba(18, 22, 30, 0.58)';
+  g.fillRect(620, 140, 145, 220);
+  g.fillRect(210, 620, 128, 175);
+  g.strokeStyle = 'rgba(10, 12, 18, 0.78)'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(256, 0); g.lineTo(256, h);
+  g.moveTo(768, 0); g.lineTo(768, h);
+  g.stroke();
+  g.strokeStyle = 'rgba(9, 11, 16, 0.70)'; g.lineWidth = 1.6;
+  for (let k = 0; k < 5; k++) {
+    let cx = 80 + k * 210, cy = 80 + (k * 173) % 720;
+    g.beginPath(); g.moveTo(cx, cy);
+    for (let s = 0; s < 7; s++) { cx += (VRAND() - 0.5) * 38; cy += 22 + VRAND() * 26; g.lineTo(cx, cy); }
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(14, 18, 26, 0.36)';
+  [88, 188, 326, 426, 598, 698, 836, 936].forEach(x => g.fillRect(x, 0, 34, h));
+  g.fillStyle = '#2d3442';
+  g.fillRect(0, 0, 30, h); g.fillRect(w - 30, 0, 30, h);
+  g.fillStyle = 'rgba(0,0,0,0.65)';
+  g.fillRect(30, 0, 3, h); g.fillRect(w - 33, 0, 3, h);
+  [[10, 220], [10, 732], [w - 28, 140], [w - 28, 652]].forEach(([gx, gy]) => {
+    g.fillStyle = '#07090d'; g.fillRect(gx, gy, 18, 44);
+    g.fillStyle = '#242a34';
+    for (let sy = gy + 4; sy < gy + 40; sy += 6) g.fillRect(gx + 2, sy, 14, 2);
+  });
+  // 热熔反光标线（略带真实微磨损颗粒感）
+  g.fillStyle = 'rgba(218, 224, 234, 0.70)';
+  g.fillRect(34, 0, 8, h); g.fillRect(w - 42, 0, 8, h);
+  g.fillStyle = 'rgba(228, 174, 58, 0.88)';
+  g.fillRect(w / 2 - 11, 0, 8, h); g.fillRect(w / 2 + 3, 0, 8, h);
+  // 国标 GB 5768 城市快速路/高速真实比例虚线
+  g.fillStyle = 'rgba(222, 228, 240, 0.68)';
+  g.fillRect(w * 0.25 - 4, 0, 8, 410);
+  g.fillRect(w * 0.75 - 4, 0, 8, 410);
+  // 标线上的微弱轮胎磨损刮痕
+  g.fillStyle = 'rgba(12, 15, 22, 0.35)';
+  for (let i = 0; i < 600; i++) {
+    const mx = VRAND() < 0.5 ? (w / 2 - 12 + VRAND() * 24) : (VRAND() < 0.5 ? w * 0.25 - 4 + VRAND() * 8 : w * 0.75 - 4 + VRAND() * 8);
+    g.fillRect(mx, VRAND() * h, 2, 4);
+  }
+  const mapTex = wrapRepeatCanvasTex(c, 1, 80.0, true);
+  // 2. 多通道物理材质数据贴图
+  const rc = document.createElement('canvas'); rc.width = 512; rc.height = 512;
+  const rg = rc.getContext('2d');
+  const rImg = rg.createImageData(512, 512);
+  const rd = rImg.data;
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      const idx = (y * 512 + x) * 4;
+      const micro = Math.sin(x * 0.11 + Math.cos(y * 0.08) * 2.2) * 0.25
+                  + Math.cos(y * 0.13 + Math.sin(x * 0.09) * 2.0) * 0.25
+                  + (VRAND() - 0.5) * 0.18;
+      const hByte = Math.max(0, Math.min(255, Math.round((0.5 + micro) * 255)));
+      // 粗糙度 G：多孔沥青 ~215 (0.84)，路缘沟槽 ~182，轮胎抛光带 ~172
+      let rough = 212 + Math.floor((VRAND() - 0.5) * 22);
+      const inRut = (Math.abs(x - 68) < 26 || Math.abs(x - 188) < 26 || Math.abs(x - 324) < 26 || Math.abs(x - 444) < 26);
+      if (inRut) rough -= 34;
+      if (x < 16 || x > 496) rough = 186;
+      // 标线遮罩 B：匹配双黄线、边缘实线与车道虚线
+      const isShoulder = (x >= 17 && x <= 21) || (x >= 491 && x <= 495);
+      const isCenter = (x >= 250 && x <= 254) || (x >= 258 && x <= 262);
+      const isDash = (y < 205) && ((x >= 125 && x <= 131) || (x >= 381 && x <= 387));
+      const isMark = isShoulder || isCenter || isDash;
+      rd[idx]     = hByte;
+      rd[idx + 1] = isMark ? 115 : Math.max(120, Math.min(245, rough));
+      rd[idx + 2] = isMark ? 255 : 0;
+      rd[idx + 3] = 255;
+    }
+  }
+  rg.putImageData(rImg, 0, 0);
+  const roughTex = wrapRepeatCanvasTex(rc, 1, 80.0, false);
+  // 3. 细腻多尺度沥青微颗粒 + 排水沟接缝法线贴图
+  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 512;
+  const bg = bc.getContext('2d');
+  bg.fillStyle = '#808080'; bg.fillRect(0, 0, 512, 512);
+  speckleImageData(bg, 18000, 55213, 108, 108, 108, 40, 2, 2);
+  bg.fillStyle = '#484848';
+  bg.fillRect(15, 0, 2, 512); bg.fillRect(495, 0, 2, 512);
+  const normalTex = heightCanvasToNormalTex(bc, RENDER_PIPELINE.normalStrength.road, 1, 80.0);
+  return { mapTex, roughTex, normalTex };
+}
+
+function createSidewalkTextures() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#242a36'; g.fillRect(0, 0, 512, 512);
+  // 错缝花岗岩石砖（sRGB 标定明暗色差，雨棚干砖与露天湿砖对比清晰自然）
+  for (let row = 0; row < 8; row++) {
+    const off = (row % 2) * 32;
+    for (let col = -1; col < 9; col++) {
+      const bx = col * 64 + off, by = row * 64;
+      const v = 34 + Math.floor(VRAND() * 20);
+      g.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+      g.fillRect(bx + 2, by + 2, 60, 60);
+    }
+  }
+  speckleImageData(g, 4800, 66317, 26, 29, 32, 26, 2, 2);
+  // 砖缝暗槽与自然微斜角高光
+  g.strokeStyle = 'rgba(3, 5, 9, 0.78)'; g.lineWidth = 4;
+  for (let row = 0; row <= 8; row++) {
+    const y = row * 64;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
+    const off = (row % 2) * 32;
+    for (let col = 0; col <= 8; col++) {
+      const x = col * 64 + off;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 64); g.stroke();
+    }
+  }
+  // 真实凹凸条纹盲道砖带
+  g.fillStyle = 'rgba(138, 118, 68, 0.34)'; g.fillRect(54, 0, 30, 512);
+  g.fillStyle = 'rgba(178, 154, 92, 0.24)';
+  for (let sx = 58; sx <= 78; sx += 6) g.fillRect(sx, 0, 2, 512);
+  const mapTex = wrapRepeatCanvasTex(c, 2, 2, true);
+  const hc = document.createElement('canvas'); hc.width = 256; hc.height = 256;
+  const hg = hc.getContext('2d');
+  hg.fillStyle = '#a4a4a4'; hg.fillRect(0, 0, 256, 256);
+  speckleImageData(hg, 2400, 77419, 142, 142, 142, 34, 2, 2);
+  hg.strokeStyle = '#242424'; hg.lineWidth = 3;
+  for (let row = 0; row <= 8; row++) {
+    const y = row * 32;
+    hg.beginPath(); hg.moveTo(0, y); hg.lineTo(256, y); hg.stroke();
+    const off = (row % 2) * 16;
+    for (let col = 0; col <= 8; col++) {
+      const x = col * 32 + off;
+      hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x, y + 32); hg.stroke();
+    }
+  }
+  const normalTex = heightCanvasToNormalTex(hc, RENDER_PIPELINE.normalStrength.sidewalk, 2, 2);
+  return { mapTex, normalTex };
+}
+
+function createBayConcreteTextures() {
+  // 城市融景深炭细粒沥青港湾铺装
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#212732'; g.fillRect(0, 0, 512, 512);
+  speckleImageData(g, 11000, 88523, 22, 24, 28, 28, 2, 2);
+  // 细腻修补沥青暗斑与极克制的纵向施工冷缝
+  g.fillStyle = 'rgba(10, 14, 20, 0.30)';
+  g.beginPath(); g.ellipse(260, 220, 74, 140, 0.08, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(8, 10, 16, 0.45)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+  const mapTex = wrapRepeatCanvasTex(c, 0.22, 0.22, true);
+  const hc = document.createElement('canvas'); hc.width = 256; hc.height = 256;
+  const hg = hc.getContext('2d');
+  hg.fillStyle = '#808080'; hg.fillRect(0, 0, 256, 256);
+  speckleImageData(hg, 6000, 99627, 110, 110, 110, 36, 2, 2);
+  const normalTex = heightCanvasToNormalTex(hc, 0.65, 0.22, 0.22);
+  return { mapTex, normalTex };
+}
+

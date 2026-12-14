@@ -1,0 +1,219 @@
+  // 9. 旗舰级加粗雕塑 Alcantara 翻毛皮 A 柱总成
+  const airbagPlaqueTex = mkTex(128, 48, (ag, w, h) => {
+    ag.fillStyle = '#181c24'; ag.fillRect(0, 0, w, h);
+    ag.strokeStyle = 'rgba(176,188,206,0.34)'; ag.lineWidth = 3; ag.strokeRect(4, 4, w - 8, h - 8);
+    ag.fillStyle = 'rgba(202,212,226,0.72)'; ag.font = 'bold 18px sans-serif';
+    ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    ag.fillText('AIRBAG', w * 0.5, h * 0.52);
+  });
+  const airbagPlaqueMat = cabMat(new THREE.MeshStandardMaterial({ map: airbagPlaqueTex, roughness: 0.58, metalness: 0.25, envMapIntensity: 0.52 }));
+  [-1, 1].forEach(side => {
+    const prof = [
+      [-0.035, -0.008], [-0.037,  0.004], [-0.028,  0.024], [-0.014,  0.040],
+      [ 0.002,  0.048], [ 0.016,  0.046], [ 0.026,  0.036], [ 0.030,  0.018],
+      [ 0.030, -0.006], [ 0.024, -0.018], [ 0.000, -0.020], [-0.022, -0.016]
+    ];
+    const ny = -0.6201, nz = 0.7846;
+    const rings = 14, pLen = prof.length;
+    const pos = [], aUv = [], idx = [];
+    for (let r = 0; r <= rings; r++) {
+      const t = r / rings;
+      // 下端略微自然外扩无缝包覆仪表台边角，上端微曲圆润汇入弧形顶棚额头
+      const rootFlare = 1.0 + 0.07 * Math.pow(1.0 - t, 3.0);
+      const topBlend  = 1.0 + 0.05 * Math.pow(t, 3.0);
+      const cx = 0.808 + (0.800 - 0.808) * t;
+      const cy = 0.858 + (1.534 - 0.858) * t;
+      const cz = -0.920 + (-0.378 - (-0.920)) * t;
+      const sc = (1.44 + (1.18 - 1.44) * t) * rootFlare * topBlend;
+      for (let j = 0; j < pLen; j++) {
+        const u = prof[j][0] * sc, v = prof[j][1] * sc;
+        pos.push(side * (cx + u), cy + v * ny, cz + v * nz);
+        aUv.push(j / pLen, t * 2.4);
+      }
+    }
+    for (let r = 0; r < rings; r++) {
+      for (let j = 0; j < pLen; j++) {
+        const jn = (j + 1) % pLen;
+        const a = r * pLen + j, b = r * pLen + jn;
+        const c = (r + 1) * pLen + j, d = (r + 1) * pLen + jn;
+        if (side === 1) { idx.push(a, b, d, a, d, c); }
+        else            { idx.push(a, d, b, a, c, d); }
+      }
+    }
+    const aGeo = new THREE.BufferGeometry();
+    aGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    aGeo.setAttribute('uv', new THREE.Float32BufferAttribute(aUv, 2));
+    aGeo.setIndex(idx);
+    aGeo.computeVertexNormals();
+    const aPillar = new THREE.Mesh(aGeo, headlinerMat);
+    carRig.add(aPillar);
+    // A 柱中上段嵌入式 SRS AIRBAG 徽标
+    const pt = 0.66;
+    const pFlare = 1.0 + 0.07 * Math.pow(1.0 - pt, 3.0);
+    const pTopB  = 1.0 + 0.05 * Math.pow(pt, 3.0);
+    const pcx = 0.808 + (0.800 - 0.808) * pt, pcy = 0.858 + (1.534 - 0.858) * pt, pcz = -0.920 + (-0.378 - (-0.920)) * pt;
+    const psc = (1.44 + (1.18 - 1.44) * pt) * pFlare * pTopB;
+    const bAxisY = new THREE.Vector3(side * -0.008, 0.676, 0.542).normalize();
+    const bNormZ = new THREE.Vector3(-side * 0.625, 0.781 * ny, 0.781 * nz).normalize();
+    const bSideX = new THREE.Vector3().crossVectors(bAxisY, bNormZ).normalize();
+    bNormZ.crossVectors(bSideX, bAxisY).normalize();
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.011, 0.0035), [pianoDark, pianoDark, pianoDark, pianoDark, airbagPlaqueMat, pianoDark]);
+    badge.position.set(side * (pcx - 0.014 * psc), pcy + 0.040 * psc * ny, pcz + 0.040 * psc * nz).addScaledVector(bNormZ, 0.0022);
+    badge.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bSideX, bAxisY, bNormZ));
+    carRig.add(badge);
+    // 前挡风侧缘内侧细窄橡胶包边嵌条
+    const wsEdgeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.756, 0.896, -0.882),
+      new THREE.Vector3(side * 0.756, 1.203, -0.638),
+      new THREE.Vector3(side * 0.756, 1.506, -0.398)
+    ]);
+    carRig.add(new THREE.Mesh(new THREE.TubeGeometry(wsEdgeCurve, 14, 0.0055, 6, false), rubberSealMat));
+  });
+  // 9.5 重点精装：Alcantara 翻毛皮穹顶车顶 + 行政顶置阅读灯控制总成 + 双层全景天窗与隐蔽氛围环 + 缝线遮阳板
+  // 前挡风上下内侧橡胶密封胶条
+  const wsTopSeal = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.012, 0.008), rubberSealMat);
+  wsTopSeal.position.set(0, 1.500, -0.399); wsTopSeal.rotation.x = 0.669;
+  const wsBotSeal = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.012, 0.008), rubberSealMat);
+  wsBotSeal.position.set(0, 0.896, -0.880); wsBotSeal.rotation.x = 0.669;
+  carRig.add(wsTopSeal, wsBotSeal);
+  // 雕塑弧形前顶额头
+  const frontHeaderArch = new THREE.Shape();
+  frontHeaderArch.moveTo(-0.415, 1.508);
+  frontHeaderArch.quadraticCurveTo(-0.30, 1.558, -0.015, 1.558);
+  frontHeaderArch.lineTo(0.015, 1.524);
+  frontHeaderArch.quadraticCurveTo(-0.20, 1.521, -0.398, 1.500);
+  frontHeaderArch.closePath();
+  const fhGeo = new THREE.ExtrudeGeometry(frontHeaderArch, {
+    depth: 1.64, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3
+  });
+  fhGeo.rotateY(-Math.PI / 2); fhGeo.translate(0.82, 0, 0);
+  const roofFront = new THREE.Mesh(fhGeo, headlinerMat);
+  // 后段 Alcantara 顶棚（Z∈[0.709, 1.621] 与天窗框严密对接零重叠、零 Z-Fighting！）+ 两条细腻纵贯压纹筋线
+  const roofRear = new THREE.Mesh(makeSquircleGeo(1.66, 0.036, 0.014, 0.90, 0.006), headlinerMat);
+  roofRear.position.set(0, 1.544, 1.165);
+  [-0.44, 0.44].forEach(rx => {
+    const rib = new THREE.Mesh(makeSquircleGeo(0.034, 0.008, 0.004, 0.82, 0.002), headlinerAccentMat);
+    rib.position.set(rx, 1.518, 1.16);
+    carRig.add(rib);
+  });
+  // 一体化平顺顶棚侧翼
+  const roofSideL = new THREE.Mesh(makeSquircleGeo(0.286, 0.036, 0.012, 1.88, 0.006), headlinerMat); roofSideL.position.set(-0.705, 1.544, 0.59);
+  const roofSideR = new THREE.Mesh(makeSquircleGeo(0.286, 0.036, 0.012, 1.88, 0.006), headlinerMat); roofSideR.position.set( 0.705, 1.544, 0.59);
+  // 行政级顶置阅读灯控制总成
+  const overheadConsole = new THREE.Group();
+  overheadConsole.position.set(0, 1.512, -0.195);
+  const ohOuter = new THREE.Mesh(makeSquircleGeo(0.224, 0.024, 0.018, 0.256, 0.006), dashLeather);
+  const ohTrim  = new THREE.Mesh(makeSquircleGeo(0.206, 0.010, 0.014, 0.236, 0.0025), brushedSilver);
+  ohTrim.position.y = -0.011;
+  const ohPanel = new THREE.Mesh(makeSquircleGeo(0.196, 0.010, 0.012, 0.224, 0.002), pianoDark);
+  ohPanel.position.y = -0.013;
+  // 顶置按键微背光高清面板（天窗 / SOS / 门控灯 / 麦克风微孔阵列）
+  const ohTex = mkTex(256, 128, (og, w, h) => {
+    og.fillStyle = '#090c12'; og.fillRect(0, 0, w, h);
+    // 两侧微孔蓝牙麦克风格栅
+    og.fillStyle = '#1d2432';
+    for (let gx = 20; gx <= 56; gx += 7) {
+      for (let gy = 26; gy <= 52; gy += 7) { og.fillRect(gx, gy, 3, 3); og.fillRect(w - gx - 3, gy, 3, 3); }
+    }
+    // 中央轻背光行政图标（天窗滑动 / 阅读灯 / 紧急 SOS）
+    og.strokeStyle = 'rgba(235,213,171,0.72)'; og.lineWidth = 3.5; og.lineCap = 'round';
+    rRectPath(og, 92, 22, 72, 30, 8); og.stroke();
+    og.fillStyle = 'rgba(235,213,171,0.72)'; og.font = 'bold 16px sans-serif'; og.textAlign = 'center'; og.textBaseline = 'middle';
+    og.fillText('ROOF', 128, 38);
+    // 左门控图标 + 右 SOS 标识
+    og.fillStyle = 'rgba(210,222,240,0.62)'; og.font = 'bold 15px monospace';
+    og.fillText('DOOR', 66, 94);
+    og.fillStyle = 'rgba(248,113,113,0.82)';
+    rRectPath(og, 158, 78, 52, 28, 7); og.fillStyle = 'rgba(180,38,38,0.32)'; og.fill();
+    og.strokeStyle = 'rgba(248,113,113,0.72)'; og.lineWidth = 2.5; og.stroke();
+    og.fillStyle = '#fca5a5'; og.font = 'bold 15px monospace'; og.fillText('SOS', 184, 93);
+  });
+  const ohTouchMat = new THREE.MeshBasicMaterial({ map: ohTex, toneMapped: false, fog: false });
+  SHARED.cabinBacklightMats.push(ohTouchMat);
+  const ohTouchPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.168, 0.088), ohTouchMat);
+  ohTouchPlate.rotation.x = Math.PI / 2; ohTouchPlate.position.set(0, -0.0206, 0.008);
+  // 左右磨砂水晶 LED 阅读灯透镜（随点击切换柔暖微光）+ 后端眼镜盒拉丝银扣
+  [-0.068, 0.068].forEach(lx => {
+    const lensRing = new THREE.Mesh(makeSquircleGeo(0.056, 0.005, 0.008, 0.036, 0.001), brushedSilver);
+    lensRing.position.set(lx, -0.0185, -0.072);
+    const lens = new THREE.Mesh(makeSquircleGeo(0.048, 0.006, 0.006, 0.028, 0.001), domeLensMat);
+    lens.position.set(lx, -0.0196, -0.072);
+    lens.userData.action = 'domeLight';
+    overheadConsole.add(lensRing, lens);
+    interactiveMeshes.push(lens);
+  });
+  const glassBoxSeam = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.003, 0.004), rubberSealMat);
+  glassBoxSeam.position.set(0, -0.020, 0.076);
+  const glassBoxLatch = new THREE.Mesh(makeSquircleGeo(0.034, 0.005, 0.002, 0.010, 0.001), brushedSilver);
+  glassBoxLatch.position.set(0, -0.020, 0.094);
+  const ohHit = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.24), hitInvisibleMat);
+  ohHit.position.y = -0.015; ohHit.userData.action = 'domeLight';
+  overheadConsole.add(ohOuter, ohTrim, ohPanel, ohTouchPlate, glassBoxSeam, glassBoxLatch, ohHit);
+  carRig.add(overheadConsole);
+  interactiveMeshes.push(ohHit);
+  // 高定全景天窗总成：外层 Alcantara 阶梯收口框 + 内层钢琴黑/暗银精密边框 + 隐蔽式细线氛围光环 + 导轨与半收卷电动遮阳帘尾梁
+  const mkFrameGeo = (ow, oh, hw, hh, r, depth, bev, segs) => {
+    const outer = new THREE.Shape();
+    outer.moveTo(-ow, -oh); outer.lineTo(ow, -oh); outer.lineTo(ow, oh); outer.lineTo(-ow, oh); outer.closePath();
+    outer.holes.push(fillRoundedRect(new THREE.Path(), hw, hh, r));
+    const fg = new THREE.ExtrudeGeometry(outer, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: segs });
+    fg.rotateX(Math.PI / 2);
+    return fg;
+  };
+  const srFrame = new THREE.Mesh(mkFrameGeo(0.556, 0.362, 0.50, 0.31, 0.068, 0.022, 0.005, 3), headlinerMat);
+  srFrame.position.set(0, 1.548, 0.34);
+  // 天窗内壁双层精密饰框
+  const srInnerBezel = new THREE.Mesh(mkFrameGeo(0.515, 0.325, 0.488, 0.298, 0.058, 0.016, 0.003, 2), pianoDark);
+  srInnerBezel.position.set(0, 1.551, 0.34);
+  // 天窗左右导轨 + 隐蔽氛围导光条（藏于 11mm 阶梯内壁）+ 后端半收卷 Alcantara 遮阳帘尾梁与拉丝银拉手
+  [-0.490, 0.490].forEach(rx => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.008, 0.56), brushedSilver);
+    rail.position.set(rx, 1.540, 0.34);
+    const srAmbSide = new THREE.Mesh(new THREE.BoxGeometry(0.0032, 0.0032, 0.52), ambientWarmMat);
+    srAmbSide.position.set(rx * 0.992, 1.530, 0.34);
+    carRig.add(rail, srAmbSide);
+  });
+  [-0.300, 0.300].forEach(rz => {
+    const srAmbEnd = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.0032, 0.0032), ambientWarmMat);
+    srAmbEnd.position.set(0, 1.530, 0.34 + rz);
+    carRig.add(srAmbEnd);
+  });
+  const shadeBar = new THREE.Mesh(makeSquircleGeo(0.96, 0.014, 0.006, 0.046, 0.003), headlinerAccentMat);
+  shadeBar.position.set(0, 1.542, 0.624);
+  const shadePull = new THREE.Mesh(makeSquircleGeo(0.11, 0.006, 0.003, 0.014, 0.0015), brushedSilver);
+  shadePull.position.set(0, 1.534, 0.610);
+  carRig.add(srInnerBezel, shadeBar, shadePull);
+  const sunroofGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.02, 0.64),
+    sunroofGlassMatRef
+  );
+  sunroofGlass.rotation.x = Math.PI / 2; sunroofGlass.position.set(0, 1.5535, 0.34);
+  sunroofGlass.renderOrder = 8;
+  // 精雕 Alcantara 行政遮阳板总成
+  [-1, 1].forEach(s => {
+    const vg = new THREE.Group();
+    vg.position.set(s * 0.405, 1.504, -0.268);
+    vg.rotation.x = 0.11;
+    const visorBody = new THREE.Mesh(makeSquircleGeo(0.415, 0.014, 0.016, 0.130, 0.004), headlinerMat);
+    const vanityCrease = new THREE.Mesh(makeSquircleGeo(0.195, 0.004, 0.006, 0.082, 0.001), headlinerAccentMat);
+    vanityCrease.position.set(0, -0.0085, 0.004);
+    const vanityTab = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.003, 0.006), brushedSilver);
+    vanityTab.position.set(0, -0.0105, 0.044);
+    const pivotBase = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.014, 12), pianoDark);
+    pivotBase.position.set(s * 0.185, 0.014, -0.042);
+    const pivotRod = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.044, 8), brushedSilver);
+    pivotRod.rotation.z = Math.PI / 2; pivotRod.position.set(s * 0.168, 0.007, -0.042);
+    const hookClip = new THREE.Mesh(makeSquircleGeo(0.018, 0.020, 0.005, 0.022, 0.002), pianoDark);
+    hookClip.position.set(-s * 0.175, 0.013, -0.034);
+    vg.add(visorBody, vanityCrease, vanityTab, pivotBase, pivotRod, hookClip);
+    carRig.add(vg);
+  });
+  // 后排左右嵌入式行政阅读灯点
+  [-0.56, 0.56].forEach(rx => {
+    const rlRing = new THREE.Mesh(makeSquircleGeo(0.072, 0.008, 0.010, 0.044, 0.002), brushedSilver);
+    rlRing.position.set(rx, 1.519, 0.90);
+    const rlLens = new THREE.Mesh(makeSquircleGeo(0.058, 0.006, 0.008, 0.032, 0.001), domeLensMat);
+    rlLens.position.set(rx, 1.516, 0.90);
+    carRig.add(rlRing, rlLens);
+  });
+  carRig.add(roofFront, roofRear, roofSideL, roofSideR, srFrame, sunroofGlass);

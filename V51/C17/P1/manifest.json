@@ -1,0 +1,1223 @@
+[
+  {
+    "id": "PAGE_01",
+    "title": "文档头与横屏样式",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_01_文档头与横屏样式.txt",
+    "start": 1,
+    "end": 99,
+    "sha256": "eb3285da9b2607cee359533dd599ebf63b5aee184a31d4df6ba3e69954cd379c",
+    "changed": true
+  },
+  {
+    "id": "PAGE_02",
+    "title": "天气菜单与驾驶控件样式",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_02_天气菜单与驾驶控件样式.txt",
+    "start": 100,
+    "end": 183,
+    "sha256": "947bf0337c17265db2d08f8d8c320b53893d5c965ac0832201e907d566c7d9a9",
+    "changed": false
+  },
+  {
+    "id": "PAGE_03",
+    "title": "封面与夜班小结样式",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_03_封面与夜班小结样式.txt",
+    "start": 184,
+    "end": 279,
+    "sha256": "c822ef968412e429a40686cc7416d5b1022d37381b9579f8f55c314ef00c5a08",
+    "changed": false
+  },
+  {
+    "id": "PAGE_04",
+    "title": "手机抽屉与诊断面板样式",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_04_手机抽屉与诊断面板样式.txt",
+    "start": 280,
+    "end": 414,
+    "sha256": "3e414a7bb151fb28d5639f8d1de61cbf4de54f7e20df089f200d20c6a7446bae",
+    "changed": false
+  },
+  {
+    "id": "PAGE_05",
+    "title": "画布与报错盾牌",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_05_画布与报错盾牌.txt",
+    "start": 415,
+    "end": 441,
+    "sha256": "67d1b399836b2531a917ea386f96d50a23cd255407afd0a6664718166b56c36e",
+    "changed": false
+  },
+  {
+    "id": "PAGE_06",
+    "title": "状态栏与驾驶控件",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_06_状态栏与驾驶控件.txt",
+    "start": 442,
+    "end": 540,
+    "sha256": "05ea49f27554415e9a937af2932cc9a4b1ad3b14df9a05310d27e68b89fb6192",
+    "changed": false
+  },
+  {
+    "id": "PAGE_07",
+    "title": "开始界面与手机抽屉及收班",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_07_开始界面与手机抽屉及收班.txt",
+    "start": 541,
+    "end": 621,
+    "sha256": "15527d85c1f76e33bd828dcc66d610be004dfe90283f9e6e7546773e54cbcb83",
+    "changed": false
+  },
+  {
+    "id": "LAB_UI",
+    "title": "测量面板布局与样式",
+    "path": "parts/01_PAGE_页面与启动界面/LAB_UI_测量面板布局与样式.txt",
+    "start": 622,
+    "end": 670,
+    "sha256": "1241a435f60abac992ecc914052d18a98cfebd08ce67b2f695eb03571c322a28"
+  },
+  {
+    "id": "PAGE_08",
+    "title": "原始模块目录与维护说明",
+    "path": "parts/01_PAGE_页面与启动界面/PAGE_08_原始模块目录与维护说明.txt",
+    "start": 671,
+    "end": 702,
+    "sha256": "0d8530a865ec1aa6087597baea4a98bc6a6c8b082ae790a18461e8b72b7d56d0",
+    "changed": false
+  },
+  {
+    "id": "MOD_00_01",
+    "title": "版本与时钟及渲染开关",
+    "path": "parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt",
+    "start": 703,
+    "end": 773,
+    "sha256": "9d3e953addf5fa89557b1f63826f204f62bd84d69090d0c82e4afc48eba811ea",
+    "changed": true
+  },
+  {
+    "id": "MOD_00_02",
+    "title": "隧道门禁与恢复和反射试验",
+    "path": "parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt",
+    "start": 774,
+    "end": 892,
+    "sha256": "177ac27a71dd6907fc9bb193aa6424b7cff1d2e899d6b76eb5ebf569d6d232e6",
+    "changed": false
+  },
+  {
+    "id": "MOD_00_03",
+    "title": "刷新率采样与错误盾牌",
+    "path": "parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt",
+    "start": 893,
+    "end": 1061,
+    "sha256": "846b0477b5f744fd4a8216f9be973c5e1a51311bd620f8750b9549be4b2b3513",
+    "changed": false
+  },
+  {
+    "id": "MOD_00_04",
+    "title": "Three引擎多源加载",
+    "path": "parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt",
+    "start": 1062,
+    "end": 1119,
+    "sha256": "d4cec266e37d3ac745df28d71ce5f6c50d33c320f6fe9a52dcf4fa3840ca960f",
+    "changed": true
+  },
+  {
+    "id": "MOD_01_01",
+    "title": "驾驶常量与乘客订单生成",
+    "path": "parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt",
+    "start": 1120,
+    "end": 1209,
+    "sha256": "2c86502b6dbe20dbfe078dd4647f9a63be4ddd69875f266676bb3ae4e7e89221",
+    "changed": false
+  },
+  {
+    "id": "MOD_02_01",
+    "title": "手机型号与本地存档迁移",
+    "path": "parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt",
+    "start": 1210,
+    "end": 1247,
+    "sha256": "08e12eeab9afcd1486b2e412a5a72b14242093899a48d82a249c46fc5dd433a7",
+    "changed": true
+  },
+  {
+    "id": "MOD_03_01",
+    "title": "声音通道与合成初始化",
+    "path": "parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt",
+    "start": 1248,
+    "end": 1478,
+    "sha256": "87e0a5cb09a5873785259aa6c2398a7dc701608389f716f0b078eb0e81cc7881",
+    "changed": false
+  },
+  {
+    "id": "MOD_03_02",
+    "title": "雨声风噪与动力声更新",
+    "path": "parts/05_MOD_03_音频与电台/MOD_03_02_雨声风噪与动力声更新.txt",
+    "start": 1479,
+    "end": 1563,
+    "sha256": "90f34b4cc2e488b8bd353505fbf80f5ebdf870f5925f5e82cf301cc23ca9f915",
+    "changed": false
+  },
+  {
+    "id": "MOD_03_03",
+    "title": "鸣笛雨刷与车辆环境音效",
+    "path": "parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt",
+    "start": 1564,
+    "end": 1754,
+    "sha256": "e25f86f146fc9b3ac047287b5f7170dfd44aaeba6f79cafae82910910483780b",
+    "changed": false
+  },
+  {
+    "id": "MOD_03_04",
+    "title": "车载音乐播放器",
+    "path": "parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt",
+    "start": 1755,
+    "end": 1865,
+    "sha256": "c8cdc29523d6a10672382c1745814937dd54f8fa09c10f70040bf508702beb67",
+    "changed": false
+  },
+  {
+    "id": "MOD_04_01",
+    "title": "输入与驾驶状态",
+    "path": "parts/06_MOD_04_状态与环境/MOD_04_01_输入与驾驶状态.txt",
+    "start": 1866,
+    "end": 1989,
+    "sha256": "8aaba5babe35bf0ce0f6fbb0a1abc0e9ec33374bb05ade0c48334698635aa6f8",
+    "changed": false
+  },
+  {
+    "id": "MOD_04_02",
+    "title": "四档天气参数与插值字段",
+    "path": "parts/06_MOD_04_状态与环境/MOD_04_02_四档天气参数与插值字段.txt",
+    "start": 1990,
+    "end": 2050,
+    "sha256": "6ca97c33955a37e06b229dc8773f786cc51f78ac015176ae514077161b9b5d1c",
+    "changed": false
+  },
+  {
+    "id": "MOD_04_03",
+    "title": "街区预设与轮换",
+    "path": "parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt",
+    "start": 2051,
+    "end": 2141,
+    "sha256": "516bcebdb0d7b1fcc18821587532c8b0746a9c835a82e2338adc3a7a69102e2e",
+    "changed": false
+  },
+  {
+    "id": "MOD_04_04",
+    "title": "环境状态与区域判断",
+    "path": "parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt",
+    "start": 2142,
+    "end": 2268,
+    "sha256": "72d57039e7dc99e0645d99ae7db04e278f86814ba7d01ba97de839c25ced92d8",
+    "changed": false
+  },
+  {
+    "id": "MOD_05_01",
+    "title": "HUD与夜班统计",
+    "path": "parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt",
+    "start": 2269,
+    "end": 2342,
+    "sha256": "3ace2ba96b8ef464b7d6a90def652c75a0abde3af5e14ab43d5705ee7be0cb8d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_01",
+    "title": "场景对象与渲染管线",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt",
+    "start": 2343,
+    "end": 2502,
+    "sha256": "bb5fd4c38dafac4791ef12e169948aa52b7ccbe962119c50f65e99d81feebf85",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_02",
+    "title": "座舱雨丝天穹及雨帘参数",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_02_座舱雨丝天穹及雨帘参数.txt",
+    "start": 2503,
+    "end": 2578,
+    "sha256": "f85590d121f4b21e2bb484ff68100399496eab88e17c73f5121c923d7a4efa4a",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_02a",
+    "title": "雨丝TSL与隧道出口渐现",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_02a_雨丝TSL与隧道出口渐现.txt",
+    "start": 2579,
+    "end": 2717,
+    "sha256": "da13fcd1479a6f12edb55f6cf28aac1666179717a96bccfe3bb060c0ee7af23b",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_02b",
+    "title": "隧道远段补光与实时灯交接",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_02b_隧道远段补光与实时灯交接.txt",
+    "start": 2718,
+    "end": 2813,
+    "sha256": "67878d564a1030a7e34103387d09be78e01e4fb3e4c8f77296eecbf21017c1a2",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_02c",
+    "title": "路面雨滴落点与波形",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_02c_路面雨滴落点与波形.txt",
+    "start": 2814,
+    "end": 2939,
+    "sha256": "a80c11f433bc5b6966c03984ec1ad39cde97e252e05935d0f16b383abc9a8883",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_03",
+    "title": "雨帘TSL构建与同步",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_03_雨帘TSL构建与同步.txt",
+    "start": 2940,
+    "end": 3023,
+    "sha256": "ccee0389860bd17c7d71181e51842c3a7bba132ddf6b96addc8628452648a3b2",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_04",
+    "title": "天穹TSL构建与同步",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_04_天穹TSL构建与同步.txt",
+    "start": 3024,
+    "end": 3121,
+    "sha256": "d95c25694d9fbc6b2b22fe4460921299e332e1878970fbc95695714f3ad8cc0d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_05",
+    "title": "路灯光斑TSL顶点与截光",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_05_路灯光斑TSL顶点与截光.txt",
+    "start": 3122,
+    "end": 3143,
+    "sha256": "28938636a30d502aa0ed84842a3dcba22924e5404fac0d880535bce89d31db73",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_06",
+    "title": "湿路参数与共用GLSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_06_湿路参数与共用GLSL.txt",
+    "start": 3144,
+    "end": 3272,
+    "sha256": "7fc7126091ae55178da0fec130f6be880368b47b7be8d28278418f2e4d0f6b2d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_07",
+    "title": "路面湿反射TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_07_路面湿反射TSL.txt",
+    "start": 3273,
+    "end": 3742,
+    "sha256": "97e4f08a2e549e1d80b7f9c0a9fa1a5396abedb3a712fdb5726bc44536452f67",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_08",
+    "title": "海面碎光TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_08_海面碎光TSL.txt",
+    "start": 3743,
+    "end": 3792,
+    "sha256": "bd5f909c2d2ca1b8d046b7e4ca8a7b774683bdf223e61bb4ab2e9962e2ca952c",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_09",
+    "title": "人行道和港湾TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_09_人行道和港湾TSL.txt",
+    "start": 3793,
+    "end": 3962,
+    "sha256": "5ea5554294dfe55d410ac5fb0af9aae8d250aa76d38bc1e7f1bac0dbc8dbe288",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_10",
+    "title": "座舱照明与外饰染色TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt",
+    "start": 3963,
+    "end": 4185,
+    "sha256": "dfc04da15c80bf19573c51d16c6a9b266c91dd80cfe282304b80eb584b0ccf0c",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_11",
+    "title": "立面湿滑与节点材质转换",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_11_立面湿滑与节点材质转换.txt",
+    "start": 4186,
+    "end": 4304,
+    "sha256": "6d95350616fee8799b761177fea7e8d6db61b3047182053e4c60eb4783de93e7",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_12",
+    "title": "雨伞与树冠TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt",
+    "start": 4305,
+    "end": 4380,
+    "sha256": "cb4d6d82c5224d7f653ba514744e53a98f6a8e35db333ff508d5e94aba9dd78a",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_13",
+    "title": "光源衰减与屏幕锐化TSL",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt",
+    "start": 4381,
+    "end": 4438,
+    "sha256": "6edb251d6221ebe0ab8904ca1d4b3a711c02c86771bb04ed0a0c9a017e72eb62",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_14",
+    "title": "加色雾GLSL与湿路材质",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt",
+    "start": 4439,
+    "end": 4811,
+    "sha256": "8b4e7d60d4d5e7c8b3ad6ae979b46b96771e5a758069cb5c84d858dfb1379c3d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_15",
+    "title": "人行道湿滑材质",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_15_人行道湿滑材质.txt",
+    "start": 4812,
+    "end": 4929,
+    "sha256": "f3cb7fab4211544997209afded2a54b4fbe5d67326e7fa7ddee4b7193f72d1ef",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_16",
+    "title": "座舱与外饰着色器",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt",
+    "start": 4930,
+    "end": 5161,
+    "sha256": "0d2b50dcb1f3883394321a37db869fabe2bf82d4d34bac6e73726e82bdd5445d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_17",
+    "title": "建筑与伞面及树冠材质",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt",
+    "start": 5162,
+    "end": 5425,
+    "sha256": "b3ba0c7f77a9f28d44f5823ba6754ec2d3bdc90675239445e2390d821d240534",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_18",
+    "title": "港湾湿滑与加色雾消隐",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt",
+    "start": 5426,
+    "end": 5563,
+    "sha256": "d51bd283f0817d54a9b13be8be7fa88ae2d1a5b85d5d87d8286d5cd51056120e",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_19",
+    "title": "夜色衰减与路面参数同步",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_19_夜色衰减与路面参数同步.txt",
+    "start": 5564,
+    "end": 5719,
+    "sha256": "c6bcf744dc7f7c2337b745da9c6961cc7676e61e8139eef4e858735e183587b7",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_20",
+    "title": "画布纹理与实例矩阵工具",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt",
+    "start": 5720,
+    "end": 5884,
+    "sha256": "fc3b598642225b77fc254a17c255e48f484c3b7259ac74c422bac295f87f4990",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_21",
+    "title": "夜城环境贴图与平铺工具",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_21_夜城环境贴图与平铺工具.txt",
+    "start": 5885,
+    "end": 5976,
+    "sha256": "eccec5e8dc9dc1dcc7f1de6b6a086b284da74a2cabceef9bd50fc7a21336038d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_22",
+    "title": "木饰金属与内饰纹理",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt",
+    "start": 5977,
+    "end": 6176,
+    "sha256": "55cbc0fc287a625d8955bb2aa97cd906286d3b348a4126b6086f54eb2534b79d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_23",
+    "title": "墙面湿路与人行道及港湾贴图",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_23_墙面湿路与人行道及港湾贴图.txt",
+    "start": 6177,
+    "end": 6360,
+    "sha256": "18ae62a807d846a26824e7e1fb379ea1b74e9e8cab4f2358328066bee83a8f1d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_24",
+    "title": "沿街建筑原型表",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_24_沿街建筑原型表.txt",
+    "start": 6361,
+    "end": 6511,
+    "sha256": "da5ba485894fdcd3efbdfb5394ce35d82e8488ed36e9391499fc692c8ef1523f",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_25",
+    "title": "商铺立面贴图",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_25_商铺立面贴图.txt",
+    "start": 6512,
+    "end": 6776,
+    "sha256": "92aac085e8b04ccfee51414bcf133023d0eec8b658478f6665d9fc6e327bcf32",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_26",
+    "title": "高层窗格与塔楼贴图",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_26_高层窗格与塔楼贴图.txt",
+    "start": 6777,
+    "end": 6998,
+    "sha256": "4b918d1a12e22eb2986a69cf9c0f8e10348dbbf91e7c5b1175ab2a82382eb614",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_27",
+    "title": "油站充电站与停车场纹理",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt",
+    "start": 6999,
+    "end": 7207,
+    "sha256": "39dc367410681f5436f94110b16b612d3943eaa9ee51ac098a09489ad772a76d",
+    "changed": false
+  },
+  {
+    "id": "MOD_06_28",
+    "title": "接触阴影与几何合批",
+    "path": "parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt",
+    "start": 7208,
+    "end": 7397,
+    "sha256": "f9c08b1d4279ecb51b4973272a3c12c326bcaebbfd6753c14bbfc8b59525eba7",
+    "changed": false
+  },
+  {
+    "id": "MOD_07_01",
+    "title": "雨滴高度与玻璃GLSL",
+    "path": "parts/09_MOD_07_玻璃与水珠/MOD_07_01_雨滴高度与玻璃GLSL.txt",
+    "start": 7398,
+    "end": 7713,
+    "sha256": "1e8ded7f447ff9f593e3437f4a8d90f0b866be261e6d427e1f0132ac0146803c",
+    "changed": false
+  },
+  {
+    "id": "MOD_07_02",
+    "title": "水珠池与轨迹及雨刷物理",
+    "path": "parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt",
+    "start": 7714,
+    "end": 8060,
+    "sha256": "a407db311cfb33260223dda049369550130231d4b4b15e5f6758d9aa487986b2",
+    "changed": false
+  },
+  {
+    "id": "MOD_07_03",
+    "title": "水珠打包与高度图渲染",
+    "path": "parts/09_MOD_07_玻璃与水珠/MOD_07_03_水珠打包与高度图渲染.txt",
+    "start": 8061,
+    "end": 8179,
+    "sha256": "34f82fb65777ea0885ff63ec8155d714d2bcf40b8c11c21bfd33d7c55d9d6925",
+    "changed": false
+  },
+  {
+    "id": "MOD_07_04",
+    "title": "玻璃材质与雨滴初始化和逐帧同步",
+    "path": "parts/09_MOD_07_玻璃与水珠/MOD_07_04_玻璃材质与雨滴初始化和逐帧同步.txt",
+    "start": 8180,
+    "end": 8357,
+    "sha256": "36bbc70788278a308a285d52c3fa97dfb2b75fc7f107bf65dfb7168fd0fc7f7e",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_01",
+    "title": "机位扫光与座舱材质",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt",
+    "start": 8358,
+    "end": 8499,
+    "sha256": "862aacf2b45bd08e4f81cd0d503284cc86514a4ed74afe1c0a115be764e07041",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_02",
+    "title": "引擎盖与仪表台和饰板",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt",
+    "start": 8500,
+    "end": 8788,
+    "sha256": "5c063a463b65bef7499bb7a54152ff7914325432187894b53e53a8665858e82c",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_03",
+    "title": "仪表投影与车机及实体按键",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_03_仪表投影与车机及实体按键.txt",
+    "start": 8789,
+    "end": 9034,
+    "sha256": "9f30a07171b25e682bcd1dd46c0875af758289c7cdecb5ed53d722839f8623ab",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_04",
+    "title": "中央通道与手刹和手机支架",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_04_中央通道与手刹和手机支架.txt",
+    "start": 9035,
+    "end": 9210,
+    "sha256": "c67807b79d6ae9e1b8561fc4c8eb3e39ee656beed4d49a2bace17a0cceec39dd",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_05",
+    "title": "转向柱与方向盘",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_05_转向柱与方向盘.txt",
+    "start": 9211,
+    "end": 9377,
+    "sha256": "c8aec1f2617847df1d20405c6f1184d3dbbe6f6f1b97f577db46f362c7421ed2",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_06",
+    "title": "车门窗框与玻璃",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_06_车门窗框与玻璃.txt",
+    "start": 9378,
+    "end": 9622,
+    "sha256": "42127838ee4b8c8c4b93588097ff53bced66ecfe9d7c460523f0cac0ef942a46",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_07",
+    "title": "左右外后视镜总成",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt",
+    "start": 9623,
+    "end": 9837,
+    "sha256": "2a0b4fd418b29cc7736e621e897ed4421d60c0e19b2730cb23cf66c51e057864",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_08",
+    "title": "前柱与顶棚天窗及阅读灯",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_08_前柱与顶棚天窗及阅读灯.txt",
+    "start": 9838,
+    "end": 10056,
+    "sha256": "a6bac3367741f360e44100be692ddff79f25d763bba2ef66fb71e175f05d3e87",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_09",
+    "title": "内后视镜与三相机及前挡雨刷",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_09_内后视镜与三相机及前挡雨刷.txt",
+    "start": 10057,
+    "end": 10152,
+    "sha256": "320bb0d7629df1284a4ca7efa697c7d90d04751e48bf130fbbf9ff16efc2adce",
+    "changed": false
+  },
+  {
+    "id": "MOD_08_10",
+    "title": "座椅乘客与前灯及静态优化",
+    "path": "parts/10_MOD_08_驾驶舱建模/MOD_08_10_座椅乘客与前灯及静态优化.txt",
+    "start": 10153,
+    "end": 10380,
+    "sha256": "7e5b3819f92fcae29bd31b6b5ab452f8ce50fe1f08dd7913db0923030f791b37",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_01",
+    "title": "仪表与抬头显示及手机切换",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt",
+    "start": 10381,
+    "end": 10658,
+    "sha256": "c35116f0d25b6aa661b6181af8f07f9617a7929f7c312f0a021a4f3f668d9d6f",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_02",
+    "title": "手机导航与道路绘制",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_02_手机导航与道路绘制.txt",
+    "start": 10659,
+    "end": 11002,
+    "sha256": "f869e7550f822d64f23ac81ef7ae8d4ca0826bb7df92098931141ccb2f15a45c",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_03",
+    "title": "导航横幅与手机界面",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_03_导航横幅与手机界面.txt",
+    "start": 11003,
+    "end": 11155,
+    "sha256": "939524d0ca45286c590ff1a1682b2f341289abeb3748804dcbec16caa7f35529",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_04",
+    "title": "中控触控与电台屏幕",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_04_中控触控与电台屏幕.txt",
+    "start": 11156,
+    "end": 11367,
+    "sha256": "7b4a42c670df42541556e82a2110844691ac21b09288e7eea40b7aee08ad4736",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_05",
+    "title": "镜面材质与曝光同步",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_05_镜面材质与曝光同步.txt",
+    "start": 11368,
+    "end": 11483,
+    "sha256": "757e78415779434681762aa7d9da09a58a095793ed12198053309fce970029a4",
+    "changed": false
+  },
+  {
+    "id": "MOD_09_06",
+    "title": "三镜剔除与分帧渲染",
+    "path": "parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt",
+    "start": 11484,
+    "end": 11729,
+    "sha256": "4803136ffd0c4187abb7b648fb51ce651579054f40e632e0b9780e67cd811544",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_01",
+    "title": "港湾与停车区",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_01_港湾与停车区.txt",
+    "start": 11730,
+    "end": 11957,
+    "sha256": "12ac4e795ddd89babd55ac41757c8c4b079cc2fd3458403dedd95d2038e60a0e",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_02",
+    "title": "龙门架与导航标牌",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt",
+    "start": 11958,
+    "end": 12115,
+    "sha256": "f9edab5f8045297aa966536f984291ae413ffa2b729e882549fd65bc6881a849",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_03",
+    "title": "特殊地块和服务设施",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt",
+    "start": 12116,
+    "end": 12482,
+    "sha256": "af95d3668ed93ef1bb23fdaf84711dbef9a3bb0afe1f9b3e437db44bc4e3d45f",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_04",
+    "title": "沿街建筑建模",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_04_沿街建筑建模.txt",
+    "start": 12483,
+    "end": 12792,
+    "sha256": "a7eee825243a1205707d36e5a458750f20198d6280d0cf29c515cd2ed3cb991e",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_05",
+    "title": "车灯光束与社会车辆共享几何",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt",
+    "start": 12793,
+    "end": 12990,
+    "sha256": "445e786e1c81bd53b0b9497211547d9e311d55afc8b49f55095ba460a2c27c76",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_06",
+    "title": "车灯光晕与车型零件",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt",
+    "start": 12991,
+    "end": 13240,
+    "sha256": "f1a21ae88ca8b1124d1dabd6d4f9546fe117e8f8679950128a3fd37747bc3c85",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_07",
+    "title": "社会车辆装配",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_07_社会车辆装配.txt",
+    "start": 13241,
+    "end": 13461,
+    "sha256": "10f96420dcac352df8ec66a04c7eef582c0d01134c0d9df7ba8581a0c16c529f",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_08",
+    "title": "行人与乘客建模",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt",
+    "start": 13462,
+    "end": 13742,
+    "sha256": "c7270939eca6c94e7c2e96e2b423060895f7ae0da5bf4d6ef0f28ee2be1228ce",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_09",
+    "title": "候车亭与斑马线和信号灯",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt",
+    "start": 13743,
+    "end": 14087,
+    "sha256": "fe0ccecc2f4035e776b008f9923c53a12adaa13fb2ce9404aa00f2e92f014ecf",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_10",
+    "title": "隧道纹理与天幕",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_10_隧道纹理与天幕.txt",
+    "start": 14088,
+    "end": 14209,
+    "sha256": "80260f315a7e9e60bcb348bc9bcbc9ff2091a137d8bebd34a847421366e41055",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_11",
+    "title": "隧道壳体与入口照明及实例池",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt",
+    "start": 14210,
+    "end": 14619,
+    "sha256": "09b6d0b9a926cd4322b431f63844006c2be66f6627892dd1793076bf19d9095a",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_12",
+    "title": "隧道配置与特殊路段排布",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_12_隧道配置与特殊路段排布.txt",
+    "start": 14620,
+    "end": 14806,
+    "sha256": "0859b4706ee4b487a42dd2a2045306e015fca4677bd897d4f3d91451ca6c3547",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_13",
+    "title": "跨海桥材质与海面",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt",
+    "start": 14807,
+    "end": 14966,
+    "sha256": "634a1fad13b371baf67634170a2058626fd618c4c005ded886b63d0c892d0ec8",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_14",
+    "title": "桥身主塔与悬索",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt",
+    "start": 14967,
+    "end": 15149,
+    "sha256": "3a0471c9a34a740ca584ed722d06b57c3df3e9bea6300256d79b8d9e2df8afac",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_15",
+    "title": "桥灯航标与海岸景物",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_15_桥灯航标与海岸景物.txt",
+    "start": 15150,
+    "end": 15389,
+    "sha256": "ca039accfc77827f45cf711c3dd1deb5ab4961d0bd1a2054d92eb97db890daa2",
+    "changed": false
+  },
+  {
+    "id": "MOD_10_16",
+    "title": "大桥配置与放置",
+    "path": "parts/12_MOD_10_世界构建/MOD_10_16_大桥配置与放置.txt",
+    "start": 15390,
+    "end": 15510,
+    "sha256": "3e4b4d3e6cd1a6c12fd575f36eb6ff710e3be627fc9b986d7b0610df3e544ab9",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_01",
+    "title": "渲染器与上下文恢复",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_01_渲染器与上下文恢复.txt",
+    "start": 15511,
+    "end": 15581,
+    "sha256": "bfc62b26ac60dc79e9bf066f69464ae0913f822b8cb90b56de080c1363aec511",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_02",
+    "title": "场景雾与公共材质",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_02_场景雾与公共材质.txt",
+    "start": 15582,
+    "end": 15776,
+    "sha256": "e1b61dcb832da7f2619dbc0968408550d094923afa72c53202c71c1e768b62bb",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_03",
+    "title": "座舱挂载与天空云穹",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_03_座舱挂载与天空云穹.txt",
+    "start": 15777,
+    "end": 15906,
+    "sha256": "41257e8d73c44f963cce0ab970be2ab529247c6ab49d108d6231b69d790657cc",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_04",
+    "title": "道路与道牙及护栏",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_04_道路与道牙及护栏.txt",
+    "start": 15907,
+    "end": 15990,
+    "sha256": "9aed5aa06081896ec438b2fc17eab0759e7b622ca0d30bdb4fe924b8c0d10c99",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_05",
+    "title": "路灯实例与光斑和光池",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_05_路灯实例与光斑和光池.txt",
+    "start": 15991,
+    "end": 16141,
+    "sha256": "4afac15791dcf86f043a69eb7e4e4881f0f14b7c799ab5a4618e5e15f9614446",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_06",
+    "title": "建筑材质与对象池",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_06_建筑材质与对象池.txt",
+    "start": 16142,
+    "end": 16295,
+    "sha256": "5f84992c40340e769423ea6fc3191aaefa0d9d6ead89b8daf6ad52c9c109ece6",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_07",
+    "title": "建筑槽位调度",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt",
+    "start": 16296,
+    "end": 16560,
+    "sha256": "e2064505fbddb6a46b0b0bf3fa5a2954ce6d550ab23c7465a813ea97ebeb39d1",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_08",
+    "title": "天际线与行道树",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_08_天际线与行道树.txt",
+    "start": 16561,
+    "end": 16687,
+    "sha256": "6ba87606e0aebae27f8b6624b65af75ddaa79fdf1638d1d1b457d79224feb516",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_09",
+    "title": "行人站台与桥隧和双向车流",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_09_行人站台与桥隧和双向车流.txt",
+    "start": 16688,
+    "end": 16803,
+    "sha256": "8d17af26ef5430a885eb5f1135bfe08b0d6397fce37245eff0d7fa3446b7a857",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_10",
+    "title": "雨丝实例网格与经典着色器",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_10_雨丝实例网格与经典着色器.txt",
+    "start": 16804,
+    "end": 17099,
+    "sha256": "fbd8cc840e749ee92ceaa6615ea1567fa333fb0cb27e6a8e72806fd8d5361d3f",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_11",
+    "title": "双层雨帘几何与材质",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_11_双层雨帘几何与材质.txt",
+    "start": 17100,
+    "end": 17244,
+    "sha256": "38ae9b381cd98d8b0df7aea368c035f6fbf0a1cc20efec465cb15a586521204e",
+    "changed": false
+  },
+  {
+    "id": "MOD_11_12",
+    "title": "雨丝重置与画布尺寸",
+    "path": "parts/13_MOD_11_场景初始化/MOD_11_12_雨丝重置与画布尺寸.txt",
+    "start": 17245,
+    "end": 17311,
+    "sha256": "ace396263be5f8c3dcaca667b99c860d565288c494b388bbea619d9f27875f49",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_01",
+    "title": "任务选址与建筑同步和屏幕标记",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt",
+    "start": 17312,
+    "end": 17470,
+    "sha256": "62da7f726a3077b2231a8cee80d1618b3b2ab45e95b65a5389b8db236173109b",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_02",
+    "title": "跟车变道与鸣笛让行",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt",
+    "start": 17471,
+    "end": 17769,
+    "sha256": "42f65c0189cb613603392b648ea38f8f90f4707180548e66f66985fcbde63737",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_03",
+    "title": "驾驶动力与制动转向",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt",
+    "start": 17770,
+    "end": 18019,
+    "sha256": "5df080e46edf134320418b6be6bf951e49261ab150f555083646bbb9b97910af",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_04",
+    "title": "挡位油耗与前挡雾及桥隧过渡",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_04_挡位油耗与前挡雾及桥隧过渡.txt",
+    "start": 18020,
+    "end": 18273,
+    "sha256": "e7571c9a6750832664d0916a86b40405a328a48ee2e988afe3e933d1403d45f4",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_05",
+    "title": "车身姿态与相机和车窗",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_05_车身姿态与相机和车窗.txt",
+    "start": 18274,
+    "end": 18424,
+    "sha256": "330c152c20bd9b87ba6f8473aa3b9fedca352064ff5e70bd5934f3bee02cc5d0",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_06",
+    "title": "道路滚动与动态路灯",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_06_道路滚动与动态路灯.txt",
+    "start": 18425,
+    "end": 18609,
+    "sha256": "e40d53dc8921a63708308c38d8838fb8a3efe8857f73172ba2c0db183f4e03d4",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_07",
+    "title": "建筑队列与裁剪",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_07_建筑队列与裁剪.txt",
+    "start": 18610,
+    "end": 18773,
+    "sha256": "409e14719a627e05e75387f29e7a4b32515c27487476e9a96ce8cc3185e94b7f",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_08",
+    "title": "港湾路口与行人更新",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_08_港湾路口与行人更新.txt",
+    "start": 18774,
+    "end": 18997,
+    "sha256": "2f02a49b21aadd347c670961e3ce9cf1d79e9a5b2c918d15e71420cb5792563c",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_09",
+    "title": "雾隐距离与对向车流",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_09_雾隐距离与对向车流.txt",
+    "start": 18998,
+    "end": 19163,
+    "sha256": "e904c963bc781f9ed30b11047eb9d219d5540a83bda5cdd3ba2eaa688a901b97",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_10",
+    "title": "同向跟车与变道及车辆循环",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_10_同向跟车与变道及车辆循环.txt",
+    "start": 19164,
+    "end": 19653,
+    "sha256": "6a38807f97b1d7b121d4b2015a558d29f02cf6b764121032002b1735b55c9416",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_11",
+    "title": "路牌与轮胎水雾及座舱扫光",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_11_路牌与轮胎水雾及座舱扫光.txt",
+    "start": 19654,
+    "end": 19844,
+    "sha256": "1bd3b7a00879b7f877239f5c7c3c30f53647cb2352f154a1073215dee2ee46a9",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_12",
+    "title": "站台与乘客订单推进",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_12_站台与乘客订单推进.txt",
+    "start": 19845,
+    "end": 19912,
+    "sha256": "4d1bcd3110f9c7120dc66ab97a714080a7f953f58205aad41fb7081d041c9176",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_13",
+    "title": "雨丝与乘客动画及雨刷灯光",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_13_雨丝与乘客动画及雨刷灯光.txt",
+    "start": 19913,
+    "end": 20092,
+    "sha256": "c1a5f2fc08758993c9ce0da462570aa4b548ebb6dfb4c40f77e0ee4293095efc",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_14",
+    "title": "时钟与天气插值和闪电及场景雾",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_14_时钟与天气插值和闪电及场景雾.txt",
+    "start": 20093,
+    "end": 20265,
+    "sha256": "a21f73b1fb58b71c458c9f68f0ea2d95a6e5784cbce67ee66be05c7a37cac8d8",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_15",
+    "title": "天穹雨帘与雨丝及灯光同步",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_15_天穹雨帘与雨丝及灯光同步.txt",
+    "start": 20266,
+    "end": 20398,
+    "sha256": "68af64181d6a199e42d8e23b4b82b68aeab5f521960d4b4a896a9e179bb1c5ac",
+    "changed": false
+  },
+  {
+    "id": "MOD_12_16",
+    "title": "座舱玻璃与屏幕更新及总调度",
+    "path": "parts/14_MOD_12_游戏循环/MOD_12_16_座舱玻璃与屏幕更新及总调度.txt",
+    "start": 20399,
+    "end": 20580,
+    "sha256": "72ffb3b07d78f19cd37f3ecfc0166b1390c8e65ad260b163e635fbb749fe9f0a",
+    "changed": false
+  },
+  {
+    "id": "MOD_13_01",
+    "title": "座舱氛围灯与操作映射",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt",
+    "start": 20581,
+    "end": 20799,
+    "sha256": "6e52ec7e23958eaabafa773963e440eab5005cf089572c7a7247714d446b62e0",
+    "changed": true
+  },
+  {
+    "id": "MOD_13_02",
+    "title": "点击射线与拖动和输入复位",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt",
+    "start": 20800,
+    "end": 20916,
+    "sha256": "4654a7e675d3cee7615688213c8f66494412ced57958059788230116921ccd57",
+    "changed": false
+  },
+  {
+    "id": "MOD_13_03",
+    "title": "前车雷达与天气档位切换",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt",
+    "start": 20917,
+    "end": 21070,
+    "sha256": "0014ff1f76677e97ecad510a0761930facfb4e350f3a1057c724b59181c2496c",
+    "changed": false
+  },
+  {
+    "id": "MOD_13_04",
+    "title": "音效巡航与出车和手机选择",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt",
+    "start": 21071,
+    "end": 21251,
+    "sha256": "883f03f42b3973d7c6d226894683665e00e359063848509974caa93ee6c5e5ff",
+    "changed": false
+  },
+  {
+    "id": "MOD_13_05",
+    "title": "接单开关与夜班及键盘输入",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_05_接单开关与夜班及键盘输入.txt",
+    "start": 21252,
+    "end": 21330,
+    "sha256": "7773a6cbe245d713bbdce26c982d824d4c3c921e553c5948ea070ff5794fac1a",
+    "changed": false
+  },
+  {
+    "id": "MOD_13_06",
+    "title": "存档载入与场景预热",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_06_存档载入与场景预热.txt",
+    "start": 21331,
+    "end": 21518,
+    "sha256": "17cb08aeb4e1aa470871b1be67a94001fe5663e05f7c52a169ab1be445c27172",
+    "changed": true
+  },
+  {
+    "id": "MOD_13_07",
+    "title": "帧率闸门与动态分辨率",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_07_帧率闸门与动态分辨率.txt",
+    "start": 21519,
+    "end": 21625,
+    "sha256": "861a0935769905bcfd80673632b3edd4fb54d34ddddf6b7f65215d812bb23403",
+    "changed": true
+  },
+  {
+    "id": "MOD_13_08",
+    "title": "更新与多遍渲染及卡顿记录",
+    "path": "parts/15_MOD_13_交互与启动/MOD_13_08_更新与多遍渲染及卡顿记录.txt",
+    "start": 21626,
+    "end": 21742,
+    "sha256": "fb3e8bc913f175c9410f99d0aaa4be8f60f52304929f78b6c5c00f034c27b17d",
+    "changed": true
+  },
+  {
+    "id": "MOD_14_01",
+    "title": "光源路段与车流诊断",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt",
+    "start": 21743,
+    "end": 21881,
+    "sha256": "c2ea0f36a424a62f7fefb70dbb0bafcef8eba17145e27f7836c7cf36dff0a07d",
+    "changed": false
+  },
+  {
+    "id": "MOD_14_02",
+    "title": "帧耗时与诊断注册表",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt",
+    "start": 21882,
+    "end": 22037,
+    "sha256": "49696c47946f07542f4e24547c118588991e41ba18a194d6ae1b0b293fd9814a",
+    "changed": false
+  },
+  {
+    "id": "MOD_14_03",
+    "title": "场景辅助线框",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt",
+    "start": 22038,
+    "end": 22173,
+    "sha256": "d274f308e459ad3c0b1dc06346b7d07ac7a1ab1cfec843ba11b335d727715e1c",
+    "changed": false
+  },
+  {
+    "id": "MOD_14_04",
+    "title": "着色器巡检与错误报告",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_04_着色器巡检与错误报告.txt",
+    "start": 22174,
+    "end": 22236,
+    "sha256": "fe32b2852ac7ebf30db4385e1be429f95b84b474255689050dbf70a32db4ebc5",
+    "changed": false
+  },
+  {
+    "id": "MOD_14_05",
+    "title": "诊断面板与定格控制",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt",
+    "start": 22237,
+    "end": 22375,
+    "sha256": "32ee522c5dc1a505c6d896a4ed32760041aa8c656e673e77f1cf6da84b69c7ce",
+    "changed": false
+  },
+  {
+    "id": "MOD_14_06",
+    "title": "复现锁与定点截图及加载入口",
+    "path": "parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt",
+    "start": 22376,
+    "end": 22475,
+    "sha256": "066006562efce50f59868ceca546072e0016b397f9ed48866cd167fc3f773182",
+    "changed": true
+  },
+  {
+    "id": "LAB_RUN",
+    "title": "性能测量与测试调度",
+    "path": "parts/16_MOD_14_诊断与复现/LAB_RUN_性能测量与测试调度.txt",
+    "start": 22476,
+    "end": 22658,
+    "sha256": "1093d9611d5c5e642d9151d64b2149facd1971b0bb581faec6271e4bfd88f234"
+  },
+  {
+    "id": "LAB_END",
+    "title": "诊断区结束",
+    "path": "parts/16_MOD_14_诊断与复现/LAB_END_诊断区结束.txt",
+    "start": 22659,
+    "end": 22660,
+    "sha256": "cd875e7f1e324a3ad88228bb759b912f5eb715d2e2f41a4c2d3570d3b1da6c9c"
+  },
+  {
+    "id": "END_01",
+    "title": "文档结束与尾部空行",
+    "path": "parts/17_END_页面结尾/END_01_文档结束与尾部空行.txt",
+    "start": 22661,
+    "end": 22664,
+    "sha256": "a68afb5508b63ef566a74fd3f0f8487c28e9497ece2559ebe866060a6cd7187d",
+    "changed": false
+  }
+]

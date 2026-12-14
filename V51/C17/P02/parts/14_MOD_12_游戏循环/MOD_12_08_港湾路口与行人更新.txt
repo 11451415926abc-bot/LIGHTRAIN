@@ -1,0 +1,224 @@
+  // 优先更新港湾与红绿灯斑马线
+  for (let bay of bayPool) {
+    const rel = bay.worldZ - STATE.carZ;
+    bay.group.position.z = -rel;
+    const bayVis = (rel - 45 < 620) && (rel + 45 > -245);
+    bay.group.visible = bayVis;
+    if (bayVis && bay.beaconGroup) {
+      // 较远距离柔和显现于地图港湾上空（360m 渐显 → 56m..20m 渐隐），泊车入内完全消失不突兀
+      const showBeacon = rel > 20 && rel < 360 && ENV.shelterFactor < 0.45;
+      bay.beaconGroup.visible = showBeacon;
+      if (showBeacon) {
+        const farFade  = Math.min(1, Math.max(0, (360 - rel) / 110));
+        const nearFade = Math.min(1, Math.max(0, (rel - 20) / 36));
+        const bAlpha = farFade * nearFade * (0.58 + 0.30 * ENV.nightFactor);
+        bay.beaconMat.opacity = bAlpha;
+        bay.stemMat.opacity   = bAlpha * 0.62;
+        bay.beaconGroup.position.y = 5.55 + Math.sin(timeSec * 2.1) * 0.16;
+        const scDist = 0.88 + Math.min(1, Math.max(0, (rel - 60) / 260)) * 0.52;
+        bay.beaconGroup.scale.set(scDist, scDist, 1);
+      }
+    }
+    if (rel < -165) {
+      bay.worldZ = adjustNonOverlappingZ(STATE.carZ + randomNextBayOffset(), true, true, true, bay);
+      worldInstDirty = true;
+    }
+  }
+  for (let cw of crosswalkPool) {
+    const rel = cw.worldZ - STATE.carZ;
+    cw.group.position.z = -rel;
+    cw.z = -rel;
+    const cwVis = (rel - 10 < 620) && (rel + 70 > -220);
+    cw.group.visible = cwVis;
+    // 28 秒国标真实相位：0-11 绿灯 | 11-14 绿灯2Hz闪烁 | 14-17 黄灯 | 17-17.7 全红清空1 | 17.7-24.5 红灯+人行绿 | 24.5-27.1 红灯+人行绿闪 | 27.1-28 全红清空2
+    const cyc = P17LAB.live ? 3.0 : (timeSec + cw.offsetSec) % 28.0;
+    let sig, phase, pedSig, cdNum, grnLit = false, yelLit = false, redLit = false, pedRedLit = true, pedGrnLit = false;
+    if (cyc < 11.0) {
+      sig = 'green'; phase = 'green'; pedSig = 'red'; cdNum = Math.ceil(14.0 - cyc);
+      grnLit = true;
+    } else if (cyc < 14.0) {
+      sig = 'green'; phase = 'green_blink'; pedSig = 'red'; cdNum = Math.ceil(14.0 - cyc);
+      grnLit = (Math.floor(cyc * 4.0) % 2 === 0);
+    } else if (cyc < 17.0) {
+      sig = 'amber'; phase = 'amber'; pedSig = 'red'; cdNum = Math.ceil(17.0 - cyc);
+      yelLit = true;
+    } else if (cyc < 17.7) {
+      sig = 'red'; phase = 'all_red_1'; pedSig = 'red'; cdNum = Math.ceil(28.0 - cyc);
+      redLit = true;
+    } else if (cyc < 24.5) {
+      sig = 'red'; phase = 'ped_green'; pedSig = 'green'; cdNum = Math.ceil(28.0 - cyc);
+      redLit = true; pedRedLit = false; pedGrnLit = true;
+    } else if (cyc < 27.1) {
+      sig = 'red'; phase = 'ped_blink'; pedSig = 'green_blink'; cdNum = Math.ceil(28.0 - cyc);
+      redLit = true; pedRedLit = false; pedGrnLit = (Math.floor(cyc * 5.0) % 2 === 0);
+    } else {
+      sig = 'red'; phase = 'all_red_2'; pedSig = 'red'; cdNum = Math.ceil(28.0 - cyc);
+      redLit = true;
+    }
+    cw.sig = sig;
+    cw.phase = phase;
+    cw.pedSig = pedSig;
+    cw.countdown = cdNum;
+    cw.grnLit = grnLit;
+    if (cwVis) {
+      cw.redMat.color.setHex(redLit ? 0xff3b3b : 0x2e0e0e);
+      cw.yelMat.color.setHex(yelLit ? 0xfbbf24 : 0x2e230d);
+      cw.grnMat.color.setHex(grnLit ? 0x34e87a : 0x0d2b18);
+      cw.pedRedMat.color.setHex(pedRedLit ? 0xff4444 : 0x2a0c0c);
+      cw.pedGrnMat.color.setHex(pedGrnLit ? 0x34e87a : 0x0b2615);
+      const activeCol = redLit ? 0xff3b3b : (yelLit ? 0xfbbf24 : (grnLit ? 0x34e87a : 0x000000));
+      const glowOn = (activeCol !== 0);
+      cw.glowMain.visible = glowOn;
+      cw.glowOpp.visible  = glowOn;
+      if (glowOn) {
+        const lx = redLit ? 3.74 : (yelLit ? 4.30 : 4.86);
+        cw.glowMain.position.x = lx;
+        cw.glowOpp.position.x  = -lx;
+        cw.glowMainMat.color.setHex(activeCol);
+        cw.glowOppMat.color.setHex(activeCol);
+      }
+      const cdHex = sig === 'red' ? 0xff4444 : (sig === 'amber' ? 0xfbbf24 : 0x34e87a);
+      if (cw._lastCdNum !== cdNum || cw._lastCdHex !== cdHex) {
+        cw._lastCdNum = cdNum;
+        cw._lastCdHex = cdHex;
+        updateCrosswalkCountdownTex(cw, cdNum, cdHex);
+      }
+    }
+    // 4 段式过街撑伞行人状态机：远距无感预生成等灯(wait) -> 人行绿灯过斑马线(cross) -> 圆弧走入人行道走廊转弯续行(sidewalk)，绝不凭空消失
+    if (cw.crossPed) {
+      const cUd = cw.crossPed.userData;
+      // 1. 远距雾隐区无感预生成等灯行人（每次进入路口只生成 1 位，随机换装）
+      if (cw.pedState === 'idle' && !cw.pedSpawnedPass && cwVis && rel > 115 && rel < 340
+          && cyc < 20.5 && !isInSpecialZone(cw.worldZ, 150)) {
+        cw.pedSpawnedPass = true;
+        if (P02random() < 0.85) {
+          cw.pedState = 'wait';
+          cw.pedDir = P02random() < 0.5 ? 1 : -1;
+          cw.pedX = -cw.pedDir * 8.55;
+          cw.pedZ = (P02random() - 0.5) * 1.5;
+          cw.pedYaw = cw.pedDir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+          cw.pedLaneX = 10.15 + P02random() * 1.20;
+          cw.pedWalkZDir = P02random() < 0.5 ? 1 : -1;
+          cw.pedWalkSpd = 1.22 + P02random() * 0.36;
+          cw.pedStepDelay = 0.22 + P02random() * 0.58;
+          const pStyle = Math.floor(P02random() * SHARED.cwRes.pedCoats.length);
+          if (cUd.coatMat) cUd.coatMat.color.setHex(SHARED.cwRes.pedCoats[pStyle]);
+          if (cUd.umbMat)  cUd.umbMat.color.setHex(SHARED.cwRes.pedUmbs[pStyle]);
+          cw.crossPed.position.set(cw.pedX, 0.22, cw.pedZ);
+          cw.crossPed.rotation.y = cw.pedYaw;
+          cw.crossPed.visible = true;
+        }
+      }
+      if (cw.pedState === 'wait') {
+        if (!cwVis) {
+          resetCrosswalkPed(cw);
+        } else {
+          // 等灯期间双腿平稳立正 + 细微呼吸与撑伞轻晃
+          const damp = Math.min(1, dt * 8.0);
+          cUd.hipL.rotation.x  *= (1 - damp);
+          cUd.hipR.rotation.x  *= (1 - damp);
+          cUd.kneeL.rotation.x *= (1 - damp);
+          cUd.kneeR.rotation.x *= (1 - damp);
+          cUd.armL.rotation.x  *= (1 - damp);
+          cUd.bodyRoot.position.y = Math.sin(timeSec * 1.8 + cw.offsetSec) * 0.006;
+          cUd.umbGroup.rotation.z = -0.07 + Math.sin(timeSec * 1.4 + cw.offsetSec) * 0.015;
+          // 仅在人行绿灯且剩余时间充裕（cyc < 20.0）时迈步下道，保证 100% 在全红清空前稳稳上路缘
+          if (pedSig === 'green' && cyc < 20.0) {
+            cw.pedStepDelay -= dt;
+            if (cw.pedStepDelay <= 0) cw.pedState = 'cross';
+          }
+        }
+      } else if (cw.pedState === 'cross') {
+        if (!cwVis) {
+          resetCrosswalkPed(cw);
+        } else {
+          const crossSpd = (pedSig === 'green_blink' || pedSig === 'red') ? 2.95 : 2.08;
+          cw.pedX += cw.pedDir * crossSpd * dt;
+          const onCurb = Math.max(0, Math.min(1, (Math.abs(cw.pedX) - 7.35) / 0.48));
+          cw.crossPed.position.set(cw.pedX, 0.04 + onCurb * 0.18, cw.pedZ);
+          cw.crossPed.rotation.y = cw.pedYaw;
+          cw.pedWalkPhase += crossSpd * 2.75 * dt;
+          const cpS = Math.sin(cw.pedWalkPhase), cpC = Math.cos(cw.pedWalkPhase);
+          cUd.hipL.rotation.x = -cpS * 0.40;
+          cUd.hipR.rotation.x =  cpS * 0.40;
+          cUd.kneeL.rotation.x = Math.max(0, cpC) * 0.44 + 0.06;
+          cUd.kneeR.rotation.x = Math.max(0, -cpC) * 0.44 + 0.06;
+          cUd.armL.rotation.x = cpS * 0.28;
+          cUd.bodyRoot.position.y = Math.abs(cpS) * 0.026;
+          cUd.umbGroup.rotation.z = -0.07 + cpS * 0.026;
+          // 踏上对侧路缘后无缝切入人行道续行，绝不原地消失
+          if ((cw.pedDir > 0 && cw.pedX >= 8.20) || (cw.pedDir < 0 && cw.pedX <= -8.20)) {
+            cw.pedState = 'sidewalk';
+          }
+        }
+      } else if (cw.pedState === 'sidewalk') {
+        const pedWorldZ = cw.worldZ - cw.pedZ;
+        if (!cwVis || Math.abs(cw.pedZ) > 68.0 || isInSpecialZone(pedWorldZ, 16)) {
+          cw.pedState = 'done';
+          cw.crossPed.visible = false;
+        } else {
+          // 目标人行道安全走廊
+          let tgtX = cw.pedDir * cw.pedLaneX;
+          if (cw.pedDir > 0) {
+            const pedSceneZ = cw.z + cw.pedZ;
+            for (let bay of bayPool) {
+              if (Math.abs(pedSceneZ - (-(bay.worldZ - STATE.carZ))) < 50.0) { tgtX = Math.max(tgtX, 14.95); break; }
+            }
+            if (tgtX < 14.0) {
+              for (let st of stationPool) {
+                if (Math.abs(pedSceneZ - (-(st.worldZ - STATE.carZ))) < 10.0) { tgtX = Math.max(tgtX, 12.60); break; }
+              }
+            }
+          }
+          const dxRem = tgtX - cw.pedX;
+          const spd = cw.pedWalkSpd;
+          let vx = 0, vz = cw.pedWalkZDir * spd;
+          if (Math.abs(cw.pedX) < 9.35) {
+            // 刚踏上路缘时先径直走入人行道内侧（避开 x=8.25..8.70 人行灯柱与控制机箱），再平滑圆弧拐弯续行
+            vx = Math.sign(dxRem) * spd * 0.97;
+            vz = cw.pedWalkZDir * spd * 0.24;
+          } else if (Math.abs(dxRem) > 0.08) {
+            vx = Math.sign(dxRem) * Math.min(spd * 0.88, Math.abs(dxRem) * 1.40);
+            vz = cw.pedWalkZDir * Math.sqrt(Math.max(0, spd * spd - vx * vx));
+          }
+          cw.pedX += vx * dt;
+          cw.pedZ += vz * dt;
+          const desiredYaw = Math.atan2(vx, vz);
+          let dYaw = desiredYaw - cw.pedYaw;
+          while (dYaw >  Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          cw.pedYaw += dYaw * Math.min(1, dt * 6.5);
+          cw.crossPed.position.set(cw.pedX, 0.22, cw.pedZ);
+          cw.crossPed.rotation.y = cw.pedYaw;
+          cw.pedWalkPhase += spd * 3.10 * dt;
+          const swS = Math.sin(cw.pedWalkPhase), swC = Math.cos(cw.pedWalkPhase);
+          cUd.hipL.rotation.x = -swS * 0.36;
+          cUd.hipR.rotation.x =  swS * 0.36;
+          cUd.kneeL.rotation.x = Math.max(0, swC) * 0.40 + 0.06;
+          cUd.kneeR.rotation.x = Math.max(0, -swC) * 0.40 + 0.06;
+          cUd.armL.rotation.x = swS * 0.26;
+          cUd.bodyRoot.position.y = Math.abs(swS) * 0.024;
+          cUd.umbGroup.rotation.z = -0.07 + swS * 0.024;
+        }
+      }
+    }
+    if (!cw.checked && rel < -3.6 && rel > -12 && STATE.speed > 18) {
+      cw.checked = true;
+      if (sig === 'red' && cyc >= 17.5 && STATE.warnCooldown <= 0) {
+        STATE.warnCooldown = 2.5;
+        UI.toast('路口红灯 · 雨夜路滑注意慢行');
+      }
+    }
+    if (rel < -170) {
+      // 锚定前方最远一座红绿灯，按 6 档随机拉长间距 [620, 780, 960, 1180, 1420, 1680] 顺延排布
+      let anchorZ = STATE.carZ;
+      for (let otherCw of crosswalkPool) {
+        if (otherCw !== cw && otherCw.worldZ > anchorZ) anchorZ = otherCw.worldZ;
+      }
+      cw.worldZ = adjustNonOverlappingZ(anchorZ + randomCrosswalkDist(false), true, true, true, cw);
+      cw.offsetSec = P02random() * 28.0;
+      cw.checked = false;
+      resetCrosswalkPed(cw);
+      worldInstDirty = true;
+    }
+  }

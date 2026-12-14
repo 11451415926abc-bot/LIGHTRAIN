@@ -1,0 +1,101 @@
+--- a/V51C17_灯雨LIGHTRAIN_路面涟漪试跑版.html
++++ b/V51C17_灯雨LIGHTRAIN_路面涟漪试跑版.html
+@@ -1191,15 +1191,30 @@
+ const STORAGE = {
+   data: { version: 2, trips: 0, totalMeters: 0, phoneModel: 'clarity10', weatherMode: 'moderate', aebLevel: 3 },
+   nsMigrated: false,
++  locked: true,
++  pending: false,
++  prior: null,
++  warning: '',
++  warn(message) {
++    this.warning = message;
++    if (STATE.started && typeof UI !== 'undefined') UI.toast(message, 5800);
++  },
+   load() {
+     try {
+       let raw = LEGACY_SAVE ? localStorage.getItem(CONFIG.STORAGE_KEY) : localStorage.getItem(SAVE_KEY_V49);
+-      if (!raw && !LEGACY_SAVE) {
++      this.prior = raw;
++      if (raw === null && !LEGACY_SAVE) {
+         raw = localStorage.getItem(CONFIG.STORAGE_KEY); // 旧档迁移（只读不删）
+         if (raw) this.nsMigrated = true;
+       }
+-      if (raw) {
++      if (raw !== null) {
+         const parsed = JSON.parse(raw);
++        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
++          || !Number.isSafeInteger(parsed.trips) || parsed.trips < 0
++          || !Number.isSafeInteger(parsed.totalMeters) || parsed.totalMeters < 0
++          || (parsed.version != null && ![1,2].includes(parsed.version))) {
++          throw new Error('Unsupported save');
++        }
+         if (parsed && typeof parsed === 'object') {
+           this.data.trips = Math.max(0, Math.floor(Number(parsed.trips) || 0));
+           this.data.totalMeters = Math.max(0, Math.floor(Number(parsed.totalMeters) || 0));
+@@ -1216,27 +1231,48 @@
+           this.data.version = 2;
+         }
+       }
+-    } catch (e) {}
++      this.locked = false;
++    } catch (e) {
++      this.locked = true;
++      this.warn('无法确认旧存档，已暂停写入。本次进度仅在内存中。');
++    }
+   },
+   save() {
++    if (this.locked) return false;
+     try {
+-      if (LEGACY_SAVE) {
+-        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(this.data));
+-      } else {
+-        const payload = JSON.stringify(this.data);
+-        localStorage.setItem(SAVE_KEY_V49, payload);
++      const key = LEGACY_SAVE ? CONFIG.STORAGE_KEY : SAVE_KEY_V49;
++      if (localStorage.getItem(key) !== this.prior) {
++        this.locked = true;
++        this.warn('存档已在别处改变，已停止覆盖。本次进度仅在内存中。');
++        return false;
++      }
++      const payload = JSON.stringify(this.data);
++      localStorage.setItem(key, payload);
++      this.prior = payload;
++      if (!LEGACY_SAVE) {
+         if (this.nsMigrated) { // 迁移标记只写一次；旧 key 原样保留供回滚
+           this.nsMigrated = false;
+           try { localStorage.setItem(SAVE_KEY_V49 + '.migrated', '1'); } catch (e2) {}
+         }
+       }
+-    } catch (e) {}
++      const recovered = this.pending;
++      this.pending = false;
++      this.warning = '';
++      if (recovered && STATE.started && typeof UI !== 'undefined') UI.toast('进度已重新保存', 2500);
++      return true;
++    } catch (e) {
++      if (!this.pending) this.warn('本次保存失败，进度暂留内存，下次保存时重试。');
++      this.pending = true;
++      return false;
++    }
+   },
+   flushMeters() {
+     const delta = Math.max(0, Math.round(STATE.wheelOdoMeters - STATE.savedBaseZ));
+     if (delta > 0) {
+       this.data.totalMeters += delta;
+       STATE.savedBaseZ = STATE.wheelOdoMeters;
++      this.save();
++    } else if (this.pending && !this.locked) {
+       this.save();
+     }
+   }
+@@ -21113,7 +21149,8 @@
+   AUDIO.init();
+   STATE.started = true;
+   document.getElementById('start-overlay').classList.add('hidden');
+-  UI.toast('轻踩油门出发 · 轻触左侧手机可换机与接单', 2600);
++  if (STORAGE.warning) UI.toast(STORAGE.warning, 5800);
++  else UI.toast('轻踩油门出发 · 轻触左侧手机可换机与接单', 2600);
+ });
+ 
+ function syncPhoneDispatchBtn() {

@@ -1,0 +1,159 @@
+//#region [MOD_12_UPDATE_LOOP]
+/* =========================================================
+ * 7. 主循环 UPDATE
+ * ========================================================= */
+let _lastCwTierIdx = -1;
+function randomCrosswalkDist(firstOnly = false) {
+  const tiers = CONFIG.CROSSWALK_TIERS;
+  const maxN = firstOnly ? Math.min(3, tiers.length) : tiers.length;
+  let idx = Math.floor(P04random() * maxN);
+  if (!firstOnly && idx === _lastCwTierIdx && maxN > 1) idx = (idx + 1 + Math.floor(P04random() * (maxN - 1))) % maxN;
+  _lastCwTierIdx = idx;
+  return tiers[idx];
+}
+function randomRideDist() { return pick(CONFIG.RIDE_TIERS); }
+function randomNextPickupOffset() { return CONFIG.NEXT_PICKUP_MIN + Math.floor(P04random() * (CONFIG.NEXT_PICKUP_MAX - CONFIG.NEXT_PICKUP_MIN)); }
+function randomNextBayOffset() { return CONFIG.BAY_INTERVAL_MIN + Math.floor(P04random() * (CONFIG.BAY_INTERVAL_MAX - CONFIG.BAY_INTERVAL_MIN)); }
+
+function adjustNonOverlappingZ(targetZ, checkBays, checkStations, checkCrosswalks, excludeObj = null) {
+  let z = targetZ;
+  const isBayObj = excludeObj && bayPool.indexOf(excludeObj) >= 0;
+  const isCwObj  = excludeObj && crosswalkPool.indexOf(excludeObj) >= 0;
+  for (let tries = 0; tries < 28; tries++) {
+    let conflict = false;
+    if (checkBays) {
+      for (let bay of bayPool) { if (bay !== excludeObj && Math.abs(z - bay.worldZ) < 95) { z += 105; conflict = true; break; } }
+    }
+    if (!conflict && checkStations) {
+      const stGap = isBayObj ? 95 : 48;
+      for (let st of stationPool) { if (st !== excludeObj && Math.abs(z - st.worldZ) < stGap) { z += stGap + 12; conflict = true; break; } }
+    }
+    if (!conflict && checkCrosswalks) {
+      const cwGap = isCwObj ? 520 : (isBayObj ? 75 : 48);
+      for (let cw of crosswalkPool) { if (cw !== excludeObj && Math.abs(z - cw.worldZ) < cwGap) { z += cwGap + 12; conflict = true; break; } }
+    }
+    if (!conflict) {
+      const tunMargin = isCwObj ? 185 : (isBayObj ? 115 : 80);
+      for (let i = 0; i < ENV.shelterZones.length; i++) {
+        const sz = ENV.shelterZones[i];
+        if (z >= sz.startZ - tunMargin && z <= sz.endZ + tunMargin) { z = sz.endZ + tunMargin + 12; conflict = true; break; }
+      }
+    }
+    if (!conflict) {
+      const brMargin = isCwObj ? 185 : (isBayObj ? 130 : 100);
+      for (let i = 0; i < ENV.bridgeZones.length; i++) {
+        const bz = ENV.bridgeZones[i];
+        if (z >= bz.startZ - brMargin && z <= bz.endZ + brMargin) { z = bz.endZ + brMargin + 12; conflict = true; break; }
+      }
+    }
+    if (!conflict) break;
+  }
+  return z;
+}
+
+function assignNextStation(mode, offsetDist, storyObj) {
+  const nextIdx = 1 - STATE.activeStationIdx;
+  const st = stationPool[nextIdx];
+  st.worldZ = adjustNonOverlappingZ(STATE.carZ + offsetDist, true, true, true, st);
+  st.story = storyObj;
+  st.person.userData.coatMat.color.setHex(storyObj.coat);
+  st.person.userData.umbMat.color.setHex(storyObj.umb);
+  if (mode === 'pickup') {
+    setStationAppearance(st, 'pickup', '候车亭 · 接乘客', '靠右停进白框');
+  } else if (mode === 'dropoff') {
+    setStationAppearance(st, 'dropoff', storyObj.stationName, '停稳结束本单');
+  }
+  STATE.activeStationIdx = nextIdx;
+  worldInstDirty = true;
+  markScreensDirty(true);
+  return Math.max(120, Math.round(st.worldZ - STATE.carZ));
+}
+
+function getDynamicMaxX() {
+  let maxX = CONFIG.LANE_MAX_X;
+  for (let bay of bayPool) {
+    const dz = Math.abs(bay.worldZ - STATE.carZ);
+    if (dz <= 21) maxX = Math.max(maxX, CONFIG.BAY_MAX_X);
+    else if (dz < 35) {
+      const t = (35 - dz) / 14;
+      maxX = Math.max(maxX, CONFIG.LANE_MAX_X + t * (CONFIG.BAY_MAX_X - CONFIG.LANE_MAX_X));
+    }
+  }
+  return maxX;
+}
+
+let worldInstDirty = true, shadowMapDirty = true;
+const SCREEN_SYNC = {
+  slot: 0, slotAccum: 0, clusterAccum: 0, hudAccum: 0, phoneAccum: 0, radioPlayAccum: 0,
+  clusterKeyA: -1, clusterKeyB: -1, clusterKeyC: -1, hudKeyA: -1, hudKeyB: -1, radioKeyA: -1, radioKeyB: -1,
+  radioFlashAction: '', radioFlashTimer: 0,
+  fCluster: true, fRadio: true, fPhone: true, fHud: true
+};
+function syncBuildingInstances() {
+  if (!bldgCoreInst) return;
+  let coreCnt = 0, paraCnt = 0, awnCnt = 0, aoCnt = 0;
+  for (let i = 0; i < buildingPool.length; i++) {
+    const b = buildingPool[i];
+    if (!b.visible) {
+      hideInst(bldgCoreInst, i);
+      hideInst(bldgParapetInst, i);
+      hideInst(bldgAwningInst, i);
+      hideInst(bldgAoInst, i);
+    } else {
+      const ud = b.userData;
+      const bx = b.position.x, bz = b.position.z, side = ud.side;
+      // 依据当前左右侧实时计算临街面坐标，彻底兼容双侧旋转复用
+      const frontX = -side * (ud.bw * 0.5);
+
+      if (ud.hasCore) {
+        coreCnt++;
+        setInstBldgCore(bldgCoreInst, i, bx, ud.coreY0 + ud.coreH * 0.5, bz, ud.bw, ud.coreH, ud.bd, side);
+      } else {
+        hideInst(bldgCoreInst, i);
+      }
+
+      if (ud.hasParapet) {
+        paraCnt++;
+        setInstBox(bldgParapetInst, i, bx, ud.bh + 0.32, bz, ud.bw + 0.24, 0.58, ud.bd + 0.24);
+      } else {
+        hideInst(bldgParapetInst, i);
+      }
+
+      if (ud.hasAwning && ud.awningDepth > 0) {
+        awnCnt++;
+        setInstBldgAwning(bldgAwningInst, i, bx + frontX - side * (ud.awningDepth * 0.5), ud.awningY || 4.05, bz, ud.awningDepth, 0.16, ud.bd - 0.5, side);
+      } else {
+        hideInst(bldgAwningInst, i);
+      }
+
+      if (ud.hasAo) {
+        aoCnt++;
+        setInstBldgAO(bldgAoInst, i, bx + frontX - side * 0.65, 0.228, bz, ud.bd + 0.4, 1.35, side);
+      } else {
+        hideInst(bldgAoInst, i);
+      }
+
+      // 单一权威细件 LOD 裁切（消除与主循环的阈值打架；所有主体结构直挂 Group 不受此裁切）
+      if (ud.underStrip) ud.underStrip.visible = (bz > -118 && bz < 32);
+      if (ud.spillPlane) ud.spillPlane.visible = (bz > -104 && bz < 28);
+      if (ud.propGroup)  ud.propGroup.visible  = (bz > -115 && bz < 32);
+    }
+  }
+  bldgCoreInst.visible    = coreCnt > 0;
+  bldgParapetInst.visible = paraCnt > 0;
+  bldgAwningInst.visible  = awnCnt > 0;
+  bldgAoInst.visible      = aoCnt > 0;
+  if (coreCnt > 0) bldgCoreInst.instanceMatrix.needsUpdate = true;
+  if (paraCnt > 0) bldgParapetInst.instanceMatrix.needsUpdate = true;
+  if (awnCnt > 0)  bldgAwningInst.instanceMatrix.needsUpdate = true;
+  if (aoCnt > 0)   bldgAoInst.instanceMatrix.needsUpdate = true;
+}
+
+function markScreensDirty(all = false) {
+  SCREEN_SYNC.fCluster = SCREEN_SYNC.fRadio = SCREEN_SYNC.fPhone = SCREEN_SYNC.fHud = true;
+  if (all) {
+    SCREEN_SYNC.clusterKeyA = SCREEN_SYNC.clusterKeyB = SCREEN_SYNC.clusterKeyC = -1;
+    SCREEN_SYNC.hudKeyA = SCREEN_SYNC.hudKeyB = -1;
+    SCREEN_SYNC.radioKeyA = SCREEN_SYNC.radioKeyB = -1;
+  }
+}

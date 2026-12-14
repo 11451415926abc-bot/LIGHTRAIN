@@ -1,0 +1,48 @@
+<style>
+#P17,#Pstop,#Pguard{position:fixed;z-index:2147483644;inset:0}
+#P17{background:radial-gradient(ellipse at 90% 0,#183346,transparent 60%),#0b121c;color:#f4f7fe;display:flex;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));font:14px/1.52 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#P17 *,#P17,#Pstop{touch-action:pan-y}
+#P17 main{margin:auto;width:min(740px,100%)}
+#P17 [hidden],#P17[hidden],#Pstop[hidden],#Pguard[hidden]{display:none!important}
+#P17 .line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#P17 header{color:#ffd08d;letter-spacing:1.3px;font-weight:650;font-size:12px;margin-bottom:8px}
+#Pchip{color:#8ce1d2;font-weight:500}
+#P17 p{font-size:13px;color:#c2d2e2;margin:8px 0}
+#P17 h1{font-size:clamp(20px,3.4vw,28px);font-weight:660;margin:0}
+#P17 .muted,#P17 summary{color:#a9bdce;font-size:12px}
+#P17 button,#P17 select,#Pstop{border:1px solid #526578;background:#1b2b3d;color:#f2f6fa;border-radius:10px;font:550 14px system-ui;padding:9px 13px;cursor:pointer}
+#P17 .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+#P17 .options button{text-align:left;font-size:18px;padding:14px 16px}
+#P17 small{display:block;opacity:.86;font-size:12px;font-weight:500;margin-top:6px;line-height:1.55}
+#P17 button.go{background:#ffd08b;color:#172331;border-color:#ffd08b;font-weight:700}
+#P17 button:active,#Pstop:active{opacity:.74}
+#Pstop{inset:auto auto max(6px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);z-index:2147483645;background:#091520e8;color:#ffddaa;white-space:nowrap;font-size:13px;padding:10px 14px}
+#P17 table{border-collapse:collapse;width:100%;margin:7px 0}#P17 th,#P17 td{text-align:right;white-space:nowrap;padding:6px 2px;border-bottom:1px solid #36495c}
+#P17 th{font-weight:500;color:#a7c0d8;font-size:12px}
+#P17 tr>*:first-child{text-align:left}#P17 td:nth-child(2){font-weight:700;color:#86dfd2}
+#P17 details{margin-top:9px}#P17 textarea{background:#101d2b;color:white;width:100%;height:115px;user-select:text;-webkit-user-select:text;touch-action:auto;font-size:13px}
+@media(orientation:portrait){#P17 .options{grid-template-columns:1fr}#P17{padding-inline:10px}#P17 td,#P17 th{font-size:12px}}
+@media(max-height:355px){#P17 header{margin:0}#P17 p{margin:4px 0}#P17 th,#P17 td{padding-block:3px}#P17 .options{margin:5px 0}#P17 .options button{padding:10px 12px}#P17 h1{font-size:20px}}
+</style>
+<div id="Pguard" hidden></div>
+<button id="Pstop" hidden>结束测试</button>
+<div id="P17"><main>
+<header class="line"><span>灯雨　LIGHTRAIN　/　V51 C17</span><span id="Pchip">Find X9 Pro · 离线测试</span></header>
+<section id="Pmenu">
+<div class="line"><h1>雨夜驾驶性能测试</h1><select id="Pbackend" aria-label="渲染后端"><option value="gl">WebGL2 · 原版默认</option><option value="gpu">尝试 WebGPU</option></select></div>
+<p>请先横屏，保持浏览器窗口大小不变。选好后会自动加载场景。</p>
+<div class="options">
+<button class="go" id="Pauto">自动对照　约 30 秒<small>定格老城暴雨，对比新旧路面和降低分辨率后的表现。画面静止属正常现象。</small></button>
+<button id="Pdrive">实际驾驶　约 30 秒<small>可正常开车，起始天气为暴雨。保留后视镜、动态分辨率和原帧率控制，测试时静音。</small></button>
+</div>
+<p class="muted">不读写游戏存档，不上传数据。点底部计时条可结束，切到后台会停止。手机明显发热时请停测。</p>
+</section>
+<section id="Pwait" hidden><h1>准备夜景与材质</h1><p id="Pmsg">正在解压内置引擎…</p><p>加载时间单独排除，请保持在当前页面。</p><button id="Pback">返回</button></section>
+<section id="Presult" hidden>
+<div class="line"><h1 id="Ptitle"></h1><button id="Pretry">重新选择</button></div>
+<p id="Pinfo"></p>
+<table><thead><tr><th>组别</th><th>帧/秒</th><th>P95</th><th>慢帧</th><th>绘制/帧</th><th>GPU</th></tr></thead><tbody id="Prows"></tbody></table>
+<p id="Pnote"></p><p class="muted">P95 为帧间隔第 95 百分位，慢帧超过 25 毫秒。GPU 为计时中位数，单位均为毫秒。— 表示缺测。</p>
+<div class="line"><button class="go" id="Pcopy">复制结果</button><button id="Psave">保存 JSON</button><span id="Phint" class="muted">也可直接截图</span></div>
+<details id="Pmore"><summary>每段数据与测量条件</summary><textarea id="Ptxt" readonly aria-label="测量数据"></textarea></details>
+</section></main></div>

@@ -1,0 +1,373 @@
+const ADDITIVE_FOG_FRAG_GLSL = `#ifdef USE_FOG
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, fogDepth );
+  #endif
+  gl_FragColor.a *= (1.0 - fogFactor);
+#endif`;
+
+const SHADER_HOOKS = {
+  installRoadWetShader(mat) {
+    // V51C1 核心保真批#1：RoadWet TSL 节点材质（原 GLSL 注入全语义等价；lrPxTunnel 隧道干燥隔离恢复＝红线4；P6 planar 未接＝C2 议题登记）
+    if (PILOT_NODE) {
+      if (!window.TSL || !RENDER_PIPELINE.enableWetShader) return mat;
+      const rt = buildRoadTSLNodes(mat.roughnessMap);
+      const nm = new THREE.MeshStandardNodeMaterial({
+        map: mat.map, roughnessMap: mat.roughnessMap,
+        normalMap: mat.normalMap, normalScale: mat.normalScale,
+        roughness: 0.90, metalness: 0.0, envMapIntensity: 0.68
+      });
+      nm.name = rt.useRipples17 ? 'lightrain_roadwet_c17' : 'lightrain_roadwet_tsl_c1';
+      nm.customProgramCacheKey = () => nm.name;
+      if (rt.useRipples17) {
+        const WaterLight = lrWaterLightModel17(rt);
+        nm.setupLightingModel = () => new WaterLight();
+      }
+      nm.colorNode = rt.roadDiffuseFn();
+      nm.roughnessNode = rt.roadRoughFn();
+      nm.normalNode = rt.roadNormalFn();
+      nm.emissiveNode = rt.roadEmissiveFn();
+      syncRoadTSLUniforms();
+      return nm;
+    }
+    if (!mat || !RENDER_PIPELINE.enableWetShader) return mat;
+    mat.name = 'lightrain_wet_road_v7';
+    mat.customProgramCacheKey = () => 'lightrain_wet_road_v7';
+    mat.onBeforeCompile = shader => {
+      // V50 P6：uPlanarRes vec2 兜底初始化（绑定早于首次sync时防null上传崩溃；sampler2D null由three占位纹理兜底）
+      if (!ROAD_SHADER_UNIFORMS.uPlanarRes.value && window.THREE) ROAD_SHADER_UNIFORMS.uPlanarRes.value = new THREE.Vector2(1, 1);
+      for (const k in ROAD_SHADER_UNIFORMS) shader.uniforms[k] = ROAD_SHADER_UNIFORMS[k];
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRoadWorldPos;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvRoadWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vRoadWorldPos;
+uniform float uTime;
+uniform float uRain;
+uniform float uWetness;
+uniform float uCarZ;
+uniform float uCarX;
+uniform float uCarCos;
+uniform float uCarSin;
+uniform float uAfsX;
+uniform float uHeadlightOn;
+uniform float uHighBeam;
+uniform float uTunStartRel;
+uniform float uTunEndRel;
+uniform float uBridgeStartRel;
+uniform float uBridgeEndRel;
+uniform float uBrTowerZ0;
+uniform float uBrTowerCount;
+uniform float uStationRelZ;
+uniform float uDawn;
+uniform vec3 uLampCol;
+uniform vec3 uTunLightCol;
+uniform float uNeonBias;
+uniform vec4 uNpcTail0;
+uniform vec4 uNpcTail1;
+uniform vec4 uNpcHead0;
+uniform vec4 uNpcHead1;
+uniform float uCarZRaw;
+uniform float uP1;
+uniform float uP3;
+uniform float uP4;
+uniform float uP5;
+uniform sampler2D uPlanarTex;
+uniform float uPlanarOn;
+uniform vec2 uPlanarRes;
+${GROUND_COMMON_GLSL}
+// 隧道内四车道双轨湿轮胎印水渍
+float lrTirePair(float rx, float center) {
+  float dl = abs(rx - (center - 0.78));
+  float dr = abs(rx - (center + 0.78));
+  return max(exp(-dl * dl * 20.0), exp(-dr * dr * 20.0));
+}
+
+float lrCalcTunnelTireWet(float rx, float wz, float dIn, float dOut) {
+  float tracks = max(
+    max(lrTirePair(rx, -5.40), lrTirePair(rx, -2.05)),
+    max(lrTirePair(rx,  1.95), lrTirePair(rx,  5.05))
+  );
+  float entryWet = 1.0 - smoothstep(12.0, 225.0, dIn);
+  float exitWet  = (1.0 - smoothstep(0.0, 42.0, dOut)) * 0.56;
+  float depthWet = clamp(max(0.10, max(entryWet, exitWet)), 0.0, 1.0);
+  float entryDrops = (1.0 - smoothstep(4.0, 26.0, dIn)) * smoothstep(0.68, 0.88, lrNoise2(vec2(rx * 1.6, wz * 0.65))) * 0.55;
+  float stain = 0.56 + 0.44 * lrNoise2(vec2(rx * 1.8, wz * 0.22));
+  float micro = 0.72 + 0.28 * lrNoise2(vec2(rx * 6.2, wz * 0.88));
+  return clamp(max(tracks * depthWet * stain * micro, entryDrops), 0.0, 1.0);
+}
+
+// 湿滑路面与水坑上的双灯拉丝倒影计算
+float lrVehicleDualStreak(float rx, float ahead, vec4 carInfo, float trailLen, float widthInv) {
+  if (carInfo.w < 0.01) return 0.0;
+  float dz = carInfo.y - ahead; // >0 表示位于该车辆靠近自车一侧（倒影朝向玩家延伸）
+  if (dz < -1.8 || dz > trailLen) return 0.0;
+  float lon = smoothstep(-1.6, 1.2, dz) * exp(-max(0.0, dz) / (trailLen * 0.36));
+  float spread = 1.0 + max(0.0, dz) * 0.022;
+  float dL = (rx - (carInfo.x - 0.66)) * widthInv / spread;
+  float dR = (rx - (carInfo.x + 0.66)) * widthInv / spread;
+  return (exp(-dL * dL) + exp(-dR * dR)) * lon * carInfo.z * carInfo.w;
+}`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+float lrPxAhead = -vRoadWorldPos.z;
+float lrRoadX = vRoadWorldPos.x;
+float lrAbsX = abs(lrRoadX);
+float lrWorldZFrag = uCarZRaw + lrPxAhead; // V50 噪声对齐：未回绕世界Z（对齐关时=回绕值=旧行为）；正弦倒影仍用uCarZ周期整除
+// 1. 逐像素区域划分：市区主干道 / 隧道混凝土路面 / 跨江大桥钢箱梁桥面
+float lrDFromTunIn = lrPxAhead - uTunStartRel;
+float lrDToTunOut  = uTunEndRel - lrPxAhead;
+float lrPxTunnel = smoothstep(-2.5, 5.5, lrDFromTunIn) * smoothstep(-2.5, 5.5, lrDToTunOut);
+float lrDFromBrIn = lrPxAhead - uBridgeStartRel;
+float lrDToBrOut  = uBridgeEndRel - lrPxAhead;
+float lrPxBridge = smoothstep(-3.0, 4.0, lrDFromBrIn) * smoothstep(-3.0, 4.0, lrDToBrOut) * (1.0 - lrPxTunnel);
+float lrPxCity   = clamp(1.0 - lrPxTunnel - lrPxBridge, 0.0, 1.0);
+// 2. 分级遮挡计算：隧道全遮挡 / 跨海大桥多跨钻石主塔横梁精准遮挡 / 候车亭外沿遮挡 / 路缘树冠边缘微遮挡
+float lrBrTowerDelta = 999.0;
+float lrBrTowerOcc = 0.0;
+if (lrPxBridge > 0.01) {
+  float tRel = lrDFromBrIn - uBrTowerZ0;
+  float tIdx = clamp(floor(tRel / 260.0 + 0.5), 0.0, max(0.0, uBrTowerCount - 1.0));
+  lrBrTowerDelta = tRel - tIdx * 260.0;
+  lrBrTowerOcc = lrPxBridge * exp(-lrSq(lrBrTowerDelta / 5.4)) * 0.74;
+}
+float lrBusShelterOcc = lrPxCity * smoothstep(4.9, 6.6, lrRoadX) * (1.0 - smoothstep(4.2, 6.8, abs(lrPxAhead - uStationRelZ))) * 0.52;
+float lrCurbCanopyOcc = lrPxCity * smoothstep(6.2, 7.5, lrAbsX) * (0.18 + 0.16 * sin(lrWorldZFrag * (6.2831853 / 32.0)));
+float lrOcclusion = clamp(max(lrPxTunnel, max(lrBrTowerOcc, max(lrBusShelterOcc, lrCurbCanopyOcc))), 0.0, 1.0);
+// 3. 隧道深炭细粒抗滑路面 + 12m 接缝 + 四车道双轨湿轮胎印水渍
+float lrTunTireWet = 0.0;
+if (lrPxTunnel > 0.005) {
+  lrTunTireWet = lrPxTunnel * lrCalcTunnelTireWet(lrRoadX, lrDFromTunIn, max(0.0, lrDFromTunIn), max(0.0, lrDToTunOut));
+  float lrTunSlabJoint = (1.0 - smoothstep(0.0, 0.032, abs(fract(lrDFromTunIn / 12.0) - 0.5))) * 0.28;
+  float lrTunGroove = sin(lrDFromTunIn * 38.0) * 0.0055;
+  float tunLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+  float tunMarkKeep = smoothstep(0.09, 0.22, tunLuma);
+  float tunMicro = (lrNoise2(vec2(lrRoadX * 1.4, lrDFromTunIn * 0.45)) - 0.5) * 0.009;
+  vec3 tunPave = mix(diffuseColor.rgb * 0.88, vec3(0.025, 0.029, 0.035) + lrTunGroove + tunMicro, 0.48 * (1.0 - tunMarkKeep * 0.85));
+  tunPave *= (1.0 - lrTunSlabJoint * 0.42);
+  tunPave *= mix(1.0, 0.54, lrTunTireWet * (1.0 - tunMarkKeep * 0.65));
+  tunPave *= mix(1.0, 0.58, smoothstep(6.85, 7.58, lrAbsX));
+  diffuseColor.rgb = mix(diffuseColor.rgb, tunPave, lrPxTunnel);
+}
+
+// 4. 跨海大桥专属深海岩灰 SMA 细腻桥面 + 每 32.5m 对称金属齿形伸缩缝
+float lrBrJointMetal = 0.0;
+if (lrPxBridge > 0.005) {
+  float lrBrJointDist = abs(fract(lrDFromBrIn / 32.5 + 0.5) - 0.5) * 32.5;
+  lrBrJointMetal = lrPxBridge * (1.0 - smoothstep(0.12, 0.34, lrBrJointDist));
+  float lrBrJointGap = lrPxBridge * (1.0 - smoothstep(0.02, 0.07, lrBrJointDist));
+  vec3 brAsphalt = diffuseColor.rgb * vec3(0.84, 0.88, 0.94);
+  brAsphalt = mix(brAsphalt, vec3(0.15, 0.18, 0.22), lrBrJointMetal * 0.74);
+  brAsphalt *= (1.0 - lrBrJointGap * 0.78);
+  brAsphalt *= (1.0 - lrBrTowerOcc * 0.30);
+  brAsphalt *= mix(1.0, 0.66, smoothstep(7.0, 7.58, lrAbsX));
+  diffuseColor.rgb = mix(diffuseColor.rgb, brAsphalt, lrPxBridge);
+}
+
+// 5. 隧道/跨海大桥入口前 26~56m 国标 5 组白色逆反射震荡减速标线
+float lrRumbleMask = 0.0;
+if (lrPxCity > 0.5 && lrRoadX > 0.52 && lrRoadX < 7.05) {
+  float dBT = uTunStartRel - lrPxAhead;
+  float dBB = uBridgeStartRel - lrPxAhead;
+  float dRum = (dBT >= 26.0 && dBT <= 52.5) ? dBT : ((dBB >= 26.0 && dBB <= 52.5) ? dBB : -1.0);
+  if (dRum > 0.0) {
+    float gLoc = mod(dRum - 26.0, 6.0);
+    if (gLoc < 2.2) {
+      float barPh = fract(gLoc / 0.78);
+      float barStrip = smoothstep(0.08, 0.16, barPh) * (1.0 - smoothstep(0.56, 0.64, barPh));
+      float laneGap = 1.0 - exp(-lrSq((lrRoadX - 3.72) / 0.24));
+      float edgeSoft = smoothstep(0.52, 0.72, lrRoadX) * (1.0 - smoothstep(6.85, 7.05, lrRoadX));
+      lrRumbleMask = barStrip * laneGap * edgeSoft;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.78, 0.80), lrRumbleMask * 0.82);
+    }
+  }
+}`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+float lrMicroH = 0.5;
+float lrMarkMask = 0.0;
+#ifdef USE_ROUGHNESSMAP
+  lrMicroH = texelRoughness.r;
+  lrMarkMask = texelRoughness.b;
+#endif
+lrMarkMask = max(lrMarkMask, lrRumbleMask);
+float lrOpenWet = clamp(uWetness * (1.0 - lrOcclusion * 0.82), 0.0, 1.0);
+float lrPuddleMask = 0.0;
+float lrRimMask = 0.0;
+if (lrPxCity > 0.005) {
+  // 标定后世界空间水坑拓扑：中央车道~10%、中间车道~24%、路缘排水槽~40% 离散镜面水洼
+  float lrFbm = lrNoise2(vec2(lrRoadX * 0.16, lrWorldZFrag * 0.065)) * 0.60
+              + lrNoise2(vec2(lrRoadX * 0.38 + 11.3, lrWorldZFrag * 0.18 + 4.7)) * 0.40;
+  float lrCrown = 0.13 * exp(-lrRoadX * lrRoadX * 0.18) - 0.16 * smoothstep(5.2, 7.3, lrAbsX);
+  float lrRuts = (exp(-lrSq((lrAbsX - 2.0) / 0.78)) + exp(-lrSq((lrAbsX - 5.1) / 0.78))) * 0.065;
+  float lrSurfH = clamp(lrFbm * 0.76 + lrMicroH * 0.24 + lrCrown - lrRuts, 0.0, 1.0);
+  float lrWaterLvl = (0.225 + 0.180 * lrOpenWet) * lrPxCity;
+  float lrDepth = lrWaterLvl - lrSurfH;
+  lrPuddleMask = smoothstep(0.0, 0.046, lrDepth) * lrPxCity * smoothstep(0.15, 0.5, lrOpenWet);
+  lrRimMask = smoothstep(-0.095, 0.012, lrDepth) * (1.0 - lrPuddleMask) * lrPxCity * lrOpenWet;
+}
+
+// 大桥薄水膜：排水快不积深坑，仅护栏排水边槽微积水
+float lrBrGutterPuddle = 0.0;
+if (lrPxBridge > 0.005 && lrAbsX > 5.8) {
+  float lrBrFbm = lrNoise2(vec2(lrRoadX * 0.18, lrDFromBrIn * 0.065)) * 0.65
+                + lrNoise2(vec2(lrRoadX * 0.40 + 7.1, lrDFromBrIn * 0.16 + 3.3)) * 0.35;
+  lrBrGutterPuddle = smoothstep(6.0, 7.3, lrAbsX) * smoothstep(0.42, 0.70, lrBrFbm) * lrPxBridge * lrOpenWet;
+}
+float lrStandingWater = clamp(lrPuddleMask + lrBrGutterPuddle * 0.80, 0.0, 1.0);
+// 物理孔隙吸水变暗
+float lrPorousDark = mix(1.0, 0.82, lrOpenWet * lrPxCity)
+                   * mix(1.0, 0.68, lrRimMask)
+                   * mix(1.0, 0.48, lrPuddleMask);
+diffuseColor.rgb *= mix(lrPorousDark, 0.96, lrMarkMask * (1.0 - lrPuddleMask * 0.55));
+// 精准粗糙度标定：行车道潮湿沥青保持 0.52~0.76 哑光颗粒感，仅水坑内达 0.026 镜面
+float lrCityAsphRough = mix(roughnessFactor, roughnessFactor * mix(0.80, 0.74, uP1), lrOpenWet * 0.45); // V50 P1 湿沥青更镜
+lrCityAsphRough = mix(lrCityAsphRough, mix(0.36, 0.32, uP1), lrRimMask * 0.72);
+lrCityAsphRough = mix(lrCityAsphRough, 0.026, lrPuddleMask * 0.96);
+lrCityAsphRough = mix(lrCityAsphRough, 0.28, lrMarkMask * (1.0 - lrPuddleMask * 0.65) * (0.4 + 0.6 * lrOpenWet));
+float lrBrRough = mix(0.52, 0.28, lrOpenWet);
+lrBrRough = mix(lrBrRough, 0.035, lrBrGutterPuddle * 0.88);
+lrBrRough = mix(lrBrRough, 0.20, lrBrJointMetal);
+float lrTunRough = mix(0.86, 0.20, lrTunTireWet);
+roughnessFactor = lrCityAsphRough * lrPxCity + lrBrRough * lrPxBridge + lrTunRough * lrPxTunnel;`
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+float lrCamDist = length(cameraPosition - vRoadWorldPos);
+vec3 flatUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+float lrRainLive = clamp(uRain, 0.0, 1.55) * (1.0 - lrOcclusion);
+float lrRippleWater = max(lrStandingWater, (lrPxBridge * 0.48 + lrRimMask * 0.40 + lrOpenWet * 0.16 * lrPxCity) * smoothstep(0.35, 0.95, lrRainLive));
+float lrRippleFade = (1.0 - smoothstep(10.0, mix(44.0, 52.0, uP4), lrCamDist)) * lrRippleWater * lrRainLive; // V50 P4 涟漪距离窗更远可见
+vec2 lrRipGrad = vec2(0.0);
+float lrRipCrest = 0.0;
+float lrRipSplash = 0.0;
+if (lrRippleFade > 0.01) {
+  vec4 rip = lrSampleRipples(vec2(lrRoadX, lrWorldZFrag), uTime, lrCamDist);
+  float waterGain = 0.32 + 0.68 * lrStandingWater;
+  lrRipGrad = rip.xy * lrRippleFade * waterGain;
+  lrRipCrest = rip.z * lrRippleFade * waterGain;
+  lrRipSplash = rip.w * (1.0 - smoothstep(6.0, 32.0, lrCamDist)) * lrRainLive * (0.35 + 0.65 * lrStandingWater);
+  vec3 ripWorldN = vec3(lrRipGrad.x * 0.52, 0.0, lrRipGrad.y * 0.52);
+  vec3 ripViewN = (viewMatrix * vec4(ripWorldN, 0.0)).xyz;
+  normal = normalize(mix(normal, flatUpView, lrStandingWater * 0.96) + ripViewN);
+} else if (lrStandingWater > 0.03) {
+  normal = normalize(mix(normal, flatUpView, lrStandingWater * 0.96));
+} else if (lrTunTireWet > 0.05) {
+  normal = normalize(mix(normal, flatUpView, lrTunTireWet * 0.52));
+}`
+        )
+        .replace(
+          '#include <tonemapping_fragment>',
+          `{
+  vec3 lrV = normalize(cameraPosition - vRoadWorldPos);
+  float lrNdv = clamp(lrV.y, 0.0, 1.0);
+  float lrFresnel = pow(1.0 - lrNdv, 3.6);
+  // 涟漪法线梯度实时扰动路面反射坐标
+  float lrReflX = lrRoadX + lrRipGrad.x * 1.40;
+  float lrReflZ = lrWorldZFrag + lrRipGrad.y * 4.0;
+  float lrReflAhead = lrPxAhead + lrRipGrad.y * 3.5;
+  // 1. 市区路灯与沿街商铺冷暖霓虹倒影 + 远景前后双向真实漫反射光池
+  float lrCityMask = lrPxCity * (1.0 - uDawn * 0.65);
+  vec3 lrWarmLamp = vec3(0.0);
+  vec3 lrNeonCol  = vec3(0.0);
+  vec3 lrFarLampDiff = vec3(0.0);
+  if (lrCityMask > 0.005) {
+    float lrLc = 0.5 + 0.5 * cos(lrReflZ * (6.2831853 / 64.0));
+    float lrRc = 0.5 + 0.5 * cos((lrReflZ - 32.0) * (6.2831853 / 64.0));
+    float lrLc2 = lrLc * lrLc; float lrLc4 = lrLc2 * lrLc2;
+    float lrRc2 = lrRc * lrRc; float lrRc4 = lrRc2 * lrRc2;
+    float lrLeftLampLon  = lrLc4 * lrLc4 * lrLc2;
+    float lrRightLampLon = lrRc4 * lrRc4 * lrRc2;
+    float lrLeftLampLat  = exp(-lrSq((lrReflX + 5.85) * 0.42));
+    float lrRightLampLat = exp(-lrSq((lrReflX - 5.85) * 0.42));
+    float lrLampMask = lrLeftLampLon * lrLeftLampLat + lrRightLampLon * lrRightLampLat;
+    lrWarmLamp = uLampCol * (0.03 + 1.35 * lrLampMask);
+    float lrEdgeBand = smoothstep(2.0, 6.8, abs(lrReflX));
+    float lrNeonWave = pow(0.5 + 0.5 * sin(lrReflZ * (6.2831853 / 30.0) + sign(lrReflX) * 1.3), 2.8);
+    float lrNeonBlend = clamp(mix(lrNeonWave * 0.55, 0.45 + lrNeonWave * 0.55, uNeonBias), 0.0, 1.0);
+    lrNeonCol = mix(vec3(0.20, 0.66, 0.98), vec3(0.98, 0.48, 0.24), lrNeonBlend) * (0.08 + 0.46 * lrNeonWave) * lrEdgeBand;
+    // 车前 80~106m 接力 realLampLights(-84~-108m)，车后 12~24m 接力后视镜(+4~+20m)，32m 真实灯距无缝衔接
+    float lrFarPoolFwd  = smoothstep(80.0, 106.0, -vRoadWorldPos.z);
+    float lrFarPoolBack = smoothstep(12.0, 24.0,   vRoadWorldPos.z);
+    float lrFarBlend = max(lrFarPoolFwd, lrFarPoolBack) * (1.0 - smoothstep(180.0, 340.0, abs(vRoadWorldPos.z)));
+    if (lrFarBlend > 0.005) {
+      float lrDiffLatL = exp(-lrSq((lrRoadX + 5.85) * 0.165));
+      float lrDiffLatR = exp(-lrSq((lrRoadX - 5.85) * 0.165));
+      float lrFarDiffMask = lrLc4 * lrDiffLatL + lrRc4 * lrDiffLatR;
+      vec3 lrFarLampCol = mix(uLampCol, vec3(1.0), 0.16);
+      lrFarLampDiff = diffuseColor.rgb * lrFarLampCol * (lrFarDiffMask * 1.45 * lrFarBlend * lrCityMask);
+    }
+  }
+  // 2. 实时 NPC 社会车辆尾灯猩红拉丝倒影 & 对向车头灯冰白拉丝倒影
+  float lrNpcTailEnergy = lrVehicleDualStreak(lrReflX, lrReflAhead, uNpcTail0, 30.0, 1.35)
+                        + lrVehicleDualStreak(lrReflX, lrReflAhead, uNpcTail1, 30.0, 1.35);
+  float lrNpcHeadEnergy = lrVehicleDualStreak(lrReflX, lrReflAhead, uNpcHead0, 38.0, 1.10)
+                        + lrVehicleDualStreak(lrReflX, lrReflAhead, uNpcHead1, 38.0, 1.10);
+  float lrNpcWetGain = mix(0.26 + 0.86 * lrStandingWater + 0.20 * lrRimMask, 0.16 + 0.65 * lrTunTireWet, lrPxTunnel);
+  vec3 lrNpcRefl = (vec3(1.0, 0.14, 0.10) * lrNpcTailEnergy * 0.62 + vec3(0.84, 0.93, 1.0) * lrNpcHeadEnergy * 0.44)
+                 * lrNpcWetGain * (0.30 + 0.70 * lrFresnel);
+  // 3a. 隧道内嵌铝槽双排 LED 灯带倒影
+  vec3 lrTunRefl = vec3(0.0);
+  if (lrPxTunnel > 0.005) {
+    float lrTunRail = exp(-lrSq((abs(lrRoadX) - 3.8) * 0.68));
+    lrTunRefl = uTunLightCol * (0.08 + 0.58 * lrTunRail) * lrPxTunnel * (0.04 + 0.96 * lrTunTireWet);
+  }
+  // 3b. 跨海大桥现代克制夜景倒影
+  vec3 lrBridgeRefl = vec3(0.0);
+  if (lrPxBridge > 0.005) {
+    float lrBridgeRail = exp(-lrSq((abs(lrReflX) - 7.3) * 0.92));
+    float lrBrLampLon  = lrPow8(0.5 + 0.5 * cos((lrDFromBrIn - 16.25 + lrRipGrad.y * 3.5) * (6.2831853 / 32.5)));
+    float lrBrLampLat  = exp(-lrSq((abs(lrReflX) - 5.95) * 0.48));
+    float lrTowerWave  = exp(-lrSq((lrBrTowerDelta + lrRipGrad.y * 3.5) / 18.0));
+    lrBridgeRefl = (vec3(0.70, 0.82, 0.96) * (0.06 + 0.44 * lrBridgeRail)
+                 + vec3(0.96, 0.91, 0.80) * (0.78 * lrBrLampLon * lrBrLampLat + 0.36 * lrTowerWave))
+                 * lrPxBridge * (1.0 - uDawn * 0.55);
+  }
+  vec3 lrJointGlint  = vec3(0.62, 0.72, 0.85) * lrBrJointMetal * (0.08 + 0.24 * lrFresnel);
+  // 4. 自车双光透镜 ECE 非对称实光配光 + 湿面高光 + 热熔标线玻璃微珠定向逆反射
+  vec3 lrSkyCol = mix(vec3(0.018, 0.038, 0.078), vec3(0.16, 0.22, 0.30), uDawn) * (1.0 - lrPxTunnel);
+  vec3 lrHlBeam = lrEvalHeadlightBeam(vRoadWorldPos.xz);
+  float lrHlAdapt = mix(0.55 + 0.45 * (1.0 - uDawn * 0.72), 0.72, lrPxTunnel);
+  float lrBeamEnergy = lrHlBeam.y * lrHlAdapt;
+  float lrBeamWet = mix(0.14 + 0.78 * lrStandingWater + 0.18 * lrRimMask, 0.10 + 0.56 * lrTunTireWet, lrPxTunnel);
+  vec3 lrHlWarmCol = vec3(1.0, 0.92, 0.78);
+  vec3 lrHlDiff = diffuseColor.rgb * lrHlWarmCol * (lrHlBeam.x * 1.48 * lrHlAdapt);
+  vec3 lrHlSpec = lrHlWarmCol * (lrBeamEnergy * 0.115 * lrBeamWet * (0.28 + 0.72 * lrFresnel));
+  vec3 lrHlBeads = vec3(1.0, 0.96, 0.86) * (lrMarkMask * lrBeamEnergy * 0.42 * (1.0 - lrStandingWater * 0.45));
+  vec3 lrHlFringe = vec3(0.46, 0.70, 1.0) * (lrHlBeam.z * 0.032 * lrHlAdapt * (0.45 + 0.55 * lrBeamWet));
+  vec3 lrHeadRefl = lrHlDiff + lrHlSpec + lrHlBeads + lrHlFringe;
+  // 局部照明能量驱动涟漪波峰环与落点微水花
+  vec3 lrLocalLight = lrSkyCol * 1.35 + (lrWarmLamp * 0.60 + lrNeonCol * 0.38) * lrCityMask + lrBridgeRefl * 0.65
+                    + vec3(1.0, 0.91, 0.76) * lrBeamEnergy * 1.35 + lrNpcRefl * 1.6;
+  vec3 lrRippleGlow = lrLocalLight * (lrRipCrest * (mix(0.34, 0.40, uP4) + 0.52 * lrFresnel) + lrRipSplash * 0.82); // V50 P4 波峰发光增强
+  // 潮湿沥青仅微弱泛出方向光泽(0.06)，真正镜面倒影集中在水坑(lrStandingWater)与湿润暗圈(lrRimMask)
+  float lrOutSpec = (0.06 + 0.94 * lrStandingWater + 0.16 * lrRimMask) * (0.14 + 0.94 * lrFresnel) * lrOpenWet;
+  float lrTunSpec = (0.04 + 0.78 * lrTunTireWet) * (0.14 + 0.82 * lrFresnel);
+  float lrAbsDist = abs(vRoadWorldPos.z);
+  float lrFarFade = 1.0 - smoothstep(110.0, 380.0, lrAbsDist);
+  vec3 lrOutStreak = ((lrWarmLamp + lrNeonCol) * lrCityMask + lrBridgeRefl + lrSkyCol) * lrOutSpec;
+  vec3 lrTunStreak = lrTunRefl * lrTunSpec;
+  gl_FragColor.rgb += (lrOutStreak * 0.44 + lrTunStreak * 0.42 + lrJointGlint + lrNpcRefl) * lrFarFade + lrFarLampDiff + lrHeadRefl + lrRippleGlow * lrFarFade;
+  // V50 P6 Hero Planar 水洼受控小试：仅 lrPuddleMask>0 区按屏幕投影uv采样反射RT，强度0.35克制；默认关=零开销
+  if (uPlanarOn > 0.5 && lrPuddleMask > 0.02) {
+    vec2 lrPlUv = gl_FragCoord.xy / uPlanarRes;
+    lrPlUv += lrRipGrad * 0.012; // 涟漪法线微扰反射采样坐标
+    vec3 lrPlCol = texture2D(uPlanarTex, lrPlUv).rgb;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, lrPlCol, lrPuddleMask * 0.35 * (0.35 + 0.65 * lrFresnel));
+  }
+}
+#include <tonemapping_fragment>`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },

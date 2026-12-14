@@ -1,0 +1,289 @@
+  // 1. 双曲放样流线行政轿车引擎盖
+  const hoodGroup = new THREE.Group();
+  {
+    const segU = 28, segV = 18;
+    const hPos = [], hUv = [], hIdx = [];
+    const evalHood = (u, v) => {
+      const z = -2.14 + 1.190 * v;
+      const halfW = 0.775 + 0.105 * (1.0 - Math.pow(1.0 - v, 1.55));
+      const x = u * halfW;
+      const au = Math.abs(u);
+      const rearTuck = 0.022 * Math.pow(Math.max(0.0, (v - 0.82) / 0.18), 2.0);
+      const noseDrop = 0.044 * Math.pow(Math.max(0.0, (0.22 - v) / 0.22), 2.0);
+      const baseY = 0.732 + 0.132 * Math.pow(v, 0.88) - rearTuck - noseDrop;
+      const arch = 0.032 * (1.0 - au * au);
+      const fender = 0.020 * Math.exp(-Math.pow((au - 0.80) / 0.14, 2.0)) * (0.42 + 0.58 * v);
+      const crestU = 0.24 + 0.20 * v;
+      const crease = 0.011 * Math.exp(-Math.pow((au - crestU) / 0.082, 2.0)) * Math.sin(v * Math.PI);
+      const edgeRoll = 0.026 * Math.pow(Math.max(0.0, (au - 0.88) / 0.12), 2.0);
+      return [x, baseY + arch + fender + crease - edgeRoll, z];
+    };
+    const rowCols = segU + 3; // 首尾各加 1 列向下封闭裙边，杜绝侧向漏光
+    for (let iv = 0; iv <= segV; iv++) {
+      const v = iv / segV;
+      const [lx0, ly0, lz0] = evalHood(-1.0, v);
+      hPos.push(lx0, ly0 - 0.14, lz0); hUv.push(0, v);
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = -1.0 + (2.0 * iu) / segU;
+        const [x, y, z] = evalHood(u, v);
+        hPos.push(x, y, z); hUv.push(0.08 + 0.84 * (iu / segU), v);
+      }
+      const [rx0, ry0, rz0] = evalHood(1.0, v);
+      hPos.push(rx0, ry0 - 0.14, rz0); hUv.push(1, v);
+    }
+    for (let iv = 0; iv < segV; iv++) {
+      for (let c = 0; c < rowCols - 1; c++) {
+        const a = iv * rowCols + c, b = a + 1, d = a + rowCols, e = d + 1;
+        // 顶点顺序使 cross(dv, du) 严格朝上/朝外 (+Y)
+        hIdx.push(a, d, b, b, d, e);
+      }
+    }
+    // 车头与后沿下翻封闭折边（防止车头下方与防火墙缝隙透光）
+    const noseBase = hPos.length / 3;
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = -1.0 + (2.0 * iu) / segU;
+      const [x, y, z] = evalHood(u, 0.0);
+      hPos.push(x, y, z, x, y - 0.14, z + 0.02);
+      hUv.push(iu / segU, 0, iu / segU, 0.1);
+    }
+    for (let iu = 0; iu < segU; iu++) {
+      const a = noseBase + iu * 2;
+      hIdx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    const rearBase = hPos.length / 3;
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = -1.0 + (2.0 * iu) / segU;
+      const [x, y, z] = evalHood(u, 1.0);
+      hPos.push(x, y, z, x, y - 0.15, z - 0.015);
+      hUv.push(iu / segU, 1, iu / segU, 0.9);
+    }
+    for (let iu = 0; iu < segU; iu++) {
+      const a = rearBase + iu * 2;
+      hIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const hoodGeo = new THREE.BufferGeometry();
+    hoodGeo.setAttribute('position', new THREE.Float32BufferAttribute(hPos, 3));
+    hoodGeo.setAttribute('uv', new THREE.Float32BufferAttribute(hUv, 2));
+    hoodGeo.setIndex(hIdx);
+    hoodGeo.computeVertexNormals();
+    hoodGroup.add(new THREE.Mesh(hoodGeo, hoodPaint));
+  }
+  carRig.add(hoodGroup);
+  // 2. 哑光植绒底盘地板、防火墙（顶面严控在 y=0.82 彻底埋入引擎盖与仪表台下方，绝不从前挡底边探出黑条！）与后隔板
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.06, 3.28), carpetMat); floor.position.set(0, 0.24, 0.38);
+  const firewall = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.58, 0.08), carpetMat); firewall.position.set(0, 0.53, -1.04);
+  const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.72, 0.08), carpetMat); rearBulkhead.position.set(0, 0.58, 1.94);
+  carRig.add(floor, firewall, rearBulkhead);
+  // 3. 实心一体放样「飞翼环抱仪表台」
+  const dashBumpFn = (x) => {
+    const d = Math.abs(x - (-0.37));
+    if (d <= 0.198) return 1.0;
+    if (d >= 0.305) return 0.0;
+    const u = (d - 0.198) / (0.305 - 0.198);
+    return 1.0 - (u * u * (3.0 - 2.0 * u));
+  };
+  const dashRecessFn = (x) => {
+    const d = Math.abs(x - (-0.37));
+    if (d <= 0.192) return 1.0;
+    if (d >= 0.235) return 0.0;
+    const u = (d - 0.192) / (0.235 - 0.192);
+    return 1.0 - (u * u * (3.0 - 2.0 * u));
+  };
+  const dashWrapFn = (x) => {
+    const ax = Math.abs(x);
+    if (ax <= 0.65) return 0.0;
+    const u = Math.min(1.0, (ax - 0.65) / 0.19);
+    return -0.016 * (u * u * (3.0 - 2.0 * u));
+  };
+  {
+    const rings = 48, pLen = 10;
+    const dPos = [], dUv = [], dIdx = [];
+    for (let r = 0; r <= rings; r++) {
+      const uFrac = r / rings;
+      const x = -0.850 + (1.700 * uFrac);
+      const b = dashBumpFn(x), rc = dashRecessFn(x), w = dashWrapFn(x);
+      const yPeak = 0.946 + w + b * 0.062;
+      const yLipTop = 0.944 + w + b * 0.062;
+      const yLipBot = yLipTop - 0.012;
+      const zLip = -0.558 - b * 0.016;
+      const zFaceHi = -0.550 - rc * 0.085;
+      const zFaceMid = -0.544 - rc * 0.088;
+      const zFaceLo = -0.578 - rc * 0.045;
+      const pts = [
+        [-0.960, 0.852], [-0.875, 0.896 + w + b * 0.018], [-0.710, yPeak],
+        [zLip - 0.016, yLipTop], [zLip, yLipTop - 0.005], [zLip - 0.012, yLipBot],
+        [zFaceHi, yLipBot - 0.012], [zFaceMid, 0.820], [zFaceLo, 0.560], [-0.960, 0.560]
+      ];
+      let arc = 0;
+      for (let j = 0; j < pLen; j++) {
+        if (j > 0) arc += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+        dPos.push(x, pts[j][1], pts[j][0]);
+        dUv.push(uFrac * 2.4, arc * 1.4);
+      }
+    }
+    for (let r = 0; r < rings; r++) {
+      for (let j = 0; j < pLen; j++) {
+        const jn = (j + 1) % pLen;
+        const a = r * pLen + j, b = r * pLen + jn, c = (r + 1) * pLen + j, d = (r + 1) * pLen + jn;
+        dIdx.push(a, b, d, a, d, c);
+      }
+    }
+    const dashSolidGeo = new THREE.BufferGeometry();
+    dashSolidGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3));
+    dashSolidGeo.setAttribute('uv', new THREE.Float32BufferAttribute(dUv, 2));
+    dashSolidGeo.setIndex(dIdx);
+    dashSolidGeo.computeVertexNormals();
+    carRig.add(new THREE.Mesh(dashSolidGeo, dashLeather));
+    // 仪表台眉峰随形法式双明线皮革拼缝带
+    const stPos = [], stUv = [], stIdx = [];
+    const stRings = 44;
+    for (let r = 0; r <= stRings; r++) {
+      const f = r / stRings;
+      const sx = -0.790 + 1.580 * f;
+      const b = dashBumpFn(sx), w = dashWrapFn(sx);
+      const yTop = 0.9455 + w + b * 0.062;
+      const zMid = -0.578 - b * 0.016;
+      stPos.push(sx, yTop + 0.0014, zMid - 0.009);
+      stPos.push(sx, yTop + 0.0005, zMid + 0.009);
+      stUv.push(f * 13.0, 0);
+      stUv.push(f * 13.0, 1);
+      if (r < stRings) {
+        const a = r * 2, c = a + 2;
+        stIdx.push(a, a + 1, c + 1, a, c + 1, c);
+      }
+    }
+    const dashStitchGeo = new THREE.BufferGeometry();
+    dashStitchGeo.setAttribute('position', new THREE.Float32BufferAttribute(stPos, 3));
+    dashStitchGeo.setAttribute('uv', new THREE.Float32BufferAttribute(stUv, 2));
+    dashStitchGeo.setIndex(stIdx);
+    dashStitchGeo.computeVertexNormals();
+    SHARED.frenchStitchTex = SHARED.frenchStitchTex || createFrenchStitchTex();
+    SHARED.stitchMat = SHARED.stitchMat || cabMat(new THREE.MeshStandardMaterial({
+      map: SHARED.frenchStitchTex, transparent: true, opacity: 0.92, roughness: 0.88, metalness: 0.0,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    }));
+    const dashStitchMesh = new THREE.Mesh(dashStitchGeo, SHARED.stitchMat);
+    carRig.add(dashStitchMesh);
+  }
+  // 转向柱后方膝部护板 + 左右仪表台与车门/A柱根部收口封闭护板
+  const kneeKickPanel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.04), softTrim);
+  kneeKickPanel.position.set(-0.37, 0.64, -0.605);
+  [-1, 1].forEach(side => {
+    const endSeal = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.31, 0.42), dashLeather);
+    endSeal.position.set(side * 0.832, 0.705, -0.755);
+    carRig.add(endSeal);
+  });
+  carRig.add(kneeKickPanel);
+  // 现代贯穿式拉丝铝飞翼饰条 + 隐藏式细长出风口装饰带 + 副驾宽幅胡桃木悬浮饰板 + 双层氛围灯光幕
+  const aluBladeR = new THREE.Mesh(makeSquircleGeo(0.58, 0.014, 0.005, 0.018, 0.002), brushedSilver);
+  aluBladeR.position.set(0.50, 0.892, -0.544);
+  const hiddenVentSlotR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.022, 0.016), pianoDark);
+  hiddenVentSlotR.position.set(0.52, 0.870, -0.546);
+  const woodTrimR = new THREE.Mesh(makeSquircleGeo(0.54, 0.044, 0.014, 0.016, 0.004), walnutWood);
+  woodTrimR.position.set(0.51, 0.832, -0.542);
+  const aluLineR = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.006, 0.018), brushedSilver);
+  aluLineR.position.set(0.51, 0.806, -0.540);
+  const dashAmbR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.0045, 0.016), ambientWarmMat);
+  dashAmbR.position.set(0.51, 0.799, -0.540);
+  const dashAmbSpillR = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.044), ambientSpillMat);
+  dashAmbSpillR.position.set(0.51, 0.776, -0.550); dashAmbSpillR.rotation.x = 0.25;
+  const aluBladeL = new THREE.Mesh(makeSquircleGeo(0.18, 0.012, 0.004, 0.018, 0.002), brushedSilver);
+  aluBladeL.position.set(-0.71, 0.892, -0.544);
+  const dashAmbL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.0045, 0.016), ambientWarmMat);
+  dashAmbL.position.set(-0.71, 0.810, -0.542);
+  // 立体 3D 叶片空调出风口工厂（窄长现代风）
+  const buildAirVent = (parent, vx, vy, vz, vw, vh) => {
+    const vg = new THREE.Group();
+    vg.position.set(vx, vy, vz);
+    const frame = new THREE.Mesh(makeSquircleGeo(vw, vh, 0.009, 0.014, 0.0025), brushedSilver);
+    const cavity = new THREE.Mesh(new THREE.BoxGeometry(vw - 0.010, vh - 0.010, 0.018), ventCavityMat);
+    cavity.position.z = 0.003;
+    vg.add(frame, cavity);
+    [-vh * 0.22, 0, vh * 0.22].forEach(sy => {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(vw - 0.016, 0.0030, 0.018), softTrim);
+      slat.position.set(0, sy, 0.006);
+      vg.add(slat);
+    });
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.009, 0.022), brushedSilver);
+    tab.position.set(0, 0, 0.008);
+    vg.add(tab);
+    parent.add(vg);
+  };
+  buildAirVent(carRig, -0.71, 0.854, -0.544, 0.132, 0.042);
+  buildAirVent(carRig,  0.71, 0.870, -0.543, 0.132, 0.036);
+  // 副驾摩卡棕圆角手套箱 + 镀铬拉手 + 下护板
+  const dashUnderPanel = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.34, 0.12), softTrim);
+  dashUnderPanel.position.set(0, 0.52, -0.66);
+  carRig.add(dashUnderPanel);
+  // 副驾手套箱内凹板件分缝黑槽 + 摩卡棕圆角面板 + 拉丝银拉手
+  const gloveGap = new THREE.Mesh(makeSquircleGeo(0.532, 0.190, 0.022, 0.012, 0.002), carpetMat);
+  gloveGap.position.set(0.51, 0.686, -0.565); gloveGap.rotation.x = 0.16;
+  const gloveBox = new THREE.Mesh(makeSquircleGeo(0.52, 0.18, 0.020, 0.018, 0.005), saddleLeather);
+  gloveBox.position.set(0.51, 0.685, -0.562); gloveBox.rotation.x = 0.16;
+  const gloveHandle = new THREE.Mesh(makeSquircleGeo(0.092, 0.016, 0.005, 0.012, 0.002), brushedSilver);
+  gloveHandle.position.set(0.34, 0.752, -0.542); gloveHandle.rotation.x = 0.16;
+  carRig.add(gloveGap);
+  // A 柱根部柏林之声风格微孔金属高音网罩（精准贴合仪表台前倾坡面 y=0.931/rotX=-0.29 零埋没零穿模）+ 金属踏板 + 脚窝微光池
+  [-1, 1].forEach(side => {
+    const twRing = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0028, 8, 22), brushedSilver);
+    twRing.position.set(side * 0.718, 0.935, -0.742);
+    twRing.rotation.set(Math.PI * 0.5 - 0.29, 0, -side * 0.08);
+    const twMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 0.006, 18), pianoDark);
+    twMesh.position.set(side * 0.718, 0.933, -0.742);
+    twMesh.rotation.set(-0.29, 0, -side * 0.08);
+    carRig.add(twRing, twMesh);
+  });
+  brakePedalMesh = new THREE.Mesh(makeSquircleGeo(0.092, 0.058, 0.008, 0.010, 0.002), brushedSilver);
+  brakePedalMesh.position.set(-0.42, 0.38, -0.88); brakePedalMesh.rotation.x = -0.35;
+  gasPedalMesh = new THREE.Mesh(makeSquircleGeo(0.048, 0.118, 0.008, 0.010, 0.002), brushedSilver);
+  gasPedalMesh.position.set(-0.27, 0.37, -0.90); gasPedalMesh.rotation.x = -0.42;
+  // 极柔和脚窝微光退至仪表台正下方踏板/手套箱深处(z=-0.78)，不再在驾驶位前方地板形成悬浮圆斑
+  const footGlowL = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.44), footwellGlowMat);
+  footGlowL.rotation.x = -Math.PI / 2; footGlowL.position.set(-0.37, 0.2745, -0.78);
+  const footGlowR = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.44), footwellGlowMat);
+  footGlowR.rotation.x = -Math.PI / 2; footGlowR.position.set(0.45, 0.2745, -0.78);
+  // 驾驶舱接缝与地毯接触暗角
+  const cabinAoMat = new THREE.MeshBasicMaterial({
+    map: SHARED.aoStripTex, transparent: true, opacity: 0.58, depthWrite: false, fog: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  const addCabinAO = (w, h, x, y, z, rx, ry, rz = 0) => {
+    const m = new THREE.Mesh(SHARED.aoStripGeo, cabinAoMat);
+    m.scale.set(w, h, 1); m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+    carRig.add(m);
+  };
+  // 马鞍通道左右根部与地毯接触暗影
+  addCabinAO(1.12, 0.14, -0.15, 0.273, -0.02, -Math.PI / 2, 0,  Math.PI / 2);
+  addCabinAO(1.12, 0.14,  0.23, 0.273, -0.02, -Math.PI / 2, 0, -Math.PI / 2);
+  // 仪表台下方与左右脚窝深处过渡暗影
+  addCabinAO(1.56, 0.22,  0.00, 0.272, -0.78, -Math.PI / 2, 0, 0);
+  // 左右车门下缘地毯接触暗影
+  addCabinAO(1.48, 0.14, -0.71, 0.273, -0.12, -Math.PI / 2, 0, -Math.PI / 2);
+  addCabinAO(1.48, 0.14,  0.71, 0.273, -0.12, -Math.PI / 2, 0,  Math.PI / 2);
+  // 副驾胡桃木饰条下沿微阴影 + 中控瀑布台与马鞍接缝暗影
+  addCabinAO(0.54, 0.036,  0.51, 0.804, -0.5445, 0, 0, 0);
+  addCabinAO(0.24, 0.060,  0.04, 0.5295, -0.385, -Math.PI / 2, 0, 0);
+  // 主副驾座椅底座贴地暗影
+  addBlobShadow(carRig, 0.56, 0.58, 0.274, 0.52).position.set(-0.37, 0.274, 0.22);
+  addBlobShadow(carRig, 0.56, 0.58, 0.274, 0.52).position.set( 0.45, 0.274, 0.22);
+  carRig.add(aluBladeR, hiddenVentSlotR, woodTrimR, aluLineR, dashAmbR, dashAmbSpillR, aluBladeL, dashAmbL, gloveBox, gloveHandle, brakePedalMesh, gasPedalMesh, footGlowL, footGlowR);
+  // 主驾左侧：经典德系大灯旋钮总开关模块
+  const lsGroup = new THREE.Group();
+  lsGroup.position.set(-0.71, 0.735, -0.552);
+  lsGroup.rotation.x = 0.16;
+  const lsPanel = new THREE.Mesh(makeSquircleGeo(0.108, 0.080, 0.014, 0.014, 0.003), pianoDark);
+  const lsRing = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0026, 8, 22), ambientWarmMat);
+  lsRing.position.z = 0.011;
+  lightSwitchKnob = new THREE.Group();
+  lightSwitchKnob.position.z = 0.017;
+  const lsCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.020, 16), brushedSilver);
+  lsCyl.rotation.x = Math.PI / 2;
+  const lsBar = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.026, 0.006), new THREE.MeshBasicMaterial({ color: 0xf2d398, fog: false }));
+  lsBar.position.z = 0.011;
+  lightSwitchKnob.add(lsCyl, lsBar);
+  const lsHit = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.100, 0.048), hitInvisibleMat);
+  lsHit.position.z = 0.012;
+  lsHit.userData.action = 'lightSwitch';
+  lsGroup.add(lsPanel, lsRing, lightSwitchKnob, lsHit);
+  carRig.add(lsGroup);
+  interactiveMeshes.push(lsHit);

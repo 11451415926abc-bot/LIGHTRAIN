@@ -1,0 +1,345 @@
+function createStationObject() {
+  const group = new THREE.Group();
+  if (!SHARED.stRes) {
+    const zoneTex = mkTex(256, 512, g => {
+      g.strokeStyle = '#ffffff'; g.lineWidth = 14; g.setLineDash([36, 20]); g.strokeRect(16, 16, 224, 480);
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(24, 24, 208, 464);
+    }, false);
+    const routeMapTex = mkTex(512, 256, (rg, w, h) => {
+      rg.fillStyle = '#0d1420'; rg.fillRect(0, 0, w, h);
+      rg.strokeStyle = 'rgba(148, 180, 214, 0.34)'; rg.lineWidth = 6; rg.strokeRect(10, 10, w - 20, h - 20);
+      rg.fillStyle = '#182436'; rg.fillRect(24, 24, w - 48, 42);
+      rg.fillStyle = '#cbd5e1'; rg.font = 'bold 24px sans-serif'; rg.textAlign = 'left'; rg.textBaseline = 'middle';
+      rg.fillText('夜班公交线路图 · NIGHT BUS', 38, 45);
+      // 柔和路线图横线与站点圆点（低调耐看，绝不与前方指示悬牌文字重影）
+      const lineCols = ['#60a5fa', '#7dd3b0', '#f2d398'];
+      for (let r = 0; r < 3; r++) {
+        const ly = 104 + r * 52;
+        rg.strokeStyle = lineCols[r]; rg.lineWidth = 4;
+        rg.beginPath(); rg.moveTo(46, ly); rg.lineTo(w - 46, ly); rg.stroke();
+        for (let sx = 64; sx <= w - 64; sx += 64) {
+          rg.fillStyle = '#0d1420'; rg.beginPath(); rg.arc(sx, ly, 7, 0, Math.PI * 2); rg.fill();
+          rg.strokeStyle = lineCols[r]; rg.lineWidth = 3; rg.stroke();
+        }
+      }
+    });
+    SHARED.stRes = {
+      frameMat: new THREE.MeshStandardMaterial({ color: 0x2a3340, metalness: 0.72, roughness: 0.28, envMapIntensity: 1.05 }),
+      glassMat: new THREE.MeshStandardMaterial({ color: 0x8aa4c2, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.25, envMapIntensity: 1.35 }),
+      benchMat: new THREE.MeshStandardMaterial({ color: 0x3b312a, roughness: 0.7 }),
+      routeBoxMat: new THREE.MeshBasicMaterial({ map: routeMapTex }),
+      roofGeo: new THREE.BoxGeometry(3.1, 0.18, 12.0),
+      postGeo: new THREE.CylinderGeometry(0.08, 0.08, 3.25, 8),
+      backGlassGeo: new THREE.BoxGeometry(0.06, 2.5, 11.0),
+      benchGeo: new THREE.BoxGeometry(0.55, 0.1, 5.2),
+      tubeGeo: new THREE.BoxGeometry(0.18, 0.06, 9.2),
+      frontSignGeo: collapseBoxFaceGroups(new THREE.BoxGeometry(2.7, 1.4, 0.24), [4]),
+      sideSignGeo: collapseBoxFaceGroups(new THREE.BoxGeometry(0.2, 2.15, 4.2), [1]),
+      zoneGeo: new THREE.PlaneGeometry(3.4, 15.0),
+      zoneTex
+    };
+  }
+  const S = SHARED.stRes;
+  const roof = new THREE.Mesh(S.roofGeo, S.frameMat); roof.position.set(9.4, 3.25, 0);
+  group.add(roof);
+  [-5.6, -1.8, 1.8, 5.6].forEach(pz => {
+    const p = new THREE.Mesh(S.postGeo, S.frameMat); p.position.set(10.7, 1.62, pz);
+    group.add(p);
+  });
+  const backGlass = new THREE.Mesh(S.backGlassGeo, S.glassMat); backGlass.position.set(10.7, 1.6, 0);
+  const bench = new THREE.Mesh(S.benchGeo, S.benchMat); bench.position.set(10.1, 0.56, -1.2);
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+  const tube = new THREE.Mesh(S.tubeGeo, tubeMat); tube.position.set(9.4, 3.12, 0);
+  const boardMat = new THREE.MeshBasicMaterial({ map: makeStationSignTex('候车亭 · 接乘客', '靠右停进白框', 'pickup') });
+  const frontSign = new THREE.Mesh(S.frontSignGeo, [S.frameMat, boardMat]); frontSign.position.set(9.1, 2.55, 5.9);
+  const sideSign = new THREE.Mesh(S.sideSignGeo, [S.frameMat, S.routeBoxMat]); sideSign.position.set(10.55, 1.65, 3.1);
+  const zoneMat = new THREE.MeshBasicMaterial({
+    map: S.zoneTex, transparent: true, opacity: 0.8, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+  });
+  const stopZone = new THREE.Mesh(S.zoneGeo, zoneMat);
+  stopZone.rotation.x = -Math.PI / 2; stopZone.position.set(5.6, 0.06, 0);
+  const person = createHumanWithUmbrella(0x2c3444, 0x1d2330, true);
+  person.position.set(8.8, 0.22, 1.4); person.rotation.y = -Math.PI * 0.45;
+  group.add(backGlass, bench, tube, frontSign, sideSign, stopZone, person);
+  optimizeStaticMeshesInGroup(group, new Set([person, backGlass, stopZone, frontSign, sideSign, tube]));
+  freezeStaticSubtree(group, new Set([person]), false);
+  scene.add(group);
+  return { group, boardMat, zoneMat, tubeMat, person, worldZ: 210, mode: 'pickup', story: null };
+}
+
+function setStationAppearance(st, mode, title, sub) {
+  st.mode = mode;
+  if (st.boardMat.map) st.boardMat.map.dispose();
+  st.boardMat.map = makeStationSignTex(title, sub, mode === 'passed' ? 'idle' : mode);
+  st.boardMat.needsUpdate = true;
+  if (mode === 'pickup') { st.zoneMat.color.setHex(0xf2d398); st.zoneMat.opacity = 0.82; st.tubeMat.color.setHex(0xfff0cc); st.person.visible = true; }
+  else if (mode === 'dropoff') { st.zoneMat.color.setHex(0x7dd3b0); st.zoneMat.opacity = 0.85; st.tubeMat.color.setHex(0xd1fae5); st.person.visible = false; }
+  else { st.zoneMat.color.setHex(0x8894a8); st.zoneMat.opacity = 0.35; st.tubeMat.color.setHex(0xffe6b8); }
+}
+
+function updateCrosswalkCountdownTex(cw, num, colorHex) {
+  if (!cw.cdCtx) return;
+  const g = cw.cdCtx;
+  g.fillStyle = '#07090e';
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255,255,255,0.12)';
+  g.lineWidth = 2;
+  g.strokeRect(2, 2, 60, 60);
+  if (num > 0) {
+    const colStr = '#' + colorHex.toString(16).padStart(6, '0');
+    g.fillStyle = colStr;
+    g.font = 'bold 40px monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(num).padStart(2, '0'), 32, 34);
+  }
+  cw.cdTex.needsUpdate = true;
+}
+
+function resetCrosswalkPed(cw) {
+  cw.pedState = 'idle';
+  cw.pedDir = 1;
+  cw.pedX = -8.55;
+  cw.pedZ = 0;
+  cw.pedYaw = Math.PI * 0.5;
+  cw.pedLaneX = 10.75;
+  cw.pedWalkZDir = 1;
+  cw.pedWalkSpd = 1.35;
+  cw.pedStepDelay = 0.35;
+  cw.pedWalkPhase = 0;
+  cw.pedSpawnedPass = false;
+  if (cw.crossPed) {
+    cw.crossPed.visible = false;
+    cw.crossPed.position.set(-8.55, 0.22, 0);
+  }
+}
+
+function createCrosswalkObject() {
+  const g = new THREE.Group();
+  if (!SHARED.cwRes) {
+    // 14.8 × 8.2m 双向斑马线与双侧白色实线停止线
+    const zTex = mkTex(512, 256, c => {
+      c.clearRect(0, 0, 512, 256);
+      // 中央斑马线（y=62..194 -> z∈[-2.11, +2.11]）
+      c.fillStyle = 'rgba(232, 238, 248, 0.58)';
+      for (let x = 18; x < 494; x += 44) c.fillRect(x, 62, 22, 132);
+      // 左侧对向停止线
+      c.fillStyle = 'rgba(236, 242, 250, 0.78)';
+      c.fillRect(10, 10, 237, 10);
+      // 右侧同向停止线
+      c.fillRect(265, 236, 237, 10);
+      // 路口侧缘导流三角提示微标
+      c.fillStyle = 'rgba(232, 238, 248, 0.28)';
+      c.fillRect(253, 10, 6, 36);
+      c.fillRect(253, 210, 6, 36);
+    }, true);
+    const warnTex = mkTex(64, 64, c => {
+      c.fillStyle = '#181c24'; c.fillRect(0, 0, 64, 64);
+      c.fillStyle = '#e6b832';
+      for (let i = -64; i < 128; i += 24) {
+        c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 12, 0); c.lineTo(i - 20, 64); c.lineTo(i - 32, 64); c.closePath(); c.fill();
+      }
+    }, false);
+    warnTex.wrapS = warnTex.wrapT = THREE.RepeatWrapping;
+    warnTex.repeat.set(2, 2);
+    const m4 = (x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Matrix4().makeTranslation(x, y, z);
+      if (rx) m.multiply(new THREE.Matrix4().makeRotationX(rx));
+      if (ry) m.multiply(new THREE.Matrix4().makeRotationY(ry));
+      if (rz) m.multiply(new THREE.Matrix4().makeRotationZ(rz));
+      return m;
+    };
+    // 合并全部同色灯片为 3+2 个共享几何体
+    const mainLensGeo = new THREE.CircleGeometry(0.165, 14);
+    const auxLensGeo  = new THREE.CircleGeometry(0.095, 12);
+    const pedLensGeo  = new THREE.CircleGeometry(0.092, 12);
+    const redLensGeo = mergeStaticGeos([
+      { geo: mainLensGeo, matrix: m4( 3.74, 5.95, -3.22) },
+      { geo: auxLensGeo,  matrix: m4( 7.98, 3.55, -3.29) },
+      { geo: mainLensGeo, matrix: m4(-3.74, 5.95,  3.22, 0, Math.PI, 0) }
+    ]);
+    const yelLensGeo = mergeStaticGeos([
+      { geo: mainLensGeo, matrix: m4( 4.30, 5.95, -3.22) },
+      { geo: auxLensGeo,  matrix: m4( 7.98, 3.28, -3.29) },
+      { geo: mainLensGeo, matrix: m4(-4.30, 5.95,  3.22, 0, Math.PI, 0) }
+    ]);
+    const grnLensGeo = mergeStaticGeos([
+      { geo: mainLensGeo, matrix: m4( 4.86, 5.95, -3.22) },
+      { geo: auxLensGeo,  matrix: m4( 7.98, 3.01, -3.29) },
+      { geo: mainLensGeo, matrix: m4(-4.86, 5.95,  3.22, 0, Math.PI, 0) }
+    ]);
+    const pedRedGeo = mergeStaticGeos([
+      { geo: pedLensGeo, matrix: m4( 8.11, 2.74, -2.55, 0, -Math.PI * 0.5, 0) },
+      { geo: pedLensGeo, matrix: m4(-8.11, 2.74,  2.55, 0,  Math.PI * 0.5, 0) }
+    ]);
+    const pedGrnGeo = mergeStaticGeos([
+      { geo: pedLensGeo, matrix: m4( 8.11, 2.46, -2.55, 0, -Math.PI * 0.5, 0) },
+      { geo: pedLensGeo, matrix: m4(-8.11, 2.46,  2.55, 0,  Math.PI * 0.5, 0) }
+    ]);
+    mainLensGeo.dispose(); auxLensGeo.dispose(); pedLensGeo.dispose();
+    // 半圆筒遮光罩
+    const mainVisorGeo = new THREE.CylinderGeometry(0.182, 0.182, 0.28, 12, 1, true, Math.PI * 0.5, Math.PI);
+    mainVisorGeo.rotateX(Math.PI * 0.5);
+    const auxVisorGeo  = new THREE.CylinderGeometry(0.108, 0.108, 0.18, 10, 1, true, Math.PI * 0.5, Math.PI);
+    auxVisorGeo.rotateX(Math.PI * 0.5);
+    SHARED.cwRes = {
+      zebraGeo: new THREE.PlaneGeometry(14.8, 8.2),
+      zebraMat: new THREE.MeshBasicMaterial({ map: zTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      poleMat: new THREE.MeshStandardMaterial({ color: 0x262d3a, metalness: 0.68, roughness: 0.38 }),
+      plinthMat: new THREE.MeshStandardMaterial({ color: 0x2f3540, roughness: 0.88, metalness: 0.06 }),
+      warnMat: new THREE.MeshStandardMaterial({ map: warnTex, roughness: 0.52, metalness: 0.12 }),
+      housingMat: new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.50, metalness: 0.25 }),
+      visorMat: new THREE.MeshStandardMaterial({ color: 0x0d1118, roughness: 0.58, metalness: 0.22, side: THREE.DoubleSide }),
+      trimWhiteMat: new THREE.MeshStandardMaterial({ color: 0xd4dde9, roughness: 0.52, metalness: 0.10 }),
+      redLensGeo, yelLensGeo, grnLensGeo, pedRedGeo, pedGrnGeo,
+      mainVisorGeo, auxVisorGeo,
+      cdPlaneGeo: new THREE.PlaneGeometry(0.56, 0.56),
+      glowPlaneGeo: new THREE.PlaneGeometry(2.6, 2.6),
+      pedCoats: [0x283244, 0x352c26, 0x222e2b, 0x2e2839, 0x24303e],
+      pedUmbs:  [0x1e293b, 0x2d2224, 0x1d2b27, 0x262436, 0x1f2836]
+    };
+  }
+  const C = SHARED.cwRes;
+  const tempGeos = [];
+  const tGeo = geo => { tempGeos.push(geo); return geo; };
+  const zebra = new THREE.Mesh(C.zebraGeo, C.zebraMat);
+  zebra.rotation.x = -Math.PI / 2; zebra.position.set(0, 0.036, 0);
+  g.add(zebra);
+  // 构建主向（side=+1, z=-3.60, 朝 +Z）与对向（side=-1, z=+3.60, 朝 -Z）国标双侧悬臂龙门架
+  [1, -1].forEach(side => {
+    const px = side * 8.35, pz = -side * 3.60;
+    const faceSign = side; // +1 朝 +Z，-1 朝 -Z
+    const armLen = side === 1 ? 6.80 : 6.25;
+    const armCx = px - side * (armLen * 0.5 - 0.12);
+    // 混凝土基座 + 镀锌法兰 + 渐细立柱 + 黄黑警示箍 + 顶帽
+    const plinth = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.68, 0.42, 0.68)), C.plinthMat);
+    plinth.position.set(px, 0.21, pz);
+    const flange = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.24, 0.26, 0.08, 10)), C.poleMat);
+    flange.position.set(px, 0.46, pz);
+    const pole = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.115, 0.165, 6.05, 10)), C.poleMat);
+    pole.position.set(px, 3.48, pz);
+    const warnBand = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.160, 0.168, 0.72, 10)), C.warnMat);
+    warnBand.position.set(px, 1.06, pz);
+    const poleCap = new THREE.Mesh(tGeo(new THREE.SphereGeometry(0.125, 8, 6)), C.poleMat);
+    poleCap.position.set(px, 6.52, pz);
+    // 悬臂横梁 + 斜拉加强撑杆 + 双连接法兰抱箍
+    const hArm = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.082, 0.108, armLen, 8)), C.poleMat);
+    hArm.rotation.z = side * Math.PI * 0.5;
+    hArm.position.set(armCx, 6.14, pz);
+    const brace = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.75, 0.075, 0.075)), C.poleMat);
+    brace.position.set(px - side * 0.78, 5.64, pz);
+    brace.rotation.z = -side * 0.56;
+    const collar = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.145, 0.145, 0.34, 10)), C.poleMat);
+    collar.position.set(px, 6.14, pz);
+    g.add(plinth, flange, pole, warnBand, poleCap, hArm, brace, collar);
+    // 主信号灯箱
+    const bx = side * 4.30, bz = pz + faceSign * 0.22;
+    const backTrim = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.04, 0.78, 0.04)), C.trimWhiteMat);
+    backTrim.position.set(bx, 5.95, bz - faceSign * 0.14);
+    const backPlate = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.96, 0.70, 0.05)), C.housingMat);
+    backPlate.position.set(bx, 5.95, bz - faceSign * 0.13);
+    const boxBody = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.84, 0.58, 0.29)), C.housingMat);
+    boxBody.position.set(bx, 5.95, bz);
+    const clamp = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.18, 0.26, 0.26)), C.poleMat);
+    clamp.position.set(bx, 6.12, pz + faceSign * 0.10);
+    g.add(backTrim, backPlate, boxBody, clamp);
+    [-0.56, 0, 0.56].forEach(dx => {
+      const visor = new THREE.Mesh(C.mainVisorGeo, C.visorMat);
+      visor.position.set(bx + dx, 5.95, bz + faceSign * 0.27);
+      if (faceSign < 0) visor.rotation.y = Math.PI;
+      g.add(visor);
+    });
+    // 右侧主向专属：路侧信号控制机箱 + 柱身低位 3 格辅助灯 + LED 倒计时外框
+    if (side === 1) {
+      const ctrlCab = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.46, 1.08, 0.36)), C.poleMat);
+      ctrlCab.position.set(8.68, 0.96, pz);
+      const ctrlCap = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.50, 0.06, 0.40)), C.housingMat);
+      ctrlCap.position.set(8.68, 1.52, pz);
+      const auxArm = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.42, 0.08, 0.18)), C.poleMat);
+      auxArm.position.set(8.16, 3.28, pz + 0.06);
+      const auxBox = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.28, 0.92, 0.22)), C.housingMat);
+      auxBox.position.set(7.98, 3.28, pz + 0.19);
+      [3.55, 3.28, 3.01].forEach(ay => {
+        const av = new THREE.Mesh(C.auxVisorGeo, C.visorMat);
+        av.position.set(7.98, ay, pz + 0.39);
+        g.add(av);
+      });
+      const cdBox = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.68, 0.68, 0.26)), C.housingMat);
+      cdBox.position.set(5.72, 5.95, bz);
+      const cdHood = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.68, 0.04, 0.24)), C.housingMat);
+      cdHood.position.set(5.72, 6.29, bz + 0.24);
+      const cdClamp = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.14, 0.24, 0.24)), C.poleMat);
+      cdClamp.position.set(5.72, 6.12, pz + 0.10);
+      g.add(ctrlCab, ctrlCap, auxArm, auxBox, cdBox, cdHood, cdClamp);
+    }
+    // 斑马线两端人行横道灯柱
+    const pPoleX = side * 8.25, pPoleZ = -side * 2.55;
+    const pPole = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.055, 0.070, 2.95, 8)), C.poleMat);
+    pPole.position.set(pPoleX, 1.48, pPoleZ);
+    const pBox = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.22, 0.64, 0.26)), C.housingMat);
+    pBox.position.set(pPoleX - side * 0.02, 2.60, pPoleZ);
+    [2.74, 2.46].forEach(py => {
+      const pv = new THREE.Mesh(C.auxVisorGeo, C.visorMat);
+      pv.rotation.y = -side * Math.PI * 0.5;
+      pv.position.set(pPoleX - side * 0.21, py, pPoleZ);
+      g.add(pv);
+    });
+    g.add(pPole, pBox);
+  });
+  // 发光灯片
+  const redMat    = new THREE.MeshBasicMaterial({ color: 0x3b1010 });
+  const yelMat    = new THREE.MeshBasicMaterial({ color: 0x3b2c10 });
+  const grnMat    = new THREE.MeshBasicMaterial({ color: 0x0e3b1e });
+  const pedRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const pedGrnMat = new THREE.MeshBasicMaterial({ color: 0x0e331c });
+  const lRed   = new THREE.Mesh(C.redLensGeo, redMat);
+  const lYel   = new THREE.Mesh(C.yelLensGeo, yelMat);
+  const lGrn   = new THREE.Mesh(C.grnLensGeo, grnMat);
+  const pedRed = new THREE.Mesh(C.pedRedGeo, pedRedMat);
+  const pedGrn = new THREE.Mesh(C.pedGrnGeo, pedGrnMat);
+  // LED 倒计时屏
+  const cdCanvas = document.createElement('canvas');
+  cdCanvas.width = 64; cdCanvas.height = 64;
+  const cdCtx = cdCanvas.getContext('2d');
+  const cdTex = mkDynTex(cdCanvas, false, true);
+  const cdMesh = new THREE.Mesh(C.cdPlaneGeo, new THREE.MeshBasicMaterial({ map: cdTex, toneMapped: false }));
+  cdMesh.position.set(5.72, 5.95, -3.24);
+  // 单面定向信号灯光晕
+  const glowMainMat = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+    map: SHARED.whiteGlowTex, color: 0x4ade80,
+    blending: THREE.AdditiveBlending, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.FrontSide
+  }));
+  const glowMain = new THREE.Mesh(C.glowPlaneGeo, glowMainMat);
+  glowMain.position.set(4.86, 5.95, -3.16);
+  const glowOppMat = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+    map: SHARED.whiteGlowTex, color: 0x4ade80,
+    blending: THREE.AdditiveBlending, transparent: true, opacity: 0.56, depthWrite: false, side: THREE.FrontSide
+  }));
+  const glowOpp = new THREE.Mesh(C.glowPlaneGeo, glowOppMat);
+  glowOpp.rotation.y = Math.PI;
+  glowOpp.position.set(-4.86, 5.95, 3.16);
+  // 斑马线雨夜过街撑伞行人
+  const crossPed = createHumanWithUmbrella(0x283244, 0x1e293b, true, 1);
+  crossPed.visible = false;
+  crossPed.position.set(-8.55, 0.22, 0);
+  g.add(lRed, lYel, lGrn, pedRed, pedGrn, cdMesh, glowMain, glowOpp, crossPed);
+  optimizeStaticMeshesInGroup(g, new Set([zebra, lRed, lYel, lGrn, pedRed, pedGrn, cdMesh, glowMain, glowOpp, crossPed]));
+  freezeStaticSubtree(g, new Set([glowMain, glowOpp, crossPed]), false);
+  for (let i = 0; i < tempGeos.length; i++) tempGeos[i].dispose();
+  scene.add(g);
+  const cwObj = {
+    group: g, worldZ: 0, z: 0, offsetSec: P04random() * 28.0,
+    sig: 'green', phase: 'green', pedSig: 'red', countdown: 14, grnLit: true,
+    _lastCdNum: -1, _lastCdHex: -1,
+    redMat, yelMat, grnMat, pedRedMat, pedGrnMat,
+    glowMain, glowMainMat, glowOpp, glowOppMat,
+    cdCanvas, cdCtx, cdTex, checked: false,
+    crossPed, pedState: 'idle', pedDir: 1, pedX: -8.55, pedZ: 0,
+    pedYaw: Math.PI * 0.5, pedLaneX: 10.75, pedWalkZDir: 1,
+    pedWalkSpd: 1.35, pedStepDelay: 0.35, pedWalkPhase: 0, pedSpawnedPass: false
+  };
+  updateCrosswalkCountdownTex(cwObj, 14, 0x4ade80);
+  return cwObj;
+}
+

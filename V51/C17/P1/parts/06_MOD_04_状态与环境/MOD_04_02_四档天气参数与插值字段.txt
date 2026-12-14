@@ -1,0 +1,61 @@
+// C15：按实机反馈保留远景空气感，薄化镜头附近的双层雨帘。
+const RAIN_CURTAIN_GAIN = 0.12;
+const RAIN_CURTAIN_MIN_ALPHA = 0.001;
+/* 四档真实雨天物理预设 */
+const WEATHER_PRESETS = {
+  drizzle: {
+    id: 'drizzle', name: '毛毛雨', shortDesc: '薄云微润 · 细丝轻落', tempC: 19,
+    rainVal: 0.36, dropCountFrac: 0.44, dropWidth: 0.80, dropSpeed: 0.78, streakScale: 0.78,
+    baseAlpha: 0.090, litAlpha: 0.25, rainVis: 0.85,
+    skyDark: 1.16, hemiScale: 1.15, horizonScale: 1.12,
+    fogDensity: 0.0032, cloudCover: 0.44, cloudDark: 0.18, cloudDrift: 0.008, curtainAlpha: 0.00,
+    windBase: -0.65, windGust: 0.35,
+    glassFrac: 0.17, glassSpeed: 0.54, glassSize: 0.72, glassRespawn: 0.42,
+    fogGoal: 0.12, fogRate: 0.018,
+    audioLP: 820, windAudio: 0.005, puddleStep: 170,
+    lightningMin: 9999, lightningMax: 9999, lightningPower: 0.0
+  },
+  moderate: {
+    id: 'moderate', name: '中雨', shortDesc: '阴沉雨夜 · 细密斜雨', tempC: 18,
+    rainVal: 0.80, dropCountFrac: 0.72, dropWidth: 0.96, dropSpeed: 1.00, streakScale: 1.00,
+    baseAlpha: 0.145, litAlpha: 0.36, rainVis: 1.00,
+    skyDark: 1.00, hemiScale: 1.00, horizonScale: 0.95,
+    fogDensity: 0.0044, cloudCover: 0.68, cloudDark: 0.36, cloudDrift: 0.015, curtainAlpha: 0.045,
+    windBase: -1.45, windGust: 0.65,
+    glassFrac: 0.42, glassSpeed: 0.94, glassSize: 0.92, glassRespawn: 0.95,
+    fogGoal: 0.58, fogRate: 0.068,
+    audioLP: 1120, windAudio: 0.014, puddleStep: 95,
+    lightningMin: 46, lightningMax: 72, lightningPower: 0.45
+  },
+  heavy: {
+    id: 'heavy', name: '大雨', shortDesc: '低云压暗 · 密集雨帘', tempC: 17,
+    rainVal: 1.20, dropCountFrac: 0.90, dropWidth: 1.12, dropSpeed: 1.22, streakScale: 1.24,
+    baseAlpha: 0.205, litAlpha: 0.44, rainVis: 1.12,
+    skyDark: 0.76, hemiScale: 0.78, horizonScale: 0.66,
+    fogDensity: 0.00495, cloudCover: 0.86, cloudDark: 0.58, cloudDrift: 0.025, curtainAlpha: 0.135,
+    windBase: -2.85, windGust: 1.35,
+    glassFrac: 0.72, glassSpeed: 1.34, glassSize: 1.00, glassRespawn: 1.85,
+    fogGoal: 0.86, fogRate: 0.105,
+    audioLP: 1480, windAudio: 0.032, puddleStep: 56,
+    lightningMin: 19, lightningMax: 34, lightningPower: 0.82
+  },
+  storm: {
+    id: 'storm', name: '暴雨', shortDesc: '厚云暗压 · 狂风雷电', tempC: 16,
+    rainVal: 1.55, dropCountFrac: 1.00, dropWidth: 1.26, dropSpeed: 1.44, streakScale: 1.46,
+    baseAlpha: 0.265, litAlpha: 0.52, rainVis: 1.22,
+    skyDark: 0.54, hemiScale: 0.58, horizonScale: 0.38,
+    fogDensity: 0.00550, cloudCover: 0.96, cloudDark: 0.78, cloudDrift: 0.042, curtainAlpha: 0.235,
+    windBase: -4.85, windGust: 2.35,
+    glassFrac: 1.00, glassSpeed: 1.76, glassSize: 1.06, glassRespawn: 3.20,
+    fogGoal: 1.00, fogRate: 0.145,
+    audioLP: 1920, windAudio: 0.062, puddleStep: 32,
+    lightningMin: 8, lightningMax: 16, lightningPower: 1.22
+  }
+};
+// 四档天气预设与 ENV 实时插值统一键表
+const WEATHER_ENV_KEYS = [
+  'skyDark', 'hemiScale', 'horizonScale', 'fogDensity', 'cloudCover', 'cloudDark', 'cloudDrift', 'curtainAlpha',
+  'dropCountFrac', 'dropWidth', 'dropSpeed', 'streakScale', 'baseAlpha', 'litAlpha', 'rainVis',
+  'windBase', 'windGust', 'glassFrac', 'glassSpeed', 'glassSize', 'glassRespawn',
+  'fogGoal', 'fogRate', 'audioLP', 'windAudio', 'puddleStep', 'lightningPower'
+];

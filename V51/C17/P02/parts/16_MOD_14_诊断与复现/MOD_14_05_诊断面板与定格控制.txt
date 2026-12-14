@@ -1,0 +1,139 @@
+  const trigEl    = document.getElementById('diag-trigger');
+  const miniEl    = document.getElementById('diag-mini');
+  const miniTxtEl = document.getElementById('diag-mini-txt');
+  const miniClsEl = document.getElementById('diag-mini-close');
+  const panelEl   = document.getElementById('diag-panel');
+  const titleEl   = document.getElementById('diag-title');
+  const bodyEl    = document.getElementById('diag-body');
+  const btnCopy   = document.getElementById('diag-btn-copy');
+  const btnMini   = document.getElementById('diag-btn-mini');
+  const btnFreeze = document.getElementById('diag-btn-freeze');
+  const btnWire   = document.getElementById('diag-btn-wire');
+  const btnRef    = document.getElementById('diag-btn-refresh');
+  const btnClose  = document.getElementById('diag-btn-close');
+
+  function syncTriggerBadge() {
+    if (!trigEl) return;
+    trigEl.classList.toggle('is-open', DIAG.open || DIAG.mini);
+    trigEl.classList.toggle('is-active-tool', DIAG.frozen || DIAG.wireMode > 0);
+  }
+  DIAG.refreshUI = function () {
+    if (DIAG.open && bodyEl) {
+      if (titleEl) titleEl.textContent = `DIAG · ${APP_VERSION}${DIAG.frozen ? ' [定格]' : ''}`;
+      bodyEl.textContent = DIAG.buildReportText(false);
+    }
+    if (DIAG.mini && miniTxtEl) {
+      const progs = renderer?.info.memory.programs || 0;
+      const mC = DIAG.mainCalls || (renderer && renderer.info ? renderer.info.render.drawCalls : 0); // V51-B
+      const tC = DIAG.totalCalls || (mC + DIAG.mirrorCalls + DIAG.glassCalls);
+      const fNow = Math.round(Math.min(60, PERF_FPS));
+      const fMin = Math.min(fNow, Math.round(DIAG.recentMinFps));
+      miniTxtEl.textContent = `FPS ${fNow}(低${fMin}) | DC 主${mC}/镜${DIAG.mirrorCalls}/珠${DIAG.glassCalls}/总${tC} | Prog ${progs} | 穿模${DIAG.clipCount}`;
+    }
+  };
+  DIAG.setOpen = function (flag) {
+    DIAG.open = !!flag;
+    if (DIAG.open) {
+      DIAG.mini = false;
+      if (miniEl) miniEl.classList.add('hidden');
+    }
+    DIAG._uiTimer = 0;
+    if (panelEl) panelEl.classList.toggle('hidden', !DIAG.open);
+    syncTriggerBadge();
+    if (DIAG.open) {
+      DIAG._wantSnap = true;
+      DIAG.refreshUI();
+      if (DIAG.frozen) DIAG._frozenDirty = true;
+    }
+  };
+  DIAG.setMini = function (flag) {
+    DIAG.mini = !!flag;
+    if (DIAG.mini) {
+      DIAG.open = false;
+      if (panelEl) panelEl.classList.add('hidden');
+    }
+    DIAG._uiTimer = 0;
+    if (miniEl) miniEl.classList.toggle('hidden', !DIAG.mini);
+    syncTriggerBadge();
+    if (DIAG.mini) {
+      DIAG._wantSnap = true;
+      DIAG.refreshUI();
+    }
+  };
+  DIAG.setFrozen = function (flag) {
+    const next = !!flag;
+    if (DIAG.frozen === next) return;
+    DIAG.frozen = next;
+    if (btnFreeze) {
+      btnFreeze.textContent = next ? '继续' : '定格';
+      btnFreeze.classList.toggle('on', next);
+    }
+    if (next) {
+      if (typeof releaseAllInputs === 'function') releaseAllInputs();
+      AUDIO.setPaused(true);
+      DIAG._frozenDirty = true;
+    } else {
+      if (!STATE.paused) AUDIO.setPaused(false);
+    }
+    syncTriggerBadge();
+    if (DIAG.open || DIAG.mini) DIAG.refreshUI();
+  };
+  // 三态池化线框循环：0=关 -> 1=仅碰撞盒 -> 2=全开(含光源)
+  const WIRE_LABELS = ['线框:关', '线框:碰撞', '线框:全开'];
+  DIAG.setWireMode = function (mode) {
+    const next = ((mode | 0) % 3 + 3) % 3;
+    DIAG.wireMode = next;
+    DIAG.wireOn = next > 0;
+    if (DIAG.wireOn) {
+      ensureWirePool();
+      if (DIAG._wireGroup) {
+        DIAG._wireGroup.visible = true;
+        DIAG.syncWireframes();
+      }
+    } else if (DIAG._wireGroup) {
+      DIAG._wireGroup.visible = false;
+    }
+    if (btnWire) {
+      btnWire.textContent = WIRE_LABELS[next];
+      btnWire.classList.toggle('on', next > 0);
+    }
+    if (DIAG.frozen) DIAG._frozenDirty = true;
+    syncTriggerBadge();
+    if (DIAG.open || DIAG.mini) DIAG.refreshUI();
+  };
+  const stopOnly = e => { e.stopPropagation(); };
+  [trigEl, miniEl].forEach(el => {
+    if (!el) return;
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown'].forEach(ev =>
+      el.addEventListener(ev, stopOnly, { passive: true })
+    );
+  });
+  if (trigEl) {
+    trigEl.addEventListener('click', e => {
+      e.stopPropagation();
+      DIAG.setOpen(!(DIAG.open || DIAG.mini));
+    });
+  }
+  if (miniTxtEl) miniTxtEl.addEventListener('click', e => { e.stopPropagation(); DIAG.setOpen(true); });
+  if (miniClsEl) miniClsEl.addEventListener('click', e => { e.stopPropagation(); DIAG.setMini(false); });
+  if (panelEl) {
+    ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'wheel'].forEach(ev =>
+      panelEl.addEventListener(ev, stopOnly, { passive: true })
+    );
+  }
+  if (btnClose)  btnClose.addEventListener('click',  e => { e.stopPropagation(); DIAG.setOpen(false); });
+  if (btnMini)   btnMini.addEventListener('click',   e => { e.stopPropagation(); DIAG.setMini(true); });
+  if (btnRef)    btnRef.addEventListener('click',    e => { e.stopPropagation(); DIAG._wantSnap = true; if (DIAG.frozen) DIAG._frozenDirty = true; DIAG.refreshUI(); });
+  if (btnFreeze) btnFreeze.addEventListener('click', e => { e.stopPropagation(); DIAG.setFrozen(!DIAG.frozen); });
+  if (btnWire)   btnWire.addEventListener('click',   e => { e.stopPropagation(); DIAG.setWireMode((DIAG.wireMode + 1) % 3); });
+  if (btnCopy)   btnCopy.addEventListener('click',   e => {
+    e.stopPropagation();
+    const report = DIAG.buildReportText(true);
+    copyTextFallback(report, ok => {
+      btnCopy.textContent = ok ? '已复制 ✓' : '复制失败';
+      setTimeout(() => (btnCopy.textContent = '复制报告'), 1500);
+      if (typeof UI !== 'undefined' && ok) UI.toast('已复制完整诊断体检报告（含大类账单）', 1600);
+    });
+  });
+  window.LIGHTRAIN_DIAG = DIAG;
+  window.LIGHTRAIN_DIAG_REGISTRY = DIAG_REGISTRY;

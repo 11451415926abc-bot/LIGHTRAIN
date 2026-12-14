@@ -1,0 +1,166 @@
+  // 动态雾隐地平线计算
+  const curFogD = (scene && scene.fog) ? scene.fog.density : ENV.fogDensity;
+  const fogSpawnDist = Math.min(490, Math.max(230, Math.round(1.38 / Math.max(0.0022, curFogD))));
+  const openVistaExtra = (ENV.shelterFactor > 0.25 || ENV.bridgeFactor > 0.25) ? 95 : 0;
+  let npcGlare = 0, nearestOncoming = null, nearestOncomingDist = 999;
+  for (let oc of oncomingPool) {
+    // 对向双车道拟人跟车 + 黄灯两难区判定 + 红灯停止线礼让 + 绿灯渐进起步
+    const oUd = oc.userData;
+    const oComfyD = oUd.comfyDecel || 3.2;
+    let ocTargetSpd = (oUd.baseSpeed || 22.0) + Math.sin(timeSec * 0.22 + (oUd.speedPhase || 0)) * 1.1;
+    let ocUrgent = 0;
+    let ocReqDecel = 0;
+    let ocRedHold = false;
+    for (let cw of crosswalkPool) {
+      if (cw.sig === 'red' || cw.sig === 'amber') {
+        const dToStop = (cw.z - 6.35) - oc.position.z;
+        const ocBrakeSpan = Math.max(36.0, (oUd.curSpeed * oUd.curSpeed) / (2.0 * oComfyD * 0.72) + 14.0);
+        if (dToStop > -0.6 && dToStop < ocBrakeSpan) {
+          const effD = Math.max(0.25, dToStop - 0.45);
+          const needD = (oUd.curSpeed * oUd.curSpeed) / (2.0 * effD);
+          // 黄灯两难区：已临近停止线且舒适制动停不住时果断顺滑通过，绝不 8G 原地锁死
+          if (cw.sig === 'amber' && dToStop < 18.0 && needD > oComfyD * 1.40) continue;
+          if (dToStop <= 0.2 && oUd.curSpeed >= 4.0) continue;
+          ocRedHold = true;
+          const stopSpd = dToStop <= 0.45 ? 0 : Math.sqrt(2.0 * (oComfyD * 0.85) * (dToStop - 0.45));
+          if (stopSpd < ocTargetSpd) {
+            ocTargetSpd = stopSpd;
+            if (oUd.curSpeed > 0.15 && (oUd.curSpeed > stopSpd || dToStop < 12.0)) {
+              const kinD = dToStop <= 0.45 ? 6.0 : (needD * 1.06);
+              if (kinD > ocReqDecel) ocReqDecel = kinD;
+            }
+            ocUrgent = Math.max(ocUrgent, (dToStop < 24.0 && oUd.curSpeed > stopSpd + 3.2) ? 2 : 1);
+          }
+        }
+      }
+    }
+    let ocAhead = null, ocAheadGap = 999.0;
+    for (let other of oncomingPool) {
+      if (other !== oc && Math.abs(other.userData.laneX - oUd.laneX) < 0.5) {
+        const gap = other.position.z - oc.position.z; // 对向车沿 +Z 行驶，other.z > oc.z 说明 other 在前方
+        if (gap > 0 && gap < ocAheadGap) { ocAheadGap = gap; ocAhead = other; }
+      }
+    }
+    if (ocAhead && ocAheadGap < 120.0) {
+      const oLeadV = ocAhead.userData.curSpeed || 0;
+      const oMinG = oUd.minGap || 7.2;
+      const oHead = oUd.headway || 0.80;
+      const followCap = calcNpcFollowSpeed(ocAheadGap, oLeadV, oMinG, oHead, oComfyD);
+      if (followCap < ocTargetSpd) {
+        ocTargetSpd = followCap;
+        if (oUd.curSpeed > oLeadV + 0.3 && ocAheadGap < oMinG + oLeadV * oHead + 18.0) {
+          const netG = Math.max(0.35, ocAheadGap - oMinG);
+          const kinD = ((oUd.curSpeed * oUd.curSpeed - oLeadV * oLeadV) / (2.0 * netG)) * 1.04;
+          if (kinD > ocReqDecel) ocReqDecel = kinD;
+        }
+        if (ocAheadGap < oMinG + 5.5 && oUd.curSpeed > oLeadV + 2.5) ocUrgent = Math.max(ocUrgent, 2);
+        else if (oUd.curSpeed > followCap + 1.0) ocUrgent = Math.max(ocUrgent, 1);
+      }
+    }
+    // 红灯驻车记录与转绿自然反应延迟（队列后车待前车动后再递进起步）
+    if (ocRedHold && oUd.curSpeed < 0.75) {
+      oUd.wasRedWait = true;
+      oUd.launchDelay = oUd.reactTime || 0.38;
+    } else if (oUd.wasRedWait) {
+      const leadStillStopped = !!(ocAhead && ocAheadGap < 14.0 && (ocAhead.userData.curSpeed || 0) < 0.5);
+      if (!leadStillStopped) oUd.launchDelay -= dt;
+      if (oUd.launchDelay > 0) ocTargetSpd = 0;
+      else { oUd.launchDelay = 0; oUd.wasRedWait = false; }
+    }
+    stepNpcLongitudinal(oUd, ocTargetSpd, dt, ocUrgent, false, ocReqDecel);
+    const prevOcZ = oc.position.z;
+    oc.position.z += (forwardMps + oUd.speedMps) * dt;
+    if (ocAhead && ocAhead.position.z - oc.position.z > 0 && ocAhead.position.z - oc.position.z < 5.6) {
+      oc.position.z = ocAhead.position.z - 5.6;
+      if (oUd.curSpeed > ocAhead.userData.curSpeed) {
+        oUd.curSpeed = ocAhead.userData.curSpeed;
+        oUd.speedMps = oUd.curSpeed;
+        if (oUd.curAccel > 0) oUd.curAccel = 0;
+      }
+    }
+    const ocNearWheel = (oc.position.z > -125 && oc.position.z < 46);
+    if (oc.userData.wheels) {
+      const wSpin = (oc.userData.speedMps * dt) / (oc.userData.wheelR || 0.32);
+      for (let wi = 0; wi < oc.userData.wheels.length; wi++) {
+        const w = oc.userData.wheels[wi];
+        w.visible = ocNearWheel;
+        if (ocNearWheel) w.rotation.x += wSpin;
+      }
+    }
+    if (oc.userData.beamPlane) oc.userData.beamPlane.visible = (oc.position.z > -115 && oc.position.z < 36);
+    if (oc.userData.rearGlowPlane) oc.userData.rearGlowPlane.visible = (oc.position.z > -115 && oc.position.z < 50);
+    if (oc.position.z > -32 && oc.position.z < 3.0) {
+      const gVal = Math.max(0, 1 - Math.abs(oc.position.z + 7.5) / 16.5);
+      if (gVal > npcGlare) npcGlare = gVal;
+      const dOc = Math.abs(oc.position.z + 5.5);
+      if (dOc < nearestOncomingDist) { nearestOncomingDist = dOc; nearestOncoming = oc; }
+    }
+    // 对向车辆全兜底防穿模
+    const dxOc = STATE.carX - oc.position.x;
+    const hitOcSwept = (oc.position.z > -5.15 && oc.position.z < 4.55)
+      || (prevOcZ <= -5.15 && oc.position.z >= -5.15);
+    if (Math.abs(dxOc) < 1.90 && hitOcSwept) {
+      const minX = CONFIG.LANE_MIN_X, maxX = getDynamicMaxX();
+      const leftRoom  = oc.position.x - minX;
+      const rightRoom = maxX - oc.position.x;
+      let pushDirOc = dxOc >= -0.15 ? 1 : -1;
+      // 若所选一侧贴墙余量不足 1.98m（如靠左护栏逆行），强制推向有路宽的一侧
+      if (pushDirOc < 0 && leftRoom < 2.02) pushDirOc = 1;
+      else if (pushDirOc > 0 && rightRoom < 2.02) pushDirOc = -1;
+      let targetPlayerX = oc.position.x + pushDirOc * 2.04;
+      targetPlayerX = Math.max(minX, Math.min(maxX, targetPlayerX));
+      STATE.carX = targetPlayerX;
+      // 若横向净距仍不足 1.94m，同步让对向车向反方向紧急避让
+      if (Math.abs(STATE.carX - oc.position.x) < 1.94) {
+        oc.position.x = Math.max(minX, Math.min(maxX, STATE.carX - pushDirOc * 2.02));
+      }
+      // 终极纵向防穿舱兜底：若正碰且横向尚未完全错开，强制纵向分离并急减车速
+      if (Math.abs(STATE.carX - oc.position.x) < 1.88 && oc.position.z > -5.35 && oc.position.z < 1.5) {
+        oc.position.z = -5.35;
+        oUd.curSpeed = Math.min(oUd.curSpeed, 2.0);
+        oUd.speedMps = oUd.curSpeed;
+        STATE.speed = Math.min(STATE.speed, 6.0);
+      } else {
+        STATE.speed = Math.max(0, STATE.speed * 0.56 - 16.0);
+      }
+      if (carRig) carRig.position.x = STATE.carX;
+      STATE.carYaw *= 0.25;
+      STATE.latVel *= 0.20;
+      if (STATE.cruiseOn) STATE.cruiseOn = false;
+      STATE.jointBumpPitch = Math.max(-0.028, STATE.jointBumpPitch - 0.020);
+      STATE.carRollVel += pushDirOc * 0.16;
+      DIAG.countImpact();
+      if (STATE.warnCooldown <= 0) {
+        AUDIO.playJointThump(Math.min(1, Math.max(0.45, STATE.speed / 120)), true, false);
+        STATE.warnCooldown = 2.4;
+        UI.toast('危险！逆行正面防穿模避让已触发');
+      }
+    }
+    if (!oc.userData.passed && oc.position.z > -4) {
+      oc.userData.passed = true;
+      AUDIO.playPassBy();
+      if (Math.abs(STATE.carX - oc.userData.laneX) < 1.9 && STATE.warnCooldown <= 0) {
+        STATE.warnCooldown = 3.2; UI.toast('注意对向来车 · 请靠右行驶');
+      }
+    }
+    if (oc.position.z > 120) {
+      const newLane = P02random() < 0.5 ? -2.1 : -5.4;
+      const ocBaseSpawn = Math.max(265, Math.min(460, fogSpawnDist + openVistaExtra));
+      let newZ = -ocBaseSpawn - P02random() * 145;
+      for (let tries = 0; tries < 4; tries++) {
+        let hit = false;
+        for (let other of oncomingPool) {
+          if (other !== oc && Math.abs(other.userData.laneX - newLane) < 0.5 && Math.abs(other.position.z - newZ) < 22) {
+            newZ -= (22 + P02random() * 16);
+            hit = true;
+          }
+        }
+        if (!hit) break;
+      }
+      oc.userData.laneX = newLane;
+      oc.position.x = newLane;
+      oc.position.z = newZ;
+      assignOncomingProfile(oc.userData, newLane);
+      oc.userData.passed = false;
+    }
+  }

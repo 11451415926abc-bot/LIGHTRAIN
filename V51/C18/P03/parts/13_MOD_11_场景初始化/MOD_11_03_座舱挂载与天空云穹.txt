@@ -1,0 +1,130 @@
+  // 先初始化暗舱外部反射方向向量
+  CABIN_SHADER_UNIFORMS.uSweepDir.value    = new THREE.Vector3(0.0, 0.65, -0.76);
+  CABIN_SHADER_UNIFORMS.uSweepCol.value    = new THREE.Vector3(0.0, 0.0, 0.0);
+  CABIN_SHADER_UNIFORMS.uCarLightDir.value = new THREE.Vector3(-0.55, 0.16, -0.82);
+  CABIN_SHADER_UNIFORMS.uCarLightCol.value = new THREE.Vector3(0.0, 0.0, 0.0);
+  CABIN_SHADER_UNIFORMS.uEnvTint.value     = new THREE.Vector3(1.10, 0.98, 0.82);
+  CABIN_SHADER_UNIFORMS.uClustGlow.value   = new THREE.Vector3(0.18, 0.24, 0.34);
+  CABIN_SHADER_UNIFORMS.uRadioGlow.value   = new THREE.Vector3(0.16, 0.22, 0.30);
+  CABIN_SHADER_UNIFORMS.uPhoneGlow.value   = new THREE.Vector3(0.10, 0.22, 0.36);
+  RAIN_SHADER_UNIFORMS.uLampCol.value      = new THREE.Vector3(1.00, 0.76, 0.42);
+  // 构建高清精良 3D 驾驶舱（含真 3D 挡风玻璃与侧窗）
+  build3DCockpit();
+  // 冷蓝夜空天光 vs 暖黄街灯的电影级冷暖反差
+  hemiLight = new THREE.HemisphereLight(0x2d4368, 0x090d14, 0.66 * LIGHT_K); // V51-C1 M4：r128 legacy辐照度×π恢复（r187节点路径无×π）
+  scene.add(hemiLight);
+  // 程序化雨夜低云天穹
+  SKY_SHADER_UNIFORMS.uSkyCol.value     = new THREE.Color(0.020, 0.035, 0.070);
+  SKY_SHADER_UNIFORMS.uFogCol.value     = new THREE.Color(0.024, 0.043, 0.082);
+  SKY_SHADER_UNIFORMS.uHorizonCol.value = new THREE.Color(0.120, 0.195, 0.360);
+  CURTAIN_SHADER_UNIFORMS.uSkyCol.value = new THREE.Color(0.024, 0.043, 0.082);
+  // 天穹云层、闪电和地平线渐变用节点材质。原 GLSL 配方保留于经典路径。
+  // 色彩登记：原 toneMapped:false raw 输出 vs 节点管线统一 ACES+sRGB → 同数值偏亮＝预期校准项，同 seed A/B 对正本，不静默改数值。
+  const skyCloudMat = PILOT_NODE ? (() => {
+    const st = buildSkyTSLNodes();
+    const nm = new THREE.MeshBasicNodeMaterial({
+      side: THREE.BackSide, depthWrite: false, depthTest: true, transparent: false, fog: false
+    });
+    nm.colorNode = st.skyFn().rgb;
+    nm.name = 'lightrain_sky_tsl_c1';
+    nm.customProgramCacheKey = () => 'lightrain_sky_tsl_c1';
+    syncSkyTSLUniforms();
+    return nm;
+  })() : new THREE.ShaderMaterial({
+    uniforms: SKY_SHADER_UNIFORMS,
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: true,
+    transparent: false,
+    fog: false,
+    vertexShader: `
+varying vec3 vLocalPos;
+void main() {
+  vLocalPos = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`,
+    fragmentShader: `
+varying vec3 vLocalPos;
+uniform float uCloudPhase;
+uniform vec3 uSkyCol;
+uniform vec3 uFogCol;
+uniform vec3 uHorizonCol;
+uniform float uCloudCover;
+uniform float uCloudDark;
+uniform float uDawn;
+uniform float uLightning;
+uniform float uHorFade;
+float skyHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+float skyNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x),
+    mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float skyFbm(vec2 p) {
+  float v = 0.0;
+  v += 0.54 * skyNoise(p);
+  v += 0.30 * skyNoise(p * 2.12 + vec2(13.4, 7.1));
+  v += 0.16 * skyNoise(p * 4.35 + vec2(5.2, 21.8));
+  return v;
+}
+
+void main() {
+  vec3 dir = normalize(vLocalPos);
+  float elev = clamp(dir.y, 0.0, 1.0);
+  // 地平线以下像素被雾色 100% 锁定，直接早退跳过全部双层 FBM 云层噪声
+  if (elev <= 0.001) {
+    gl_FragColor = vec4(clamp(uFogCol, 0.0, 1.0), 1.0);
+    return;
+  }
+  // 基础夜空/破晓渐变（底部无缝融进雾色，顶部收敛至天顶色）
+  vec3 skyGrad = mix(uFogCol, uSkyCol, pow(elev, 0.62));
+  // 地平线低层城市光害 + 方向性前行霞光一体化散射
+  float lowBand = exp(-elev * 7.5) * (0.18 + 0.28 * uDawn) * (1.0 - uCloudDark * 0.60);
+  float fwdLobe = pow(max(0.0, -dir.z), 2.2) * exp(-elev * 9.0) * smoothstep(0.008, 0.09, elev) * uHorFade * 0.68;
+  skyGrad += uHorizonCol * (lowBand + fwdLobe);
+  // 透视云顶投影：低仰角云层自然压缩铺向远方地平线
+  vec2 cloudUv = dir.xz / (elev + 0.17) * 0.58;
+  vec2 drift = vec2(uCloudPhase * 1.4, -uCloudPhase * 0.85);
+  float n1 = skyFbm(cloudUv + drift);
+  float n2 = skyFbm(cloudUv * 1.85 - drift * 0.65 + vec2(4.7, 9.3));
+  float cloudShape = n1 * 0.68 + n2 * 0.32;
+  float edgeLo = mix(0.56, 0.22, uCloudCover);
+  float edgeHi = min(0.98, edgeLo + 0.34);
+  float cloudMask = smoothstep(edgeLo, edgeHi, cloudShape) * smoothstep(0.02, 0.16, elev);
+  // 云底阴沉压暗（暴雨厚重铅黑积雨云 vs 毛毛雨浅灰蓝薄云）+ 云隙城市反光微透
+  vec3 cloudBelly = mix(uSkyCol * 1.38 + vec3(0.014, 0.020, 0.030), uSkyCol * 0.42 + vec3(0.005, 0.007, 0.011), uCloudDark);
+  vec3 cloudRim   = mix(uFogCol * 1.45 + vec3(0.022, 0.032, 0.048), uFogCol * 0.82 + vec3(0.010, 0.015, 0.022), uCloudDark);
+  float rimFactor = (1.0 - smoothstep(0.18, 0.72, n2)) * (0.35 + 0.65 * exp(-elev * 3.5));
+  vec3 cloudCol = mix(cloudBelly, cloudRim, rimFactor);
+  // 远空闪电劈下时，从云层内部薄处爆出冰蓝云闪光
+  if (uLightning > 0.005) {
+    float sheet = smoothstep(0.28, 0.78, n2) * smoothstep(0.05, 0.45, elev);
+    cloudCol += vec3(0.22, 0.32, 0.48) * uLightning * (0.45 + 0.95 * sheet);
+    skyGrad  += vec3(0.08, 0.13, 0.22) * uLightning;
+  }
+  vec3 finalCol = mix(skyGrad, cloudCol, cloudMask * (0.55 + 0.42 * uCloudCover));
+  // 地平线极底部严格锁入 uFogCol，彻底消除天际接缝
+  float horSeal = 1.0 - smoothstep(0.0, 0.09, elev);
+  finalCol = mix(finalCol, uFogCol, horSeal);
+  gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
+}
+`
+  });
+  skyCloudDome = new THREE.Mesh(
+    new THREE.SphereGeometry(860, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    skyCloudMat
+  );
+  skyCloudDome.position.set(CONFIG.DEFAULT_X, -8, 0);
+  skyCloudDome.renderOrder = -10;
+  skyCloudDome.frustumCulled = false;
+  scene.add(skyCloudDome);

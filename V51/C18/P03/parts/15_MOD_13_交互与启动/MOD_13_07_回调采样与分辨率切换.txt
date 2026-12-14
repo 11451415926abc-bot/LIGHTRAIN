@@ -1,0 +1,81 @@
+        function loop(now) {
+          P17LAB.pulse(now);if(P17LAB.done||!P17LAB.live)return;
+          requestAnimationFrame(loop);
+          if (renderer && renderer.info) renderer.info.reset(); // V51-B：autoReset=false，每帧手动清零（早退帧不渲染，无影响）
+          // V48.1：闸门前采样原始 rAF 间隔（LEGACY_GATE 时不采样，_hzMinMs 恒 13.8）
+          if (!LEGACY_GATE) _sampleRefreshHz(now);
+          // V48.1：hidden/contextLost 早退也重置 last，堵封面期边缘补加（闸门分支绝不能补，会破坏跳帧累积）
+          if (document.hidden || STATE.contextLost) { last = now; _wasPaused = true; return; }
+          if (STATE.paused) { last = now; _wasPaused = true; return; }
+          if (DIAG.frozen) {
+            last = now;
+            _wasPaused = true;
+            if (DIAG._frozenDirty) {
+              DIAG._frozenDirty = false;
+              if (DIAG.wireOn && DIAG.syncWireframes) DIAG.syncWireframes();
+              renderer.render(scene, camera);
+              if (DIAG.open || DIAG.mini) {
+                DIAG.mainCalls = renderer.info.render.drawCalls; // V51-B
+                DIAG.mainTris  = renderer.info.render.triangles;
+                DIAG.totalCalls = DIAG.mainCalls;
+                DIAG.totalTris  = DIAG.mainTris;
+                DIAG.refreshUI();
+              }
+            }
+            return;
+          }
+          if (STATE.started && (!_wasStarted || _wasPaused)) {
+            // V49 SAMPLE_START_FIX：出车/恢复时若封面样本已足 30 个，立即用现有样本锁定闸门（不等满 60）
+            if (!LEGACY_GATE && !_hzLocked && _hzSamples.length >= 30) {
+              _hzSamples.sort((a, b) => a - b);
+              const med0 = _hzSamples[_hzSamples.length >> 1];
+              const hz0 = 1000 / med0;
+              _hzMinMs = (hz0 >= 118 && hz0 <= 144) ? 13.8 : med0 * 0.92;
+              _hzLocked = true;
+              _hzSamples.length = 0;
+            }
+            PERF_FPS = 60; C18Q.resetSample();
+            DIAG.recentMinFps = 60; DIAG._minFpsWin = 60; DIAG._minFpsTimer = 0;
+            DIAG._warmupSkip = 3;
+            _wasStarted = true; _wasPaused = false;
+            last = now;
+          }
+          const elapsedMs = now - last;
+          // 智能功耗帧控：封面页 25fps 冰凉待机；V48.1 驾驶期按刷新率自适应（120/144Hz 维持 13.8 锁 60/72）
+          const minMs = STATE.started ? (LEGACY_GATE ? 13.8 : _hzMinMs) : 38.0;
+          if (elapsedMs < minMs) return;
+          const dt = Math.min(0.05, elapsedMs / 1000);
+          const instFps = Math.min(60, 1000 / Math.max(1, elapsedMs));
+          PERF_FPS = Math.min(60, PERF_FPS * 0.92 + instFps * 0.08);
+          DIAG.lastFrameMs = elapsedMs;
+
+          if (DIAG._impactCd > 0) DIAG._impactCd = Math.max(0, DIAG._impactCd - dt);
+          if (STATE.started) {
+            if (instFps < DIAG._minFpsWin) DIAG._minFpsWin = instFps;
+            DIAG._minFpsTimer += dt;
+            if (DIAG._minFpsTimer >= 3.0) {
+              DIAG.recentMinFps = Math.min(PERF_FPS, DIAG._minFpsWin);
+              DIAG._minFpsWin = PERF_FPS;
+              DIAG._minFpsTimer = 0;
+            } else if (instFps < DIAG.recentMinFps) {
+              DIAG.recentMinFps = instFps;
+            }
+          }
+          last = now;
+          // V48.1：活跃累计时钟推进（未钳制 elapsed、单帧上限 250ms 防长 jank 相位跳秒；封面也累加；四个早退分支均不到此处）
+          if (!LEGACY_TIME) {
+            ANIM_TIME += Math.min(elapsedMs, 250) / 1000.0;
+            if (ANIM_TIME >= ANIM_WRAP) ANIM_TIME -= ANIM_WRAP;
+          }
+          // C18. Sample at the same point as C17. No extra render or blocking GPU readback.
+          if (STATE.started && !P17LAB.fixed) {
+            const cur=renderer.getPixelRatio();
+            const next=C18Q.step(elapsedMs,cur,Math.min(window.devicePixelRatio || 1,RENDER_PIPELINE.maxPixelRatio),ENV.shelterFactor>.05);
+            DIAG.dprCooldownSec=C18Q.cool;
+            if (next!==cur) {
+              const begin=performance.now();
+              renderer.setPixelRatio(next);
+              C18Q.resizeMs=performance.now()-begin;
+              _activeDprCap=next;
+            }
+          }
