@@ -1,0 +1,100 @@
+    <!-- 顶部极简栏 -->
+    <div id="hud-top">
+      <div class="hud-pill" id="hud-guide-pill">
+        <div class="stat-col">
+          <span class="stat-lbl" id="hud-mode-lbl">3D 驾驶舱</span>
+          <span class="stat-val warm" id="hud-guide">正在加载高清光影与车厢…</span>
+        </div>
+      </div>
+      <div class="hud-pill">
+        <div class="stat-col" style="align-items:flex-end;">
+          <span class="stat-lbl">总程 / 已送达</span>
+          <span class="stat-val"><span id="hud-km">0.0</span> km · <span id="hud-trips">0</span> 单</span>
+        </div>
+        <button class="top-btn active" id="btn-weather">中雨 ▾</button>
+        <button class="top-btn active" id="btn-radar">前车:最高 ▾</button>
+        <button class="top-btn active" id="btn-sound">音效</button>
+        <button class="top-btn" id="btn-recenter">回正</button>
+        <button class="top-btn" id="btn-full">全屏</button>
+      </div>
+    </div>
+
+    <!-- 四档下雨模式实时切换胶囊栏 -->
+    <div id="weather-bar" class="hidden">
+      <button class="w-chip" data-weather="drizzle">毛毛雨<small>薄云微润</small></button>
+      <button class="w-chip active" data-weather="moderate">中雨<small>阴沉雨夜</small></button>
+      <button class="w-chip" data-weather="heavy">大雨<small>低云雨幕</small></button>
+      <button class="w-chip" data-weather="storm">暴雨<small>雷电暗压</small></button>
+    </div>
+
+    <!-- 四档前车动态识别距离调试胶囊栏（最高=现行标准，最低=完全关闭） -->
+    <div id="radar-bar" class="hidden">
+      <button class="w-chip" data-aeb="0">完全关闭<small>不自动减速</small></button>
+      <button class="w-chip" data-aeb="1">低<small>60→13m · 极速43m</small></button>
+      <button class="w-chip" data-aeb="2">中<small>60→17m · 极速70m</small></button>
+      <button class="w-chip active" data-aeb="3">最高<small>60→21m · 极速94m</small></button>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- 轻量级 Debug 诊断入口、迷你监控条与诊断面板（默认静默零开销） -->
+    <button id="diag-trigger" type="button" aria-label="打开诊断面板"><span id="diag-dot"></span>DIAG</button>
+    <div id="diag-mini" class="hidden" role="status" aria-label="迷你性能监控条">
+      <span id="diag-mini-txt" title="点击展开完整诊断面板">FPS -- | DC --</span>
+      <button id="diag-mini-close" type="button" aria-label="关闭迷你条">×</button>
+    </div>
+    <div id="diag-panel" class="hidden" role="dialog" aria-label="LIGHTRAIN 诊断面板">
+      <div class="diag-head">
+        <span class="diag-title" id="diag-title">DIAG</span>
+        <div class="diag-actions">
+          <button class="diag-btn primary" id="diag-btn-startlog" type="button">导出开局</button>
+          <button class="diag-btn primary" id="diag-btn-copy" type="button">复制报告</button>
+          <button class="diag-btn" id="diag-btn-mini" type="button">迷你</button>
+          <button class="diag-btn" id="diag-btn-freeze" type="button">定格</button>
+          <button class="diag-btn" id="diag-btn-wire" type="button">线框:关</button>
+          <button class="diag-btn" id="diag-btn-refresh" type="button">刷新</button>
+          <button class="diag-btn" id="diag-btn-close" type="button">关闭</button>
+        </div>
+      </div>
+      <pre id="diag-body">点击刷新或等待 0.5s 采样…</pre>
+    </div>
+
+
+    <!-- 底部极简车规矢量操控 -->
+    <div id="controls-bar">
+      <div class="ctrl-cluster ctrl-steer-group">
+        <div class="steer-btn" id="btn-left" aria-label="向左转向">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16.5 6.5L9 14l7.5 7.5"/>
+            <path d="M21 9.5L16.5 14l4.5 4.5" opacity="0.42"/>
+          </svg>
+        </div>
+        <div class="steer-btn" id="btn-right" aria-label="向右转向">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11.5 6.5L19 14l-7.5 7.5"/>
+            <path d="M7 9.5L11.5 14 7 18.5" opacity="0.42"/>
+          </svg>
+        </div>
+      </div>
+      <div class="ctrl-cluster ctrl-pedal-group">
+        <div class="pedal pedal-brake" id="btn-brake" aria-label="刹车">
+          <svg viewBox="0 0 36 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 4.5C15 2.5 21 2.5 26 4.5" opacity="0.48"/>
+            <rect x="4.5" y="9" width="27" height="17" rx="4.5"/>
+            <line x1="9.5" y1="14.2" x2="26.5" y2="14.2" opacity="0.62"/>
+            <line x1="9.5" y1="18.2" x2="26.5" y2="18.2" opacity="0.62"/>
+            <line x1="11.5" y1="22.2" x2="24.5" y2="22.2" opacity="0.42"/>
+          </svg>
+        </div>
+        <div class="pedal pedal-gas" id="btn-gas" aria-label="油门">
+          <svg viewBox="0 0 32 46" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 8.5L16 3.5l5 5" opacity="0.58"/>
+            <path d="M9.5 13.5h13a3.5 3.5 0 0 1 3.4 4.2l-2.6 21.8a3.2 3.2 0 0 1-3.2 2.8h-8.2a3.2 3.2 0 0 1-3.2-2.8L6.1 17.7a3.5 3.5 0 0 1 3.4-4.2z"/>
+            <line x1="12.5" y1="19" x2="11.8" y2="36.5" opacity="0.45"/>
+            <line x1="16"   y1="18.5" x2="16"  y2="37"   opacity="0.65"/>
+            <line x1="19.5" y1="19" x2="20.2" y2="36.5" opacity="0.45"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+

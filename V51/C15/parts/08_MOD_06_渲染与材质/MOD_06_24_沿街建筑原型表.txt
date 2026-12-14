@@ -1,0 +1,151 @@
+/* 16 原型广东城市沿街建筑规格表（4 档位，体型与品类强绑定，总池 123 栋） */
+const BUILDING_TYPES = [
+  // ==================== 档位 A：独立低矮封顶建筑（1–2 层，绝不往上叠盖楼体） ====================
+  {
+    id: 'convenience_solo', tier: 'A', spanSlots: 1, poolCount: 5, cooldown: 5,
+    signBg: '#0c2744', signFg: '#eef9ff', accent: '#38bdf8', glowHex: 0xa6e1ff, shopInt: 1.85, emitShopLight: true,
+    minH: 4.5, maxH: 4.9, groundH: 4.6, bwMin: 10.8, bwMax: 12.0, bdMin: 12.0, bdMax: 13.2, frontMin: 18.2, frontMax: 18.8,
+    shopMode: 0.0, wallMode: 4.0, shopVariants: 3, wallVariants: 0,
+    hasCore: true, hasParapet: true, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'gas_station', tier: 'A', spanSlots: 2, poolCount: 3, cooldown: 14,
+    signBg: '#991b1b', signFg: '#ffffff', accent: '#f59e0b', glowHex: 0xffe4b8, shopInt: 1.95, emitShopLight: true,
+    minH: 7.2, maxH: 7.6, groundH: 0, bwMin: 14.8, bwMax: 15.8, bdMin: 26.8, bdMax: 28.0, frontMin: 21.0, frontMax: 21.6,
+    shopMode: 0.0, wallMode: 4.0, shopVariants: 0, wallVariants: 0,
+    hasCore: false, hasParapet: false, hasAwning: false, hasAo: false, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'ev_supercharger', tier: 'A', spanSlots: 1, poolCount: 4, cooldown: 5,
+    signBg: '#0a2936', signFg: '#cffafe', accent: '#22d3ee', glowHex: 0x7ceeff, shopInt: 1.55, emitShopLight: true,
+    minH: 4.7, maxH: 5.0, groundH: 0, bwMin: 11.5, bwMax: 12.6, bdMin: 13.4, bdMax: 14.4, frontMin: 19.2, frontMax: 20.0,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 0, wallVariants: 0,
+    hasCore: false, hasParapet: false, hasAwning: false, hasAo: false, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'auto_repair', tier: 'A', spanSlots: 1, poolCount: 4, cooldown: 5,
+    signBg: '#162c52', signFg: '#fef08a', accent: '#eab308', glowHex: 0xd8e8ff, shopInt: 1.50, emitShopLight: true,
+    minH: 5.0, maxH: 5.5, groundH: 5.2, bwMin: 11.0, bwMax: 12.4, bdMin: 12.6, bdMax: 13.6, frontMin: 18.6, frontMax: 19.4,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 2, wallVariants: 0,
+    hasCore: true, hasParapet: true, hasAwning: true, hasAo: true, awningDepth: 1.7,
+    vertSign: null
+  },
+  {
+    id: 'daipaidong', tier: 'A', spanSlots: 1, poolCount: 4, cooldown: 5,
+    signBg: '#4c1111', signFg: '#fde68a', accent: '#f97316', glowHex: 0xffae5c, shopInt: 1.95, emitShopLight: true,
+    minH: 4.6, maxH: 5.2, groundH: 4.8, bwMin: 10.4, bwMax: 11.8, bdMin: 12.2, bdMax: 13.4, frontMin: 18.2, frontMax: 18.8,
+    shopMode: 0.0, wallMode: 4.0, shopVariants: 2, wallVariants: 0,
+    hasCore: true, hasParapet: true, hasAwning: true, hasAo: true, awningDepth: 2.3,
+    vertSign: null
+  },
+  {
+    id: 'utility_kiosk', tier: 'A', spanSlots: 1, poolCount: 2, cooldown: 5,
+    signBg: '#1e293b', signFg: '#cbd5e1', accent: '#64748b', glowHex: 0x2a3b52, shopInt: 0.35, emitShopLight: false,
+    minH: 3.8, maxH: 4.4, groundH: 4.0, bwMin: 8.6, bwMax: 9.8, bdMin: 9.4, bdMax: 10.8, frontMin: 19.0, frontMax: 19.8,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 2, wallVariants: 0,
+    hasCore: true, hasParapet: true, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+
+  // ==================== 档位 B：中低层广东老城与城中村街区（3–7 层） ====================
+  {
+    id: 'qilou_shophouse', tier: 'B', spanSlots: 1, poolCount: 13, cooldown: 1,
+    signBg: '#421310', signFg: '#ffefc2', accent: '#f59e0b', glowHex: 0xffb866, shopInt: 1.75, emitShopLight: true,
+    minH: 11.6, maxH: 16.4, groundH: 4.3, bwMin: 11.8, bwMax: 13.4, bdMin: 13.6, bdMax: 14.6, frontMin: 18.1, frontMax: 18.5,
+    shopMode: 0.0, wallMode: 0.0, shopVariants: 3, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: { text: '老字号茶楼', bg: '#3c1210', fg: '#fde68a', border: '#f59e0b' }
+  },
+  {
+    id: 'handshake_village', tier: 'B', spanSlots: 1, poolCount: 15, cooldown: 1,
+    signBg: '#1c2434', signFg: '#f8e6bd', accent: '#38bdf8', glowHex: 0xffc67d, shopInt: 1.50, emitShopLight: true,
+    minH: 19.5, maxH: 24.5, groundH: 4.2, bwMin: 11.2, bwMax: 12.8, bdMin: 13.8, bdMax: 14.6, frontMin: 18.1, frontMax: 18.6,
+    shopMode: 0.0, wallMode: 1.0, shopVariants: 3, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: true, hasAo: true, awningDepth: 1.5,
+    vertSign: { text: '隆江猪脚饭', bg: '#2e1510', fg: '#ffdf9e', border: '#f97316' }
+  },
+  {
+    id: 'budget_hotel', tier: 'B', spanSlots: 1, poolCount: 7, cooldown: 4,
+    signBg: '#132642', signFg: '#fef3c7', accent: '#60a5fa', glowHex: 0xbcd8ff, shopInt: 1.55, emitShopLight: true,
+    minH: 16.5, maxH: 22.5, groundH: 4.5, bwMin: 12.0, bwMax: 13.8, bdMin: 13.0, bdMax: 14.0, frontMin: 18.3, frontMax: 19.0,
+    shopMode: 1.0, wallMode: 0.0, shopVariants: 2, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: true, hasAo: true, awningDepth: 1.8,
+    vertSign: { text: '城市快捷酒店', bg: '#102440', fg: '#fef3c7', border: '#60a5fa' }
+  },
+  {
+    id: 'old_cinema_clinic', tier: 'B', spanSlots: 1, poolCount: 7, cooldown: 4,
+    signBg: '#0b2b22', signFg: '#d1fae5', accent: '#34d399', glowHex: 0x8be8cc, shopInt: 1.80, emitShopLight: true,
+    minH: 14.5, maxH: 21.0, groundH: 4.3, bwMin: 11.5, bwMax: 13.6, bdMin: 12.8, bdMax: 13.8, frontMin: 18.2, frontMax: 18.9,
+    shopMode: 0.0, wallMode: 0.0, shopVariants: 3, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: true, hasAo: true, awningDepth: 2.0,
+    vertSign: { text: '24H大药房', bg: '#092920', fg: '#d1fae5', border: '#34d399' }
+  },
+
+  // ==================== 档位 C：中高层现代都市与新城建筑（8–18 层） ====================
+  {
+    id: 'cbd_glass_tower', tier: 'C', spanSlots: 1, poolCount: 17, cooldown: 1, isGlassTower: true,
+    signBg: '#0e192d', signFg: '#dbeafe', accent: '#60a5fa', glowHex: 0x9ec8ff, shopInt: 1.25, emitShopLight: true,
+    minH: 34.0, maxH: 54.0, groundH: 6.0, bwMin: 13.5, bwMax: 15.8, bdMin: 13.2, bdMax: 14.2, frontMin: 19.0, frontMax: 20.2,
+    shopMode: 1.0, wallMode: 0.0, shopVariants: 2, wallVariants: 2,
+    hasCore: true, hasParapet: false, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'shopping_mall', tier: 'C', spanSlots: 1, poolCount: 8, cooldown: 3,
+    signBg: '#1c1530', signFg: '#f8fafc', accent: '#a78bfa', glowHex: 0xc4b5fd, shopInt: 1.85, emitShopLight: true,
+    minH: 24.0, maxH: 34.0, groundH: 6.2, bwMin: 14.0, bwMax: 15.8, bdMin: 13.8, bdMax: 14.6, frontMin: 19.2, frontMax: 20.2,
+    shopMode: 1.0, wallMode: 2.0, shopVariants: 2, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'modern_residential', tier: 'C', spanSlots: 1, poolCount: 15, cooldown: 1,
+    signBg: '#1c212b', signFg: '#f1e4c8', accent: '#eab308', glowHex: 0xffd194, shopInt: 1.35, emitShopLight: true,
+    minH: 28.0, maxH: 46.0, groundH: 4.5, bwMin: 12.5, bwMax: 14.6, bdMin: 13.0, bdMax: 14.0, frontMin: 18.8, frontMax: 19.8,
+    shopMode: 0.0, wallMode: 3.0, shopVariants: 2, wallVariants: 2,
+    hasCore: true, hasParapet: true, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+
+  // ==================== 档位 D：城市留白与呼吸地块（低暗克制，绝不强行照亮车厢） ====================
+  {
+    id: 'open_parking', tier: 'D', spanSlots: 1, poolCount: 6, cooldown: 5,
+    signBg: '#10294a', signFg: '#e0f2fe', accent: '#38bdf8', glowHex: 0x1c283a, shopInt: 0.25, emitShopLight: false,
+    minH: 6.4, maxH: 6.8, groundH: 0, bwMin: 13.6, bwMax: 14.4, bdMin: 14.2, bdMax: 14.6, frontMin: 18.4, frontMax: 18.8,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 0, wallVariants: 0,
+    hasCore: false, hasParapet: false, hasAwning: false, hasAo: false, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'construction_lot', tier: 'D', spanSlots: 1, poolCount: 7, cooldown: 5,
+    signBg: '#123a6b', signFg: '#ffffff', accent: '#facc15', glowHex: 0x1c283a, shopInt: 0.20, emitShopLight: false,
+    minH: 2.6, maxH: 2.8, groundH: 0, bwMin: 13.2, bwMax: 14.0, bdMin: 14.2, bdMax: 14.6, frontMin: 18.3, frontMax: 18.8,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 0, wallVariants: 0,
+    hasCore: false, hasParapet: false, hasAwning: false, hasAo: true, awningDepth: 0,
+    vertSign: null
+  },
+  {
+    id: 'pocket_park', tier: 'D', spanSlots: 1, poolCount: 6, cooldown: 5,
+    signBg: '#122b20', signFg: '#bbf7d0', accent: '#4ade80', glowHex: 0x1c283a, shopInt: 0.20, emitShopLight: false,
+    minH: 3.8, maxH: 4.4, groundH: 0, bwMin: 13.2, bwMax: 14.2, bdMin: 14.0, bdMax: 14.6, frontMin: 18.4, frontMax: 19.0,
+    shopMode: 2.0, wallMode: 4.0, shopVariants: 0, wallVariants: 0,
+    hasCore: false, hasParapet: false, hasAwning: false, hasAo: false, awningDepth: 0,
+    vertSign: null
+  }
+];
+
+const createVerticalSignTex = (text, bg, fg, borderCol) => mkTex(128, 384, g => {
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 384);
+  g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(10, 10, 108, 364);
+  g.strokeStyle = borderCol; g.lineWidth = 8; g.strokeRect(6, 6, 116, 372);
+  g.fillStyle = fg;
+  const chars = text.split('');
+  const fontSize = chars.length >= 6 ? 38 : (chars.length === 5 ? 42 : 48);
+  g.font = `bold ${fontSize}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const step = 316 / Math.max(1, chars.length);
+  for (let idx = 0; idx < chars.length; idx++) g.fillText(chars[idx], 64, 42 + step * (idx + 0.45));
+});
+

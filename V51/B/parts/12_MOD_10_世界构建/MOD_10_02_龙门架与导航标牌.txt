@@ -1,0 +1,158 @@
+/* 城市跨街高架龙门反光指路牌 */
+function createHighwayGantryObject() {
+  const g = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x262f3d, roughness: 0.44, metalness: 0.72, envMapIntensity: 0.90 });
+  // 1. 两侧人行道缘镀锌钢构立柱 + 顶桁架双横梁 + 牌背实体壳
+  const parts = [];
+  const m4 = (x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Matrix4().makeTranslation(x, y, z);
+    if (rx) m.multiply(new THREE.Matrix4().makeRotationX(rx));
+    if (ry) m.multiply(new THREE.Matrix4().makeRotationY(ry));
+    if (rz) m.multiply(new THREE.Matrix4().makeRotationZ(rz));
+    return m;
+  };
+  const colGeo    = new THREE.CylinderGeometry(0.24, 0.28, 7.9, 10);
+  const footGeo   = new THREE.BoxGeometry(0.92, 0.56, 0.92);
+  const beamGeo   = new THREE.BoxGeometry(18.9, 0.26, 0.34);
+  const strutGeo  = new THREE.BoxGeometry(0.11, 0.88, 0.14);
+  const backGeo   = new THREE.BoxGeometry(9.75, 2.15, 0.14);
+  const visorGeo  = new THREE.BoxGeometry(0.42, 0.08, 0.48);
+  // 立柱设于 |x|=9.25
+  [-9.25, 9.25].forEach(sx => {
+    parts.push({ geo: colGeo,  matrix: m4(sx, 4.15, 0) });
+    parts.push({ geo: footGeo, matrix: m4(sx, 0.48, 0) });
+  });
+  parts.push({ geo: beamGeo, matrix: m4(0, 6.82, 0) });
+  parts.push({ geo: beamGeo, matrix: m4(0, 7.62, 0) });
+  for (let x = -8.2; x <= 8.3; x += 2.05) {
+    parts.push({ geo: strutGeo, matrix: m4(x, 7.22, 0, 0, 0, 0.45) });
+    parts.push({ geo: strutGeo, matrix: m4(x, 7.22, 0, 0, 0, -0.45) });
+  }
+  parts.push({ geo: backGeo, matrix: m4(3.45, 7.22, 0.24) });
+  [-0.1, 3.45, 7.0].forEach(lx => parts.push({ geo: visorGeo, matrix: m4(lx, 8.32, 0.46) }));
+  const trussMesh = new THREE.Mesh(mergeStaticGeos(parts), steelMat);
+  [colGeo, footGeo, beamGeo, strutGeo, backGeo, visorGeo].forEach(gg => gg.dispose());
+  g.add(trussMesh);
+  // 2. 国标蓝底白字反光大牌
+  const signCanvas = document.createElement('canvas'); signCanvas.width = 768; signCanvas.height = 160;
+  const signCtx = signCanvas.getContext('2d');
+  const signTex = mkDynTex(signCanvas, true);
+  const signMat = new THREE.MeshStandardMaterial({
+    map: signTex,
+    emissive: 0xdbeafe,
+    emissiveMap: signTex,
+    emissiveIntensity: 0.48,
+    roughness: 0.34,
+    metalness: 0.14
+  });
+  signMat.userData.baseEmissive = 0.48;
+  if (SHARED.emissiveMats) SHARED.emissiveMats.push(signMat);
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.55, 1.98), signMat);
+  signMesh.position.set(3.45, 7.22, 0.325);
+  g.add(signMesh);
+  freezeStaticSubtree(g, null, false);
+  scene.add(g);
+  return { group: g, worldZ: -9999, signCanvas, signCtx, signTex, lastKey: '' };
+}
+
+function updateHighwayGantrySign(G, mainText, subText, distTag, badgeBg = '#0f4c81', accentHex = '#fde047') {
+  if (!G || !G.signCtx) return;
+  const key = mainText + '|' + subText + '|' + distTag + '|' + badgeBg;
+  if (G.lastKey === key) return;
+  G.lastKey = key;
+  const c = G.signCtx, w = G.signCanvas.width, h = G.signCanvas.height;
+  c.fillStyle = '#08326a'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#f8fafc'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
+  c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 2; c.strokeRect(15, 15, w - 30, h - 30);
+  // 左上路线编号小徽标
+  rRectPath(c, 26, 24, 114, 42, 8);
+  c.fillStyle = badgeBg; c.fill();
+  c.strokeStyle = '#e2e8f0'; c.lineWidth = 2.5; c.stroke();
+  c.fillStyle = '#ffffff'; c.font = 'bold 23px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('G15 快速', 83, 46);
+  // 主目的地大字
+  c.textAlign = 'left';
+  c.fillStyle = '#ffffff'; c.font = 'bold 42px sans-serif';
+  c.fillText(mainText, 156, 48, 416);
+  // 右上距离胶囊
+  rRectPath(c, w - 182, 24, 156, 44, 8);
+  c.fillStyle = 'rgba(6, 18, 38, 0.72)'; c.fill();
+  c.strokeStyle = accentHex; c.lineWidth = 2.5; c.stroke();
+  c.fillStyle = accentHex; c.font = 'bold 26px monospace'; c.textAlign = 'center';
+  c.fillText(distTag, w - 104, 47, 146);
+  // 下排提示副标（限定 maxWidth=430 严密避让右侧双车道箭头）
+  c.textAlign = 'left';
+  c.fillStyle = '#bfdbfe'; c.font = 'bold 21px sans-serif';
+  c.fillText(subText, 30, 108, 430);
+  const drawDownArrow = (ax) => {
+    c.fillStyle = '#ffffff';
+    c.fillRect(ax - 7, 92, 14, 24);
+    c.beginPath(); c.moveTo(ax - 22, 114); c.lineTo(ax + 22, 114); c.lineTo(ax, 142); c.closePath(); c.fill();
+  };
+  drawDownArrow(498);
+  drawDownArrow(660);
+  G.signTex.needsUpdate = true;
+}
+
+function placeHighwayGantry(minZ) {
+  if (!gantryObj) return;
+  const tunStart = tunnelObj ? tunnelObj.zone.startZ : 1e9;
+  const brStart  = bridgeObj ? bridgeObj.zone.startZ : 1e9;
+  const dTun = tunStart - minZ;
+  const dBr  = brStart - minZ;
+  // 1. 先选定目标锚点并完成全部避让（桥隧 ±95m / 港湾 / 红绿灯 / 站台），再按最终落点决定牌面文案，杜绝距离与标题错配
+  let z = minZ + 560 + VRAND() * 240;
+  if (dTun > 380 && dTun < 1100 && dTun <= dBr) z = tunStart - 340;
+  else if (dBr > 400 && dBr < 1150) z = brStart - 360;
+  for (let tries = 0; tries < 24; tries++) {
+    let bad = false;
+    for (let i = 0; i < ENV.shelterZones.length; i++) {
+      const sz = ENV.shelterZones[i];
+      if (z >= sz.startZ - 95 && z <= sz.endZ + 95) { z = sz.endZ + 115; bad = true; break; }
+    }
+    if (!bad) {
+      for (let i = 0; i < ENV.bridgeZones.length; i++) {
+        const bz = ENV.bridgeZones[i];
+        if (z >= bz.startZ - 95 && z <= bz.endZ + 95) { z = bz.endZ + 115; bad = true; break; }
+      }
+    }
+    if (!bad) {
+      for (let i = 0; i < bayPool.length; i++) if (Math.abs(z - bayPool[i].worldZ) < 80) { z += 90; bad = true; break; }
+    }
+    if (!bad) {
+      for (let i = 0; i < crosswalkPool.length; i++) if (Math.abs(z - crosswalkPool[i].worldZ) < 75) { z += 85; bad = true; break; }
+    }
+    if (!bad) {
+      for (let i = 0; i < stationPool.length; i++) if (Math.abs(z - stationPool[i].worldZ) < 55) { z += 65; bad = true; break; }
+    }
+    if (!bad) break;
+  }
+  gantryObj.worldZ = z;
+  // 2. 基于最终 worldZ 与前方隧道/大桥的真实距离，统一生成精准牌面文案与配色
+  const gapTun = tunStart - z;
+  const gapBr  = brStart - z;
+  let mainText, subText, distTag, badgeBg, accentHex;
+  if (tunnelObj && gapTun >= 95 && gapTun <= 580 && (gapBr < 95 || gapTun <= gapBr)) {
+    mainText  = tunnelObj.name || '前方长隧道';
+    subText   = `全长 ${formatDistLen(tunnelObj.curLen)} · 隧道内请开启近光灯`;
+    distTag   = `前方 ${Math.round(gapTun / 10) * 10}m`;
+    badgeBg   = '#b45309';
+    accentHex = '#fcd34d';
+  } else if (bridgeObj && gapBr >= 95 && gapBr <= 620) {
+    mainText  = bridgeObj.name || '跨海大桥';
+    subText   = `全长 ${formatDistLen(bridgeObj.curLen)} · 注意跨海横风`;
+    distTag   = `前方 ${Math.round(gapBr / 10) * 10}m`;
+    badgeBg   = '#0369a1';
+    accentHex = '#7dd3fc';
+  } else {
+    const nextDistId = (DISTRICT_MGR.queue && DISTRICT_MGR.queue.length) ? DISTRICT_MGR.queue[0] : DISTRICT_MGR.currentId;
+    const nd = DISTRICTS[nextDistId] || ENV.district || DISTRICTS.oldtown;
+    mainText  = `${nd.name} 方向`;
+    subText   = '滨海城市快速路 · 湿滑路面请保持车距';
+    distTag   = '直行畅通';
+    badgeBg   = '#15803d';
+    accentHex = '#86efac';
+  }
+  updateHighwayGantrySign(gantryObj, mainText, subText, distTag, badgeBg, accentHex);
+}
+

@@ -1,0 +1,417 @@
+// V51C1 #13 核心保真批：路面湿反射 TSL 节点材质构建器（原 GLSL 2790–3126 全语义等价移植，纯 TSL Fn 路线）。
+// glslFn 在 WebGPU 后端走 WGSL 解析器必炸（已核验两构建）→放弃官方转译器，逐行手工 TSL 等价。
+// 跨槽共享中间量用 property（全局命名变量）：colorNode 默认层首建，roughness/normal/emissive 槽读同名变量（getVarFromNode 机制已核验）。
+// 已知微差登记（归#15校准，禁静默改数值）：getRoughness 固有下限0.045＋geometryRoughness（水坑镜面略钝）；P6 planar 未接（C2议题，默认关零行为差）。
+let ROAD_TSL_CACHE = null;
+function buildRoadTSLNodes(roughTex) {
+  if (ROAD_TSL_CACHE) return ROAD_TSL_CACHE;
+  const T = window.TSL;
+  const U = ROAD_SHADER_UNIFORMS;
+  if (!U.uLampCol.value) U.uLampCol.value = new THREE.Vector3(1.0, 0.67, 0.28);
+  if (!U.uTunLightCol.value) U.uTunLightCol.value = new THREE.Vector3(0.86, 0.91, 0.98);
+  if (!U.uNpcTail0.value) { U.uNpcTail0.value = new THREE.Vector4(0, -999, 0, 0); U.uNpcTail1.value = new THREE.Vector4(0, -999, 0, 0); U.uNpcHead0.value = new THREE.Vector4(0, -999, 0, 0); U.uNpcHead1.value = new THREE.Vector4(0, -999, 0, 0); }
+  const n = {
+    uTime: T.uniform(U.uTime.value), uRain: T.uniform(U.uRain.value), uWetness: T.uniform(U.uWetness.value),
+    uCarX: T.uniform(U.uCarX.value), uCarCos: T.uniform(U.uCarCos.value), uCarSin: T.uniform(U.uCarSin.value),
+    uAfsX: T.uniform(U.uAfsX.value), uHeadlightOn: T.uniform(U.uHeadlightOn.value), uHighBeam: T.uniform(U.uHighBeam.value),
+    uTunStartRel: T.uniform(U.uTunStartRel.value), uTunEndRel: T.uniform(U.uTunEndRel.value),
+    uBridgeStartRel: T.uniform(U.uBridgeStartRel.value), uBridgeEndRel: T.uniform(U.uBridgeEndRel.value),
+    uBrTowerZ0: T.uniform(U.uBrTowerZ0.value), uBrTowerCount: T.uniform(U.uBrTowerCount.value),
+    uStationRelZ: T.uniform(U.uStationRelZ.value), uDawn: T.uniform(U.uDawn.value), uNeonBias: T.uniform(U.uNeonBias.value),
+    uCarZRaw: T.uniform(U.uCarZRaw.value), uP1: T.uniform(U.uP1.value), uP4: T.uniform(U.uP4.value),
+    uLampCol: T.uniform(U.uLampCol.value, 'vec3'), uTunLightCol: T.uniform(U.uTunLightCol.value, 'vec3'),
+    uNpcTail0: T.uniform(U.uNpcTail0.value, 'vec4'), uNpcTail1: T.uniform(U.uNpcTail1.value, 'vec4'),
+    uNpcHead0: T.uniform(U.uNpcHead0.value, 'vec4'), uNpcHead1: T.uniform(U.uNpcHead1.value, 'vec4'),
+    roughTex: T.texture(roughTex)
+  };
+  // ===== helper Fn（逐行等价 GROUND_COMMON_GLSL 2693–2776 ＋ hook 内 2841–2870）=====
+  const lrSq = T.Fn(([x]) => x.mul(x));
+  const lrPow8 = T.Fn(([x]) => { const x2 = x.mul(x); const x4 = x2.mul(x2); return x4.mul(x4); });
+  const lrHash21 = T.Fn(([p]) => {
+    const q = T.fract(p.mul(T.vec2(123.34, 456.21))).toVar();
+    q.addAssign(T.dot(q, q.add(45.32)));
+    return T.fract(q.x.mul(q.y));
+  });
+  const lrNoise2 = T.Fn(([p]) => {
+    const i = T.floor(p).toVar();
+    const f = T.fract(p).toVar();
+    f.assign(f.mul(f).mul(T.float(3.0).sub(f.mul(2.0))));
+    const a = lrHash21(i), b = lrHash21(i.add(T.vec2(1.0, 0.0))), c = lrHash21(i.add(T.vec2(0.0, 1.0))), d = lrHash21(i.add(T.vec2(1.0, 1.0)));
+    return T.mix(T.mix(a, b, f.x), T.mix(c, d, f.x), f.y);
+  });
+  const lrRippleCell = T.Fn(([uv, t, camDist]) => {
+    const id = T.floor(uv);
+    const gv = T.fract(uv).sub(0.5);
+    const nn = lrHash21(id);
+    const phase = T.fract(t.mul(0.92).add(nn));
+    const offs = T.vec2(T.fract(nn.mul(31.7)).sub(0.5), T.fract(nn.mul(73.1)).sub(0.5)).mul(0.44);
+    const d = gv.sub(offs);
+    const dist = T.length(d);
+    const rad = phase.mul(0.44);
+    const rw = T.float(0.036).add(camDist.mul(0.0012));
+    const env = T.smoothstep(0.0, 0.07, phase).mul(T.pow(T.float(1.0).sub(phase), 1.45));
+    const ring1 = T.exp(lrSq(dist.sub(rad).div(rw)).negate());
+    const ring2 = T.exp(lrSq(dist.sub(T.max(0.0, rad.sub(0.11))).div(rw.mul(1.15))).negate()).mul(0.48).mul(T.smoothstep(0.18, 0.35, phase));
+    const slope1 = dist.sub(rad).div(rw.mul(rw).add(0.001)).negate().mul(ring1).mul(0.055);
+    const slope2 = dist.sub(T.max(0.0, rad.sub(0.11))).div(rw.mul(rw).add(0.001)).negate().mul(ring2).mul(0.04);
+    const dir = d.div(dist.add(0.012));
+    const grad = dir.mul(slope1.add(slope2)).mul(env);
+    const crest = ring1.add(ring2.mul(0.65)).mul(env);
+    const splash = T.exp(dist.mul(dist).mul(165.0).negate()).mul(T.float(1.0).sub(T.smoothstep(0.0, 0.14, phase))).mul(T.smoothstep(0.0, 0.025, phase));
+    return T.vec4(grad.x, grad.y, crest, splash);
+  });
+  const lrSampleRipples = T.Fn(([worldXZ, t, camDist]) => {
+    const r1 = lrRippleCell(worldXZ.mul(0.82), t, camDist);
+    const r2 = lrRippleCell(worldXZ.mul(1.38).add(T.vec2(19.4, 7.2)), t.mul(1.16).add(0.37), camDist);
+    const r3 = lrRippleCell(worldXZ.mul(2.15).add(T.vec2(5.7, 29.3)), t.mul(1.34).add(0.71), camDist);
+    const g = r1.xy.add(r2.xy.mul(0.78)).add(r3.xy.mul(T.mix(0.48, 0.62, n.uP4)));
+    const c = T.min(T.mix(1.35, 1.5, n.uP4), r1.z.add(r2.z.mul(0.82)).add(r3.z.mul(0.55)));
+    const s = T.min(1.2, r1.w.add(r2.w.mul(0.90)).add(r3.w.mul(0.75)));
+    return T.vec4(g.x, g.y, c, s);
+  });
+  const lrEvalHeadlightBeam = T.Fn(([worldXZ]) => {
+    const dx = worldXZ.x.sub(n.uCarX);
+    const dz = worldXZ.y; // 原 GLSL 传入 vRoadWorldPos.xz，y 分量=世界 z（未减 uCarZ），照抄
+    const lx = dx.mul(n.uCarCos).sub(dz.mul(n.uCarSin));
+    const lz = dx.mul(n.uCarSin).add(dz.mul(n.uCarCos));
+    const ahead = lz.negate();
+    const afs = n.uAfsX.mul(T.min(1.0, ahead.div(42.0)));
+    const ax = lx.sub(afs);
+    const nearW = T.float(0.88).add(ahead.mul(0.105));
+    const dualCore = T.exp(lrSq(ax.add(0.72).div(nearW)).negate()).add(T.exp(lrSq(ax.sub(0.72).div(nearW)).negate()));
+    const latW = T.float(1.85).add(ahead.mul(T.float(0.145).add(n.uHighBeam.mul(0.032))));
+    const widePool = T.exp(lrSq(ax.sub(0.55).div(latW)).negate());
+    const lat = T.min(1.35, dualCore.mul(0.62).add(widePool.mul(0.72)));
+    const asym = T.smoothstep(-0.45, 2.55, ax);
+    const lowCut = T.mix(46.0, 74.0, asym);
+    const cutDist = T.mix(lowCut, 136.0, n.uHighBeam).mul(T.mix(0.32, 1.0, T.smoothstep(0.30, 0.75, n.uHeadlightOn)));
+    const nearOn = T.smoothstep(2.2, 6.2, ahead);
+    const atten = T.float(1.0).div(T.float(1.0).add(ahead.mul(ahead).mul(T.mix(0.00135, 0.00044, n.uHighBeam))));
+    const cutMask = T.float(1.0).sub(T.smoothstep(cutDist.mul(0.76), cutDist.mul(1.06), ahead));
+    const gain = n.uHeadlightOn.mul(T.float(1.0).add(n.uHighBeam.mul(0.58)));
+    const beamDiff = lat.mul(nearOn).mul(atten).mul(cutMask).mul(gain);
+    const beamSpec = dualCore.mul(0.68).add(widePool.mul(0.45)).mul(nearOn).mul(atten).mul(cutMask).mul(gain);
+    const fringe = T.exp(lrSq(ahead.sub(cutDist.mul(0.92)).div(cutDist.mul(0.075))).negate()).mul(lat).mul(atten).mul(T.float(1.0).sub(n.uHighBeam)).mul(T.smoothstep(0.5, 0.9, n.uHeadlightOn));
+    const valid = n.uHeadlightOn.greaterThanEqual(0.01).and(ahead.greaterThanEqual(2.2)).and(ahead.lessThanEqual(155.0));
+    return T.select(valid, T.vec3(beamDiff, beamSpec, fringe), T.vec3(0.0, 0.0, 0.0));
+  });
+  const lrTirePair = T.Fn(([rx, center]) => {
+    const dl = T.abs(rx.sub(center.sub(0.78)));
+    const dr = T.abs(rx.sub(center.add(0.78)));
+    return T.max(T.exp(dl.mul(dl).mul(20.0).negate()), T.exp(dr.mul(dr).mul(20.0).negate()));
+  });
+  const lrCalcTunnelTireWet = T.Fn(([rx, wz, dIn, dOut]) => {
+    const tracks = T.max(T.max(lrTirePair(rx, -5.40), lrTirePair(rx, -2.05)), T.max(lrTirePair(rx, 1.95), lrTirePair(rx, 5.05)));
+    const entryWet = T.float(1.0).sub(T.smoothstep(12.0, 225.0, dIn));
+    const exitWet = T.float(1.0).sub(T.smoothstep(0.0, 42.0, dOut)).mul(0.56);
+    const depthWet = T.clamp(T.max(0.10, T.max(entryWet, exitWet)), 0.0, 1.0);
+    const entryDrops = T.float(1.0).sub(T.smoothstep(4.0, 26.0, dIn)).mul(T.smoothstep(0.68, 0.88, lrNoise2(T.vec2(rx.mul(1.6), wz.mul(0.65))))).mul(0.55);
+    const stain = T.float(0.56).add(lrNoise2(T.vec2(rx.mul(1.8), wz.mul(0.22))).mul(0.44));
+    const micro = T.float(0.72).add(lrNoise2(T.vec2(rx.mul(6.2), wz.mul(0.88))).mul(0.28));
+    return T.clamp(T.max(tracks.mul(depthWet).mul(stain).mul(micro), entryDrops), 0.0, 1.0);
+  });
+  const lrVehicleDualStreak = T.Fn(([rx, ahead, carInfo, trailLen, widthInv]) => {
+    const dz = carInfo.y.sub(ahead);
+    const lon = T.smoothstep(-1.6, 1.2, dz).mul(T.exp(T.max(0.0, dz).div(trailLen.mul(0.36)).negate()));
+    const spread = T.float(1.0).add(T.max(0.0, dz).mul(0.022));
+    const dL = rx.sub(carInfo.x.sub(0.66)).mul(widthInv).div(spread);
+    const dR = rx.sub(carInfo.x.add(0.66)).mul(widthInv).div(spread);
+    const val = T.exp(dL.mul(dL).negate()).add(T.exp(dR.mul(dR).negate())).mul(lon).mul(carInfo.z).mul(carInfo.w);
+    const valid = carInfo.w.greaterThanEqual(0.01).and(dz.greaterThanEqual(-1.8)).and(dz.lessThanEqual(trailLen));
+    return T.select(valid, val, T.float(0.0));
+  });
+  // ===== 跨槽共享 property（colorNode 首建赋值，roughness/normal/emissive 读取）=====
+  const P = {
+    pxCity: T.property('float', 'lrPxCity', T.float(0.0)),
+    pxTunnel: T.property('float', 'lrPxTunnel', T.float(0.0)),
+    pxBridge: T.property('float', 'lrPxBridge', T.float(0.0)),
+    occlusion: T.property('float', 'lrOcclusion', T.float(0.0)),
+    tunTireWet: T.property('float', 'lrTunTireWet', T.float(0.0)),
+    brTowerDelta: T.property('float', 'lrBrTowerDelta', T.float(999.0)),
+    brTowerOcc: T.property('float', 'lrBrTowerOcc', T.float(0.0)),
+    brJointMetal: T.property('float', 'lrBrJointMetal', T.float(0.0)),
+    brGutter: T.property('float', 'lrBrGutter', T.float(0.0)),
+    standingWater: T.property('float', 'lrStandingWater', T.float(0.0)),
+    rimMask: T.property('float', 'lrRimMask', T.float(0.0)),
+    puddleMask: T.property('float', 'lrPuddleMask', T.float(0.0)),
+    openWet: T.property('float', 'lrOpenWet', T.float(0.0)),
+    markMask: T.property('float', 'lrMarkMask', T.float(0.0)),
+    roadX: T.property('float', 'lrRoadX', T.float(0.0)),
+    pxAhead: T.property('float', 'lrPxAhead', T.float(0.0)),
+    worldZFrag: T.property('float', 'lrWorldZFrag', T.float(0.0)),
+    dFromTunIn: T.property('float', 'lrDFromTunIn', T.float(0.0)),
+    dFromBrIn: T.property('float', 'lrDFromBrIn', T.float(0.0)),
+    reflX: T.property('float', 'lrReflX', T.float(0.0)),
+    reflZ: T.property('float', 'lrReflZ', T.float(0.0)),
+    reflAhead: T.property('float', 'lrReflAhead', T.float(0.0)),
+    rippleFade: T.property('float', 'lrRippleFade', T.float(0.0)),
+    camDist: T.property('float', 'lrCamDist', T.float(0.0)),
+    rainLive: T.property('float', 'lrRainLive', T.float(0.0)),
+    ripGrad: T.property('vec2', 'lrRipGrad', T.vec2(0.0, 0.0)),
+    ripCrest: T.property('float', 'lrRipCrest', T.float(0.0)),
+    ripSplash: T.property('float', 'lrRipSplash', T.float(0.0)),
+    diffuseFinal: T.property('vec3', 'lrDiffuseFinal', T.vec3(0.0, 0.0, 0.0))
+  };
+  // ===== colorNode：区域划分/遮挡/隧道/桥/标线/水坑拓扑/porousDark/涟漪门控（原 map_fragment 2876–2947 ＋ roughnessmap 水坑段 2952–2987 ＋ normal 涟漪门控 3002–3015）=====
+  const roadDiffuseFn = T.Fn(() => {
+    const wp = T.positionWorld;
+    const col = T.materialColor.toVar(); // base = color × map（自动）
+    const ahead = wp.z.negate();
+    const rx = wp.x;
+    const absX = T.abs(rx);
+    const wz = n.uCarZRaw.add(ahead);
+    // 1. 逐像素区域划分
+    const dFromTunIn = ahead.sub(n.uTunStartRel);
+    const dToTunOut = n.uTunEndRel.sub(ahead);
+    const pxTunnel = T.smoothstep(-2.5, 5.5, dFromTunIn).mul(T.smoothstep(-2.5, 5.5, dToTunOut));
+    const dFromBrIn = ahead.sub(n.uBridgeStartRel);
+    const dToBrOut = n.uBridgeEndRel.sub(ahead);
+    const pxBridge = T.smoothstep(-3.0, 4.0, dFromBrIn).mul(T.smoothstep(-3.0, 4.0, dToBrOut)).mul(pxTunnel.oneMinus());
+    const pxCity = T.clamp(T.float(1.0).sub(pxTunnel).sub(pxBridge), 0.0, 1.0);
+    // 2. 分级遮挡
+    const brTowerDelta = T.float(999.0).toVar();
+    const brTowerOcc = T.float(0.0).toVar();
+    T.If(pxBridge.greaterThan(0.01), () => {
+      const tRel = dFromBrIn.sub(n.uBrTowerZ0);
+      const tIdx = T.clamp(T.floor(tRel.div(260.0).add(0.5)), 0.0, T.max(0.0, n.uBrTowerCount.sub(1.0)));
+      brTowerDelta.assign(tRel.sub(tIdx.mul(260.0)));
+      brTowerOcc.assign(pxBridge.mul(T.exp(lrSq(brTowerDelta.div(5.4)).negate())).mul(0.74));
+    });
+    const busShelterOcc = pxCity.mul(T.smoothstep(4.9, 6.6, rx)).mul(T.float(1.0).sub(T.smoothstep(4.2, 6.8, T.abs(ahead.sub(n.uStationRelZ))))).mul(0.52);
+    const curbCanopyOcc = pxCity.mul(T.smoothstep(6.2, 7.5, absX)).mul(T.float(0.18).add(T.sin(wz.mul(6.2831853 / 32.0)).mul(0.16)));
+    const occlusion = T.clamp(T.max(pxTunnel, T.max(brTowerOcc, T.max(busShelterOcc, curbCanopyOcc))), 0.0, 1.0);
+    // 3. 隧道深炭细粒抗滑路面 + 接缝 + 四车道双轨湿轮胎印
+    const tunTireWet = T.float(0.0).toVar();
+    T.If(pxTunnel.greaterThan(0.005), () => {
+      tunTireWet.assign(pxTunnel.mul(lrCalcTunnelTireWet(rx, dFromTunIn, T.max(0.0, dFromTunIn), T.max(0.0, dToTunOut))));
+      const slabJoint = T.float(1.0).sub(T.smoothstep(0.0, 0.032, T.abs(T.fract(dFromTunIn.div(12.0)).sub(0.5)))).mul(0.28);
+      const groove = T.sin(dFromTunIn.mul(38.0)).mul(0.0055);
+      const tunLuma = T.dot(col, T.vec3(0.299, 0.587, 0.114));
+      const tunMarkKeep = T.smoothstep(0.09, 0.22, tunLuma);
+      const tunMicro = lrNoise2(T.vec2(rx.mul(1.4), dFromTunIn.mul(0.45))).sub(0.5).mul(0.009);
+      const tunPave = T.mix(col.mul(0.88), T.vec3(0.025, 0.029, 0.035).add(groove).add(tunMicro), T.float(0.48).mul(T.float(1.0).sub(tunMarkKeep.mul(0.85)))).toVar();
+      tunPave.mulAssign(T.float(1.0).sub(slabJoint.mul(0.42)));
+      tunPave.mulAssign(T.mix(1.0, 0.54, tunTireWet.mul(T.float(1.0).sub(tunMarkKeep.mul(0.65)))));
+      tunPave.mulAssign(T.mix(1.0, 0.58, T.smoothstep(6.85, 7.58, absX)));
+      col.assign(T.mix(col, tunPave, pxTunnel));
+    });
+    // 4. 跨海大桥 SMA 桥面 + 金属齿形伸缩缝
+    const brJointMetal = T.float(0.0).toVar();
+    T.If(pxBridge.greaterThan(0.005), () => {
+      const jointDist = T.abs(T.fract(dFromBrIn.div(32.5).add(0.5)).sub(0.5)).mul(32.5);
+      brJointMetal.assign(pxBridge.mul(T.float(1.0).sub(T.smoothstep(0.12, 0.34, jointDist))));
+      const jointGap = pxBridge.mul(T.float(1.0).sub(T.smoothstep(0.02, 0.07, jointDist)));
+      const brAsphalt = col.mul(T.vec3(0.84, 0.88, 0.94)).toVar();
+      brAsphalt.assign(T.mix(brAsphalt, T.vec3(0.15, 0.18, 0.22), brJointMetal.mul(0.74)));
+      brAsphalt.mulAssign(T.float(1.0).sub(jointGap.mul(0.78)));
+      brAsphalt.mulAssign(T.float(1.0).sub(brTowerOcc.mul(0.30)));
+      brAsphalt.mulAssign(T.mix(1.0, 0.66, T.smoothstep(7.0, 7.58, absX)));
+      col.assign(T.mix(col, brAsphalt, pxBridge));
+    });
+    // 5. 入口前 26~52.5m 国标白色逆反射震荡减速标线
+    const rumble = T.float(0.0).toVar();
+    T.If(pxCity.greaterThan(0.5).and(rx.greaterThan(0.52)).and(rx.lessThan(7.05)), () => {
+      const dBT = n.uTunStartRel.sub(ahead);
+      const dBB = n.uBridgeStartRel.sub(ahead);
+      const dRum = T.select(dBT.greaterThanEqual(26.0).and(dBT.lessThanEqual(52.5)), dBT, T.select(dBB.greaterThanEqual(26.0).and(dBB.lessThanEqual(52.5)), dBB, T.float(-1.0)));
+      T.If(dRum.greaterThan(0.0), () => {
+        const gLoc = T.mod(dRum.sub(26.0), 6.0);
+        T.If(gLoc.lessThan(2.2), () => {
+          const barPh = T.fract(gLoc.div(0.78));
+          const barStrip = T.smoothstep(0.08, 0.16, barPh).mul(T.float(1.0).sub(T.smoothstep(0.56, 0.64, barPh)));
+          const laneGap = T.float(1.0).sub(T.exp(lrSq(rx.sub(3.72).div(0.24)).negate()));
+          const edgeSoft = T.smoothstep(0.52, 0.72, rx).mul(T.float(1.0).sub(T.smoothstep(6.85, 7.05, rx)));
+          rumble.assign(barStrip.mul(laneGap).mul(edgeSoft));
+          col.assign(T.mix(col, T.vec3(0.76, 0.78, 0.80), rumble.mul(0.82)));
+        });
+      });
+    });
+    // 粗糙度贴图 microH/markMask（原 roughnessmap_fragment 2952–2958）
+    const roughTexel = n.roughTex;
+    const microH = roughTexel.r;
+    const markMask = T.max(roughTexel.b, rumble);
+    const openWet = T.clamp(n.uWetness.mul(T.float(1.0).sub(occlusion.mul(0.82))), 0.0, 1.0);
+    // 水坑拓扑（原 2960–2973）
+    const puddleMask = T.float(0.0).toVar();
+    const rimMask = T.float(0.0).toVar();
+    T.If(pxCity.greaterThan(0.005), () => {
+      const fbm = lrNoise2(T.vec2(rx.mul(0.16), wz.mul(0.065))).mul(0.60).add(lrNoise2(T.vec2(rx.mul(0.38).add(11.3), wz.mul(0.18).add(4.7))).mul(0.40));
+      const crown = T.float(0.13).mul(T.exp(rx.mul(rx).mul(0.18).negate())).sub(T.float(0.16).mul(T.smoothstep(5.2, 7.3, absX)));
+      const ruts = T.exp(lrSq(absX.sub(2.0).div(0.78)).negate()).add(T.exp(lrSq(absX.sub(5.1).div(0.78)).negate())).mul(0.065);
+      const surfH = T.clamp(fbm.mul(0.76).add(microH.mul(0.24)).add(crown).sub(ruts), 0.0, 1.0);
+      const waterLvl = T.float(0.225).add(openWet.mul(0.180)).mul(pxCity);
+      const depth = waterLvl.sub(surfH);
+      puddleMask.assign(T.smoothstep(0.0, 0.046, depth).mul(pxCity).mul(T.smoothstep(0.15, 0.5, openWet)));
+      rimMask.assign(T.smoothstep(-0.095, 0.012, depth).mul(puddleMask.oneMinus()).mul(pxCity).mul(openWet));
+    });
+    // 大桥薄水膜边槽（原 2976–2981）
+    const brGutter = T.float(0.0).toVar();
+    T.If(pxBridge.greaterThan(0.005).and(absX.greaterThan(5.8)), () => {
+      const brFbm = lrNoise2(T.vec2(rx.mul(0.18), dFromBrIn.mul(0.065))).mul(0.65).add(lrNoise2(T.vec2(rx.mul(0.40).add(7.1), dFromBrIn.mul(0.16).add(3.3))).mul(0.35));
+      brGutter.assign(T.smoothstep(6.0, 7.3, absX).mul(T.smoothstep(0.42, 0.70, brFbm)).mul(pxBridge).mul(openWet));
+    });
+    const standingWater = T.clamp(puddleMask.add(brGutter.mul(0.80)), 0.0, 1.0);
+    // 物理孔隙吸水变暗（原 2984–2987）
+    const porousDark = T.mix(1.0, 0.82, openWet.mul(pxCity)).mul(T.mix(1.0, 0.68, rimMask)).mul(T.mix(1.0, 0.48, puddleMask));
+    col.mulAssign(T.mix(porousDark, 0.96, markMask.mul(T.float(1.0).sub(puddleMask.mul(0.55)))));
+    // 涟漪门控计算（原 normal_fragment_maps 3002–3015，提前到 colorNode 供 normal/emissive 共享）
+    const camDist = T.length(T.cameraPosition.sub(wp));
+    const rainLive = T.clamp(n.uRain, 0.0, 1.55).mul(occlusion.oneMinus());
+    const rippleWater = T.max(standingWater, pxBridge.mul(0.48).add(rimMask.mul(0.40)).add(openWet.mul(0.16).mul(pxCity)).mul(T.smoothstep(0.35, 0.95, rainLive)));
+    const rippleFade = T.float(1.0).sub(T.smoothstep(10.0, T.mix(44.0, 52.0, n.uP4), camDist)).mul(rippleWater).mul(rainLive);
+    const ripGrad = T.vec2(0.0, 0.0).toVar();
+    const ripCrest = T.float(0.0).toVar();
+    const ripSplash = T.float(0.0).toVar();
+    T.If(rippleFade.greaterThan(0.01), () => {
+      const rip = lrSampleRipples(T.vec2(rx, wz), n.uTime, camDist);
+      const waterGain = T.float(0.32).add(standingWater.mul(0.68));
+      ripGrad.assign(rip.xy.mul(rippleFade).mul(waterGain));
+      ripCrest.assign(rip.z.mul(rippleFade).mul(waterGain));
+      ripSplash.assign(rip.w.mul(T.float(1.0).sub(T.smoothstep(6.0, 32.0, camDist))).mul(rainLive).mul(T.float(0.35).add(standingWater.mul(0.65))));
+    });
+    // 反射坐标扰动（原 tonemapping 3032–3034）
+    const reflX = rx.add(ripGrad.x.mul(1.40));
+    const reflZ = wz.add(ripGrad.y.mul(4.0));
+    const reflAhead = ahead.add(ripGrad.y.mul(3.5));
+    // assign 全部共享 property
+    P.pxCity.assign(pxCity); P.pxTunnel.assign(pxTunnel); P.pxBridge.assign(pxBridge);
+    P.occlusion.assign(occlusion); P.tunTireWet.assign(tunTireWet);
+    P.brTowerDelta.assign(brTowerDelta); P.brTowerOcc.assign(brTowerOcc); P.brJointMetal.assign(brJointMetal); P.brGutter.assign(brGutter);
+    P.standingWater.assign(standingWater); P.rimMask.assign(rimMask); P.puddleMask.assign(puddleMask);
+    P.openWet.assign(openWet); P.markMask.assign(markMask);
+    P.roadX.assign(rx); P.pxAhead.assign(ahead); P.worldZFrag.assign(wz);
+    P.dFromTunIn.assign(dFromTunIn); P.dFromBrIn.assign(dFromBrIn);
+    P.reflX.assign(reflX); P.reflZ.assign(reflZ); P.reflAhead.assign(reflAhead);
+    P.rippleFade.assign(rippleFade); P.camDist.assign(camDist); P.rainLive.assign(rainLive);
+    P.ripGrad.assign(ripGrad); P.ripCrest.assign(ripCrest); P.ripSplash.assign(ripSplash);
+    P.diffuseFinal.assign(col);
+    return col;
+  });
+  // ===== roughnessNode：三段加权（原 roughnessmap_fragment 2989–2997；base=materialRoughness=0.90×roughTex.g 自动）=====
+  const roadRoughFn = T.Fn(() => {
+    const base = T.materialRoughness;
+    const cityAsph = T.mix(base, base.mul(T.mix(0.80, 0.74, n.uP1)), P.openWet.mul(0.45)).toVar();
+    cityAsph.assign(T.mix(cityAsph, T.mix(0.36, 0.32, n.uP1), P.rimMask.mul(0.72)));
+    cityAsph.assign(T.mix(cityAsph, 0.026, P.puddleMask.mul(0.96)));
+    cityAsph.assign(T.mix(cityAsph, 0.28, P.markMask.mul(T.float(1.0).sub(P.puddleMask.mul(0.65))).mul(T.float(0.4).add(P.openWet.mul(0.6)))));
+    const brRough = T.mix(0.52, 0.28, P.openWet).toVar();
+    brRough.assign(T.mix(brRough, 0.035, P.brGutter.mul(0.88)));
+    brRough.assign(T.mix(brRough, 0.20, P.brJointMetal));
+    const tunRough = T.mix(0.86, 0.20, P.tunTireWet);
+    return cityAsph.mul(P.pxCity).add(brRough.mul(P.pxBridge)).add(tunRough.mul(P.pxTunnel));
+  });
+  // ===== normalNode：视空间法线 mix＋涟漪扰动（原 normal_fragment_maps 3003–3023；materialNormal 自动 normalMap 切线→视空间）=====
+  const roadNormalFn = T.Fn(() => {
+    const flatUpView = T.transformDirection(T.vec3(0.0, 1.0, 0.0), T.cameraViewMatrix);
+    const mixW = T.select(P.rippleFade.greaterThan(0.01), P.standingWater.mul(0.96),
+      T.select(P.standingWater.greaterThan(0.03), P.standingWater.mul(0.96),
+        T.select(P.tunTireWet.greaterThan(0.05), P.tunTireWet.mul(0.52), T.float(0.0))));
+    const ripWorldN = T.vec3(P.ripGrad.x.mul(0.52), 0.0, P.ripGrad.y.mul(0.52));
+    const ripViewN = T.transformDirection(ripWorldN, T.cameraViewMatrix).mul(T.select(P.rippleFade.greaterThan(0.01), 1.0, 0.0));
+    return T.mix(T.materialNormal, flatUpView, mixW).add(ripViewN).normalize();
+  });
+  // ===== emissiveNode：原 tonemapping 注入块 3027–3116 全链加色（光照后/雾前/tonemap前＝语义同位；原路面 emissive 黑无基底）=====
+  const roadEmissiveFn = T.Fn(() => {
+    const wp = T.positionWorld;
+    const lrV = T.cameraPosition.sub(wp).normalize();
+    const ndv = T.clamp(lrV.y, 0.0, 1.0);
+    const fresnel = T.pow(T.float(1.0).sub(ndv), 3.6);
+    const reflX = P.reflX, reflZ = P.reflZ, reflAhead = P.reflAhead;
+    const rx = P.roadX, ahead = P.pxAhead, wz = P.worldZFrag;
+    const dFromBrIn = P.dFromBrIn;
+    const ripGradY = P.ripGrad.y;
+    const cityMask = P.pxCity.mul(T.float(1.0).sub(n.uDawn.mul(0.65)));
+    // 1. 市区路灯＋霓虹倒影＋远景漫反射光池
+    const warmLamp = T.vec3(0.0, 0.0, 0.0).toVar();
+    const neonCol = T.vec3(0.0, 0.0, 0.0).toVar();
+    const farLampDiff = T.vec3(0.0, 0.0, 0.0).toVar();
+    T.If(cityMask.greaterThan(0.005), () => {
+      const lc = T.float(0.5).add(T.cos(reflZ.mul(6.2831853 / 64.0)).mul(0.5));
+      const rc = T.float(0.5).add(T.cos(reflZ.sub(32.0).mul(6.2831853 / 64.0)).mul(0.5));
+      const lc2 = lc.mul(lc), lc4 = lc2.mul(lc2);
+      const rc2 = rc.mul(rc), rc4 = rc2.mul(rc2);
+      const leftLon = lc4.mul(lc4).mul(lc2);
+      const rightLon = rc4.mul(rc4).mul(rc2);
+      const leftLat = T.exp(lrSq(reflX.add(5.85).mul(0.42)).negate());
+      const rightLat = T.exp(lrSq(reflX.sub(5.85).mul(0.42)).negate());
+      const lampMask = leftLon.mul(leftLat).add(rightLon.mul(rightLat));
+      warmLamp.assign(n.uLampCol.mul(T.float(0.03).add(lampMask.mul(1.35))));
+      const edgeBand = T.smoothstep(2.0, 6.8, T.abs(reflX));
+      const neonWave = T.pow(T.float(0.5).add(T.sin(reflZ.mul(6.2831853 / 30.0).add(T.sign(reflX).mul(1.3))).mul(0.5)), 2.8);
+      const neonBlend = T.clamp(T.mix(neonWave.mul(0.55), T.float(0.45).add(neonWave.mul(0.55)), n.uNeonBias), 0.0, 1.0);
+      neonCol.assign(T.mix(T.vec3(0.20, 0.66, 0.98), T.vec3(0.98, 0.48, 0.24), neonBlend).mul(T.float(0.08).add(neonWave.mul(0.46))).mul(edgeBand));
+      const farPoolFwd = T.smoothstep(80.0, 106.0, wp.z.negate());
+      const farPoolBack = T.smoothstep(12.0, 24.0, wp.z);
+      const farBlend = T.max(farPoolFwd, farPoolBack).mul(T.float(1.0).sub(T.smoothstep(180.0, 340.0, T.abs(wp.z))));
+      T.If(farBlend.greaterThan(0.005), () => {
+        const diffLatL = T.exp(lrSq(rx.add(5.85).mul(0.165)).negate());
+        const diffLatR = T.exp(lrSq(rx.sub(5.85).mul(0.165)).negate());
+        const farDiffMask = lc4.mul(diffLatL).add(rc4.mul(diffLatR));
+        const farLampCol = T.mix(n.uLampCol, T.vec3(1.0, 1.0, 1.0), 0.16);
+        farLampDiff.assign(P.diffuseFinal.mul(farLampCol).mul(farDiffMask.mul(1.45).mul(farBlend).mul(cityMask)));
+      });
+    });
+    // 2. NPC 尾灯/头灯拉丝倒影
+    const tailEnergy = lrVehicleDualStreak(reflX, reflAhead, n.uNpcTail0, 30.0, 1.35).add(lrVehicleDualStreak(reflX, reflAhead, n.uNpcTail1, 30.0, 1.35));
+    const headEnergy = lrVehicleDualStreak(reflX, reflAhead, n.uNpcHead0, 38.0, 1.10).add(lrVehicleDualStreak(reflX, reflAhead, n.uNpcHead1, 38.0, 1.10));
+    const npcWetGain = T.mix(T.float(0.26).add(P.standingWater.mul(0.86)).add(P.rimMask.mul(0.20)), T.float(0.16).add(P.tunTireWet.mul(0.65)), P.pxTunnel);
+    const npcRefl = T.vec3(1.0, 0.14, 0.10).mul(tailEnergy.mul(0.62)).add(T.vec3(0.84, 0.93, 1.0).mul(headEnergy.mul(0.44))).mul(npcWetGain).mul(T.float(0.30).add(fresnel.mul(0.70)));
+    // 3a. 隧道 LED 灯带倒影
+    const tunRefl = T.vec3(0.0, 0.0, 0.0).toVar();
+    T.If(P.pxTunnel.greaterThan(0.005), () => {
+      const tunRail = T.exp(lrSq(T.abs(rx).sub(3.8).mul(0.68)).negate());
+      tunRefl.assign(n.uTunLightCol.mul(T.float(0.08).add(tunRail.mul(0.58))).mul(P.pxTunnel).mul(T.float(0.04).add(P.tunTireWet.mul(0.96))));
+    });
+    // 3b. 跨海大桥夜景倒影
+    const bridgeRefl = T.vec3(0.0, 0.0, 0.0).toVar();
+    T.If(P.pxBridge.greaterThan(0.005), () => {
+      const bridgeRail = T.exp(lrSq(T.abs(reflX).sub(7.3).mul(0.92)).negate());
+      const brLampLon = lrPow8(T.float(0.5).add(T.cos(dFromBrIn.sub(16.25).add(ripGradY.mul(3.5)).mul(6.2831853 / 32.5)).mul(0.5)));
+      const brLampLat = T.exp(lrSq(T.abs(reflX).sub(5.95).mul(0.48)).negate());
+      const towerWave = T.exp(lrSq(P.brTowerDelta.add(ripGradY.mul(3.5)).div(18.0)).negate());
+      bridgeRefl.assign(T.vec3(0.70, 0.82, 0.96).mul(T.float(0.06).add(bridgeRail.mul(0.44))).add(T.vec3(0.96, 0.91, 0.80).mul(T.float(0.78).mul(brLampLon).mul(brLampLat).add(towerWave.mul(0.36)))).mul(P.pxBridge).mul(T.float(1.0).sub(n.uDawn.mul(0.55))));
+    });
+    const jointGlint = T.vec3(0.62, 0.72, 0.85).mul(P.brJointMetal).mul(T.float(0.08).add(fresnel.mul(0.24)));
+    // 4. 自车 ECE 非对称配光＋湿面高光＋标线逆反射
+    const skyCol = T.mix(T.vec3(0.018, 0.038, 0.078), T.vec3(0.16, 0.22, 0.30), n.uDawn).mul(P.pxTunnel.oneMinus());
+    const hlBeam = lrEvalHeadlightBeam(wp.xz);
+    const hlAdapt = T.mix(T.float(0.55).add(T.float(0.45).mul(T.float(1.0).sub(n.uDawn.mul(0.72)))), 0.72, P.pxTunnel);
+    const beamEnergy = hlBeam.y.mul(hlAdapt);
+    const beamWet = T.mix(T.float(0.14).add(P.standingWater.mul(0.78)).add(P.rimMask.mul(0.18)), T.float(0.10).add(P.tunTireWet.mul(0.56)), P.pxTunnel);
+    const hlWarmCol = T.vec3(1.0, 0.92, 0.78);
+    const hlDiff = P.diffuseFinal.mul(hlWarmCol).mul(hlBeam.x.mul(1.48).mul(hlAdapt));
+    const hlSpec = hlWarmCol.mul(beamEnergy.mul(0.115).mul(beamWet).mul(T.float(0.28).add(fresnel.mul(0.72))));
+    const hlBeads = T.vec3(1.0, 0.96, 0.86).mul(P.markMask.mul(beamEnergy).mul(0.42).mul(T.float(1.0).sub(P.standingWater.mul(0.45))));
+    const hlFringe = T.vec3(0.46, 0.70, 1.0).mul(hlBeam.z.mul(0.032).mul(hlAdapt).mul(T.float(0.45).add(beamWet.mul(0.55))));
+    const headRefl = hlDiff.add(hlSpec).add(hlBeads).add(hlFringe);
+    // 局部照明驱动涟漪波峰环＋落点微水花
+    const localLight = skyCol.mul(1.35).add(warmLamp.mul(0.60).add(neonCol.mul(0.38)).mul(cityMask)).add(bridgeRefl.mul(0.65)).add(T.vec3(1.0, 0.91, 0.76).mul(beamEnergy.mul(1.35))).add(npcRefl.mul(1.6));
+    const rippleGlow = localLight.mul(P.ripCrest.mul(T.mix(0.34, 0.40, n.uP4).add(fresnel.mul(0.52))).add(P.ripSplash.mul(0.82)));
+    // 潮湿沥青微弱方向光泽＋水坑镜面倒影
+    const outSpec = T.float(0.06).add(P.standingWater.mul(0.94)).add(P.rimMask.mul(0.16)).mul(T.float(0.14).add(fresnel.mul(0.94))).mul(P.openWet);
+    const tunSpec = T.float(0.04).add(P.tunTireWet.mul(0.78)).mul(T.float(0.14).add(fresnel.mul(0.82)));
+    const farFade = T.float(1.0).sub(T.smoothstep(110.0, 380.0, T.abs(wp.z)));
+    const outStreak = warmLamp.add(neonCol).mul(cityMask).add(bridgeRefl).add(skyCol).mul(outSpec);
+    const tunStreak = tunRefl.mul(tunSpec);
+    // 原 gl_FragColor.rgb += (outStreak*0.44+tunStreak*0.42+jointGlint+npcRefl)*farFade + farLampDiff + headRefl + rippleGlow*farFade
+    return outStreak.mul(0.44).add(tunStreak.mul(0.42)).add(jointGlint).add(npcRefl).mul(farFade).add(farLampDiff).add(headRefl).add(rippleGlow.mul(farFade));
+  });
+  ROAD_TSL_CACHE = { n, P, roadDiffuseFn, roadRoughFn, roadNormalFn, roadEmissiveFn, lrSq, lrPow8, lrHash21, lrNoise2, lrRippleCell, lrSampleRipples, lrEvalHeadlightBeam, lrTirePair, lrCalcTunnelTireWet, lrVehicleDualStreak };
+  return ROAD_TSL_CACHE;
+}
+function syncRoadTSLUniforms() {
+  if (!ROAD_TSL_CACHE) return;
+  const n = ROAD_TSL_CACHE.n, U = ROAD_SHADER_UNIFORMS;
+  n.uTime.value = U.uTime.value; n.uRain.value = U.uRain.value; n.uWetness.value = U.uWetness.value;
+  n.uCarX.value = U.uCarX.value; n.uCarCos.value = U.uCarCos.value; n.uCarSin.value = U.uCarSin.value;
+  n.uAfsX.value = U.uAfsX.value; n.uHeadlightOn.value = U.uHeadlightOn.value; n.uHighBeam.value = U.uHighBeam.value;
+  n.uTunStartRel.value = U.uTunStartRel.value; n.uTunEndRel.value = U.uTunEndRel.value;
+  n.uBridgeStartRel.value = U.uBridgeStartRel.value; n.uBridgeEndRel.value = U.uBridgeEndRel.value;
+  n.uBrTowerZ0.value = U.uBrTowerZ0.value; n.uBrTowerCount.value = U.uBrTowerCount.value;
+  n.uStationRelZ.value = U.uStationRelZ.value; n.uDawn.value = U.uDawn.value; n.uNeonBias.value = U.uNeonBias.value;
+  n.uCarZRaw.value = U.uCarZRaw.value; n.uP1.value = U.uP1.value; n.uP4.value = U.uP4.value;
+  n.uLampCol.value.copy(U.uLampCol.value); n.uTunLightCol.value.copy(U.uTunLightCol.value);
+  n.uNpcTail0.value.copy(U.uNpcTail0.value); n.uNpcTail1.value.copy(U.uNpcTail1.value);
+  n.uNpcHead0.value.copy(U.uNpcHead0.value); n.uNpcHead1.value.copy(U.uNpcHead1.value);
+}
+

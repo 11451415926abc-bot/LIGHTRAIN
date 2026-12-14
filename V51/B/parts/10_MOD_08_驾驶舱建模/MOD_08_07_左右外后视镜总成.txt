@@ -1,0 +1,215 @@
+    // 加大流线行政轿车外后视镜总成
+    const mirrorGroup = new THREE.Group();
+    const mirPosX = side * 1.020, mirPosY = 1.022, mirPosZ = -0.685, mirRotY = side * -0.22;
+    mirrorGroup.position.set(mirPosX, mirPosY, mirPosZ);
+    mirrorGroup.rotation.y = mirRotY;
+    // 1. 汽车流体轮廓生成器（外上角微收流线、内侧饱满宽大，左右严格镜像对称）
+    const evalMirrorContour = (ang, rx, ry) => {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const sx0 = Math.sign(ca) * Math.pow(Math.abs(ca), 0.72);
+      const sy0 = Math.sign(sa) * Math.pow(Math.abs(sa), 0.74);
+      const outT = Math.max(0, side * sx0);
+      const topT = Math.max(0, sy0);
+      const x = sx0 * rx * (1.0 - 0.045 * outT * topT);
+      const y = sy0 * ry * (1.0 - 0.115 * outT * topT);
+      return [x, y];
+    };
+    // 2. 闭口水滴流线后视镜外壳
+    const buildMirrorShellGeo = () => {
+      const mRings = 8, mSegs = 28;
+      const mp = [], mu = [], mi = [];
+      for (let r = 0; r <= mRings; r++) {
+        const t = r / mRings; // 0=外唇(+0.0055) -> 1=闭口前鼻(-0.064)
+        const z = 0.0055 - 0.0695 * Math.sin(t * Math.PI * 0.5);
+        const scale = (r === mRings) ? 0.0 : Math.pow(Math.cos(t * Math.PI * 0.5), 0.86);
+        const rx = 0.092 * scale, ry = 0.056 * scale;
+        const yShift = 0.004 * t;
+        for (let s = 0; s < mSegs; s++) {
+          const a = (s / mSegs) * Math.PI * 2;
+          const [sx, sy] = evalMirrorContour(a, rx, ry);
+          mp.push(sx, sy + yShift, z);
+          mu.push(s / mSegs, t);
+        }
+      }
+      for (let r = 0; r < mRings; r++) {
+        const b = r * mSegs, n = b + mSegs;
+        for (let s = 0; s < mSegs; s++) {
+          const sn = (s + 1) % mSegs;
+          // T_r × T_s 严格朝外
+          mi.push(b + s, n + s, n + sn, b + s, n + sn, b + sn);
+        }
+      }
+      const gCap = new THREE.BufferGeometry();
+      gCap.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3));
+      gCap.setAttribute('uv', new THREE.Float32BufferAttribute(mu, 2));
+      gCap.setIndex(mi);
+      gCap.computeVertexNormals();
+      return gCap;
+    };
+    // 3. 3D 内凹哑光黑镜框唇边 + 密闭背板
+    const buildMirrorBezelGeo = () => {
+      const segs = 28;
+      const bp = [], bu = [], bi = [];
+      const prof = [
+        [0.0920, 0.0560,  0.0055],
+        [0.0870, 0.0522,  0.0050],
+        [0.0852, 0.0508, -0.0010]
+      ];
+      for (let r = 0; r < prof.length; r++) {
+        for (let s = 0; s < segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const [sx, sy] = evalMirrorContour(a, prof[r][0], prof[r][1]);
+          bp.push(sx, sy, prof[r][2]);
+          bu.push(s / segs, r / 2);
+        }
+      }
+      for (let r = 0; r < prof.length - 1; r++) {
+        const b = r * segs, n = b + segs;
+        for (let s = 0; s < segs; s++) {
+          const sn = (s + 1) % segs;
+          // T_s × T_r 严格朝向 +Z 与镜槽内壁
+          bi.push(b + s, b + sn, n + sn, b + s, n + sn, n + s);
+        }
+      }
+      const cIdx = bp.length / 3;
+      bp.push(0, 0, -0.0010); bu.push(0.5, 0.5);
+      const base2 = 2 * segs;
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        bi.push(cIdx, base2 + s, base2 + sn);
+      }
+      const gBz = new THREE.BufferGeometry();
+      gBz.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+      gBz.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+      gBz.setIndex(bi);
+      gBz.computeVertexNormals();
+      return gBz;
+    };
+    // 4. 贴合曲面双色哑光黑下底壳 & 环绕式 LED 转向灯带
+    const buildConformalShellPatch = (t0, t1, a0, a1, rPads, rSteps, sSteps) => {
+      const pp = [], pu = [], pi = [];
+      for (let r = 0; r <= rSteps; r++) {
+        const t = t0 + (t1 - t0) * (r / rSteps);
+        const z = 0.0055 - 0.0695 * Math.sin(t * Math.PI * 0.5);
+        const scale = Math.pow(Math.cos(t * Math.PI * 0.5), 0.86);
+        const rx = 0.092 * scale + rPads, ry = 0.056 * scale + rPads;
+        const yShift = 0.004 * t;
+        for (let s = 0; s <= sSteps; s++) {
+          const a = a0 + (a1 - a0) * (s / sSteps);
+          const [sx, sy] = evalMirrorContour(a, rx, ry);
+          pp.push(sx, sy + yShift, z);
+          pu.push(s / sSteps, r / rSteps);
+        }
+      }
+      const cols = sSteps + 1;
+      for (let r = 0; r < rSteps; r++) {
+        const b = r * cols, n = b + cols;
+        for (let s = 0; s < sSteps; s++) {
+          pi.push(b + s, n + s, n + s + 1, b + s, n + s + 1, b + s + 1);
+        }
+      }
+      const gP = new THREE.BufferGeometry();
+      gP.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
+      gP.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2));
+      gP.setIndex(pi);
+      gP.computeVertexNormals();
+      return gP;
+    };
+    // 5. 加大 0.168×0.098m 汽车流线圆角镜片
+    const buildMirrorGlassGeo = () => {
+      const segs = 32;
+      const gShape = new THREE.Shape();
+      for (let s = 0; s <= segs; s++) {
+        const a = (s / segs) * Math.PI * 2;
+        const [gx, gy] = evalMirrorContour(a, 0.0840, 0.0490);
+        if (s === 0) gShape.moveTo(gx, gy); else gShape.lineTo(gx, gy);
+      }
+      const gGeo = new THREE.ShapeGeometry(gShape);
+      const posA = gGeo.attributes.position, uvA = gGeo.attributes.uv;
+      for (let i = 0; i < posA.count; i++) {
+        uvA.setXY(i, 0.5 + posA.getX(i) / 0.168, 0.5 + posA.getY(i) / 0.098);
+      }
+      uvA.needsUpdate = true;
+      return gGeo;
+    };
+    // 6. 车门外沿雕塑旗帜式镜柄
+    const buildDoorMirrorPedestal = () => {
+      const cy = Math.cos(mirRotY), sy = Math.sin(mirRotY);
+      const toCar = (lx, ly, lz) => [
+        mirPosX + lx * cy + lz * sy,
+        mirPosY + ly,
+        mirPosZ - lx * sy + lz * cy
+      ];
+      const att5 = toCar(-side * 0.024, -0.047, -0.032);
+      const att6 = toCar(-side * 0.010, -0.025, -0.032);
+      const stns = [
+        [0.858, 0.922, -0.742, 0.022, 0.036],
+        [0.876, 0.926, -0.740, 0.018, 0.030],
+        [0.904, 0.934, -0.736, 0.012, 0.021],
+        [0.940, 0.946, -0.730, 0.011, 0.017],
+        [0.974, 0.959, -0.725, 0.010, 0.015],
+        [Math.abs(att5[0]), att5[1], att5[2], 0.009, 0.012],
+        [Math.abs(att6[0]), att6[1], att6[2], 0.007, 0.009]
+      ];
+      const segs = 16;
+      const pp = [], pu = [], pi = [];
+      for (let r = 0; r < stns.length; r++) {
+        const [ax, cy_, cz_, hh, hz] = stns[r];
+        for (let s = 0; s < segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const dz = Math.sign(ca) * Math.pow(Math.abs(ca), 0.78) * hz;
+          const dy = Math.sign(sa) * Math.pow(Math.abs(sa), 0.78) * hh;
+          pp.push(side * ax, cy_ + dy, cz_ + dz);
+          pu.push(r / (stns.length - 1), s / segs);
+        }
+      }
+      for (let r = 0; r < stns.length - 1; r++) {
+        const b = r * segs, n = b + segs;
+        for (let s = 0; s < segs; s++) {
+          const sn = (s + 1) % segs;
+          // 经三维叉积校验：side=+1 为 T_r × T_s，side=-1 为 T_s × T_r，两侧 100% 朝外
+          if (side === 1) pi.push(b + s, n + s, n + sn, b + s, n + sn, b + sn);
+          else            pi.push(b + s, b + sn, n + sn, b + s, n + sn, n + s);
+        }
+      }
+      const cEnd = pp.length / 3;
+      const last = stns[stns.length - 1];
+      pp.push(side * last[0], last[1], last[2]); pu.push(1, 0.5);
+      const lastBase = (stns.length - 1) * segs;
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        if (side === 1) pi.push(cEnd, lastBase + sn, lastBase + s);
+        else            pi.push(cEnd, lastBase + s, lastBase + sn);
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
+      pGeo.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2));
+      pGeo.setIndex(pi);
+      pGeo.computeVertexNormals();
+      return new THREE.Mesh(pGeo, pianoDark);
+    };
+    const mirrorPedestal = buildDoorMirrorPedestal();
+    const mShell = new THREE.Mesh(buildMirrorShellGeo(), hoodPaint);
+    const mBezel = new THREE.Mesh(buildMirrorBezelGeo(), pianoDark);
+    const mLowerCap = new THREE.Mesh(buildConformalShellPatch(0.04, 0.88, Math.PI * 1.12, Math.PI * 1.88, 0.0010, 6, 12), pianoDark);
+    // 车外镜壳/镜柄免参与车内 SpotLight 阴影投射 Pass，省阴影三角形且画质零影响
+    rearDoorNoCast.push(mirrorPedestal, mShell, mBezel, mLowerCap);
+    // 升级 256×152 高锐度外后视镜渲染目标
+    const rtSide = new THREE.WebGLRenderTarget(256, 152, {
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false
+    });
+    rtSide.texture.generateMipmaps = false;
+    const mGlassMat = createRealMirrorMat(rtSide.texture, false);
+    const mGlass = new THREE.Mesh(buildMirrorGlassGeo(), mGlassMat);
+    mGlass.position.set(0, 0, 0.0020);
+    if (side === -1) { MIRROR_RT.rtL = rtSide; MIRROR_RT.matL = mGlassMat; mirrorGlassL = mGlass; }
+    else             { MIRROR_RT.rtR = rtSide; MIRROR_RT.matR = mGlassMat; mirrorGlassR = mGlass; }
+    const sigMat = new THREE.MeshBasicMaterial({ color: 0x523b1e, fog: false });
+    if (side === -1) sideSignalMatL = sigMat; else sideSignalMatR = sigMat;
+    const aSig = side === 1 ? 0.0 : Math.PI;
+    const mSignal = new THREE.Mesh(buildConformalShellPatch(0.08, 0.76, aSig - 0.08, aSig + 0.08, 0.0018, 6, 4), sigMat);
+    mirrorGroup.add(mShell, mBezel, mLowerCap, mGlass, mSignal);
+    carRig.add(doorLower, doorSill, doorWood, doorTrim, doorAmb, doorAmbSpill, doorInsert, armrest, handle, speaker, bPillar, mirrorTri, sideWinGroup, mirrorPedestal, mirrorGroup);
+  });

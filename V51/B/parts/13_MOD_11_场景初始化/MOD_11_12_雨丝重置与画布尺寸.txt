@@ -1,0 +1,56 @@
+function resetRainDrop(i, randomY) {
+  // 交错双区分布（每 20 滴中 11 滴为近景精锐区、9 滴为 360° 全景环绕区），保证任意天气档位前缀比例始终均衡
+  const isNear = (i % 20) < 11;
+  let x, y, z;
+  if (isNear) {
+    x = STATE.carX + (VRAND() - 0.5) * 19.0;
+    y = randomY ? (0.25 + VRAND() * 7.8) : (7.4 + VRAND() * 2.2);
+    z = -18.5 + VRAND() * 17.5;
+  } else {
+    x = STATE.carX + (VRAND() - 0.5) * 36.0;
+    y = randomY ? (0.4 + VRAND() * 13.6) : (12.0 + VRAND() * 3.6);
+    z = -44.0 + VRAND() * 56.0;
+  }
+  // 隧道内外精确隔离：距出口 205m 内在洞外按真实室外空间宽度自然铺开雨幕
+  if (tunnelObj && isInShelterZone(STATE.carZ - z, 1.8)) {
+    const tz = tunnelObj.zone;
+    const relIn = -(tz.startZ - STATE.carZ);
+    const relOut = -(tz.endZ - STATE.carZ);
+    const isGlassRoof = !!(tunnelObj.style && tunnelObj.style.skyDome);
+    if (relOut > -228 && relOut < 14 && (!isGlassRoof || (i & 1) === 0 || relOut > -40)) {
+      const span = Math.max(18, Math.min(isNear ? 42 : 76, 235 + relOut));
+      z = Math.max(-304, relOut - 1.5 - VRAND() * span);
+      x = STATE.carX + (VRAND() - 0.5) * (isNear ? 22.0 : 38.0);
+    } else if (relIn > -42 && relIn < 72 && (!isGlassRoof || (i & 1) === 0)) {
+      z = relIn + 1.8 + VRAND() * (isNear ? 16.0 : 28.0);
+      x = STATE.carX + (VRAND() - 0.5) * (isNear ? 18.0 : 32.0);
+    } else if (isGlassRoof) {
+      // 玻璃天幕顶棚外真实雨幕
+      x = STATE.carX + (VRAND() - 0.5) * (isNear ? 18.0 : 28.0);
+      y = randomY ? (8.2 + VRAND() * 8.6) : (14.2 + VRAND() * 3.0);
+      z = isNear ? (-21.0 + VRAND() * 22.0) : (-46.0 + VRAND() * 54.0);
+    } else {
+      y = -50;
+    }
+  }
+  // 严禁雨丝落入车厢内部
+  if (y > 0 && Math.abs(x - STATE.carX) < 1.44 && z > -2.9 && z < 2.6) {
+    x = STATE.carX + (x >= STATE.carX ? 1 : -1) * (1.55 + VRAND() * 5.8);
+  }
+  const idx = i * 3;
+  rainPositions[idx]     = x;
+  rainPositions[idx + 1] = y;
+  rainPositions[idx + 2] = z;
+}
+
+function resizeAll() {
+  if (renderer && camera) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _activeDprCap));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+}
+
+//#endregion [MOD_11_INIT3D_SCENE]
+

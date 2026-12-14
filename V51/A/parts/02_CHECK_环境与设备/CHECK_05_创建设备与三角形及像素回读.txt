@@ -1,0 +1,134 @@
+/* SECTION: ④ device + minimal triangle */
+var WGPU_TRI=[
+'@vertex',
+'fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {',
+'  var p = array<vec2<f32>, 3>(vec2<f32>(0.0, 0.65), vec2<f32>(-0.65, -0.55), vec2<f32>(0.65, -0.55));',
+'  return vec4<f32>(p[vi], 0.0, 1.0);',
+'}',
+'@fragment',
+'fn fs() -> @location(0) vec4<f32> {',
+'  return vec4<f32>(0.13, 0.83, 0.93, 1.0);',
+'}'
+].join('\n');
+async function probeDeviceAndTriangle(adapter){
+  var box=$('triBox');box.textContent='';
+  var t=state.tri,d=state.dev,device=null;
+  try{
+    device=await withTimeout(adapter.requestDevice(),10000,'requestDevice()');
+    d.ok=true;
+    kv(box,'requestDevice()','✅ 成功','good');
+  }catch(e){
+    d.ok=false;d.reason=errText(e);t.stage='device';t.reason=d.reason;
+    kv(box,'requestDevice()','❌ 失败：'+d.reason,'bad');
+    setVerdict($('triVerdict'),'bad','requestDevice 失败：'+d.reason);
+    return;
+  }
+  state.device=device;
+  try{device.addEventListener('uncapturederror',function(ev){d.errors.push(errText(ev.error));});}catch(e){}
+  try{device.lost.then(function(info){d.lost='reason='+info.reason+' message='+(info.message||'');});}catch(e){}
+  try{probeFeatures(adapter,device);}catch(e){}
+  var cv=document.createElement('canvas');cv.width=320;cv.height=240;
+  var shot=$('triShot');shot.style.display='block';shot.textContent='';shot.appendChild(cv);
+  var cap=document.createElement('div');cap.className='cap';cap.textContent='最小 WebGPU 三角形（320×240，霓虹青）——可见三角形即端到端打通，可截图留证';shot.appendChild(cap);
+  var ctx=null,format='';
+  try{
+    ctx=cv.getContext('webgpu');
+    if(!ctx){throw new Error("getContext('webgpu') 返回 null");}
+    format=navigator.gpu.getPreferredCanvasFormat();
+    var cfg={device:device,format:format,alphaMode:'opaque'};
+    /* 像素回读需要 COPY_SRC；缺省 configure 仅 RENDER_ATTACHMENT，回读会被校验拒绝（首轮桌面自测实测教训） */
+    if(typeof GPUTextureUsage!=='undefined'){cfg.usage=GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC;}
+    ctx.configure(cfg);
+    t.format=format;
+    kv(box,'getContext + configure','✅ 成功（format '+format+'）','good');
+  }catch(e){
+    t.stage='configure';t.reason=errText(e);
+    kv(box,'getContext + configure','❌ '+t.reason,'bad');
+    setVerdict($('triVerdict'),'bad','configure 失败：'+t.reason);
+    return;
+  }
+  try{
+    var mod=device.createShaderModule({code:WGPU_TRI});
+    var pipe=device.createRenderPipeline({
+      layout:'auto',
+      vertex:{module:mod,entryPoint:'vs'},
+      fragment:{module:mod,entryPoint:'fs',targets:[{format:format}]},
+      primitive:{topology:'triangle-list'}
+    });
+    var enc=device.createCommandEncoder();
+    var pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),clearValue:{r:0.02,g:0.03,b:0.06,a:1},loadOp:'clear',storeOp:'store'}]});
+    pass.setPipeline(pipe);pass.draw(3);pass.end();
+    device.queue.submit([enc.finish()]);
+    t.submitOK=true;
+    kv(box,'draw 提交','✅ 成功（一次 draw，无异常）','good');
+  }catch(e){
+    t.stage='draw';t.reason=errText(e);
+    kv(box,'draw 提交','❌ '+t.reason,'bad');
+    setVerdict($('triVerdict'),'bad','draw 提交失败：'+t.reason);
+    return;
+  }
+  /* 补充：像素回读校验（失败不影响 draw 提交判定） */
+  try{
+    if(typeof GPUBufferUsage==='undefined'||typeof GPUMapMode==='undefined'){throw new Error('GPUBufferUsage/GPUMapMode 全局不可用');}
+    var w=cv.width,h=cv.height;
+    var bpr=Math.ceil(w*4/256)*256;
+    var rb=device.createBuffer({size:bpr*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    var enc2=device.createCommandEncoder();
+    enc2.copyTextureToBuffer({texture:ctx.getCurrentTexture()},{buffer:rb,bytesPerRow:bpr,rowsPerImage:h},{width:w,height:h,depthOrArrayLayers:1});
+    device.queue.submit([enc2.finish()]);
+    await withTimeout(rb.mapAsync(GPUMapMode.READ),4000,'像素回读 mapAsync');
+    var arr=new Uint8Array(rb.getMappedRange());
+    var off=(h>>1)*bpr+(w>>1)*4;
+    var px=[arr[off],arr[off+1],arr[off+2],arr[off+3]];
+    rb.unmap();rb.destroy();
+    if(format==='bgra8unorm'){px=[px[2],px[1],px[0],px[3]];}
+    t.pixel=px;
+    t.pixelOK=!(px[0]<20&&px[1]<20&&px[2]<30);
+    kv(box,'像素校验（补充）','中心 rgba('+px.join(',')+') '+(t.pixelOK?'≠ 背景色，绘制生效':'＝背景色，疑似未绘制，请截图人工复核'),t.pixelOK?'good':'warn');
+  }catch(e){
+    t.pixelErr=errText(e);
+    kv(box,'像素校验（补充）','未执行/失败：'+t.pixelErr+'（不影响 draw 提交判定）','warn');
+  }
+  t.ok=true;t.stage='done';
+  var lostTxt=(d.lost||d.errors.length)?('lost：'+(d.lost||'无')+'；未捕获错误：'+(d.errors.join('；')||'无')):'无';
+  kv(box,'device.lost / 未捕获错误',lostTxt,(d.lost||d.errors.length)?'warn':'good');
+  if(t.pixelOK===false){
+    setVerdict($('triVerdict'),'warn','draw 提交全程无异常（按规格判成功），但像素校验读到背景色——请截图人工复核三角形是否可见，并在报告中如实回传。');
+  }else{
+    setVerdict($('triVerdict'),'good','最小三角形渲染成功：device＋configure＋draw 提交全程无异常'+(t.pixelOK?'，像素校验确认绘制生效':'')+'。画布可见霓虹青三角形（可截图留证）。');
+  }
+  /* 补充：device 级启用探测（requestDevice 默认不带任何可选 feature，需 requiredFeatures 显式启用；为阶段B给确定答案） */
+  try{
+    var want=['timestamp-query','shader-f16','float32-filterable','float32-blendable','clip-distances','dual-source-blending','depth-clip-control','indirect-first-instance','rg11b10ufloat-renderable','bgra8unorm-storage'];
+    var supported=[];
+    for(var fi=0;fi<want.length;fi++){
+      try{if(adapter.features.has(want[fi])){supported.push(want[fi]);}}catch(e3){}
+    }
+    if(supported.length){
+      var dev2=null;
+      try{
+        /* 本版本 Chrome 中 adapter 创建过 device 后即 consumed（第二轮桌面自测实测），须新请求一个 adapter 再做启用探测 */
+        var adapter2=await withTimeout(navigator.gpu.requestAdapter(),10000,'补充探测 requestAdapter');
+        if(!adapter2){throw new Error('补充探测 requestAdapter 返回 null');}
+        dev2=await withTimeout(adapter2.requestDevice({requiredFeatures:supported}),10000,'requestDevice(启用可选feature)');
+        var okList=[],noList=[];
+        for(var gi=0;gi<supported.length;gi++){
+          var got=false;
+          try{got=dev2.features.has(supported[gi]);}catch(e4){}
+          if(got){okList.push(supported[gi]);}else{noList.push(supported[gi]);}
+        }
+        state.dev.req={status:'成功',detail:'请求 '+supported.length+' 项：启用 '+okList.length+' 项'+(noList.length?'；未启用：'+noList.join(', '):'')+'（'+okList.join(', ')+'）'};
+      }catch(e5){
+        state.dev.req={status:'失败',detail:errText(e5)};
+      }
+      try{if(dev2){dev2.destroy();}}catch(e6){}
+    }else{
+      state.dev.req={status:'跳过',detail:'adapter 无可启用的目标可选 feature'};
+    }
+  }catch(e){state.dev.req={status:'异常',detail:errText(e)};}
+  try{
+    var rq=state.dev.req;
+    kv($('featBox'),'device级启用探测（requiredFeatures）',rq.status+'：'+rq.detail,rq.status==='成功'?'good':'warn');
+  }catch(e){}
+}
+

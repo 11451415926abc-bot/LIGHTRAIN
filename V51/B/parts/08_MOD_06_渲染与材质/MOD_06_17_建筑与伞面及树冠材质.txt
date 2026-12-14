@@ -1,0 +1,220 @@
+  // 沿街建筑与商铺零贴图干湿分离着色器（v34 扩展 uBldgMode 多业态掩码，零新增着色器程序）
+  installBuildingWetShader(mat, kind = 'wall', bldgMode = 0.0) {
+    if (PILOT_NODE) return mat; // V51B试点降级：保留基础PBR（干湿分离/业态掩码丢失，登记）
+    if (!mat || !RENDER_PIPELINE.enableWetShader) return mat;
+    const tag = kind === 'shop'
+      ? 'lightrain_bldg_shop_wet_v2'
+      : (kind === 'office' ? 'lightrain_bldg_office_wet_v2' : 'lightrain_bldg_wall_wet_v2');
+    mat.name = tag;
+    mat.customProgramCacheKey = () => tag;
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uWetness = ROAD_SHADER_UNIFORMS.uWetness;
+      shader.uniforms.uEnvTint = CABIN_SHADER_UNIFORMS.uEnvTint;
+      shader.uniforms.uP3 = ROAD_SHADER_UNIFORMS.uP3; // V50 P3 近景立面精修（shop分支内mix，单编译）
+      if (kind !== 'office') shader.uniforms.uBldgMode = { value: bldgMode };
+      shader.fragmentShader = DIAG.assertReplace(
+        tag,
+        shader.fragmentShader,
+        '#include <common>',
+        `#include <common>
+uniform float uWetness;
+uniform float uP3;
+uniform vec3 uEnvTint;${kind !== 'office' ? '\nuniform float uBldgMode;' : ''}`
+      );
+      const roughRepl = kind === 'shop'
+        ? `#include <roughnessmap_fragment>
+#ifdef USE_UV
+  float bwU = clamp(vUv.x, 0.0, 1.0);
+  float bwCy = 1.0 - fract(vUv.y);
+  float bwSplash = smoothstep(0.74, 1.0, bwCy);
+  if (uBldgMode < 0.5) {
+    // 0.0: 广东标准沿街底商/便利店/骑楼/大排档（顶灯箱 + 下橱窗 + 玻璃门）
+    float bwInWinY = step(0.352, bwCy) * step(bwCy, 0.938);
+    float bwMainWin = step(0.045, bwU) * step(bwU, 0.654) * bwInWinY;
+    float bwMullion = (step(0.244, bwU) * step(bwU, 0.262)) + (step(0.444, bwU) * step(bwU, 0.462));
+    float bwDoorWin = step(0.686, bwU) * step(bwU, 0.952) * bwInWinY;
+    float bwGlass = clamp(bwMainWin * (1.0 - clamp(bwMullion, 0.0, 1.0)) + bwDoorWin, 0.0, 1.0);
+    float bwSign  = step(0.025, bwU) * step(bwU, 0.975) * step(0.048, bwCy) * step(bwCy, 0.305);
+    float bwWall  = clamp(1.0 - bwGlass - bwSign, 0.0, 1.0);
+    diffuseColor.rgb *= mix(1.0, mix(0.78, 0.76, uP3) - 0.14 * bwSplash, bwWall * uWetness); // V50 P3 墙面湿暗
+    float bwWallR = mix(0.84, 0.52, uWetness * (0.65 + 0.35 * bwSplash));
+    roughnessFactor = mix(bwWallR, mix(mix(0.22, 0.18, uP3), mix(0.10, 0.07, uP3), uWetness), bwGlass); // V50 P3 橱窗玻璃
+    roughnessFactor = mix(roughnessFactor, mix(0.26, 0.22, uP3), bwSign); // V50 P3 招牌
+  } else if (uBldgMode < 1.5) {
+    // 1.0: CBD 挑高玻璃大堂 / 商业综合体裙楼 / 酒店通透大堂
+    float bwInGlassY = step(0.165, bwCy) * step(bwCy, 0.955);
+    float bwColSpan = step(0.035, bwU) * step(bwU, 0.965);
+    float bwFrame = step(0.92, fract(bwU * 6.0)) + step(bwU, 0.035) + step(0.965, bwU);
+    float bwGlass = bwInGlassY * bwColSpan * (1.0 - clamp(bwFrame, 0.0, 1.0));
+    float bwStone = 1.0 - bwGlass;
+    diffuseColor.rgb *= mix(1.0, 0.82 - 0.12 * bwSplash, bwStone * uWetness);
+    roughnessFactor = mix(mix(0.74, 0.42, uWetness * (0.65 + 0.35 * bwSplash)), mix(0.18, 0.09, uWetness), bwGlass);
+  } else {
+    // 2.0: 汽修卷帘门 / 市政配电房 / 蓝白施工围挡 / 加油站后置墙（无虚假橱窗反光）
+    float bwSign = step(0.03, bwU) * step(bwU, 0.97) * step(0.04, bwCy) * step(bwCy, 0.28);
+    diffuseColor.rgb *= mix(1.0, 0.80 - 0.14 * bwSplash, (1.0 - bwSign * 0.5) * uWetness);
+    float bwWallR = mix(0.82, 0.46, uWetness * (0.60 + 0.40 * bwSplash));
+    roughnessFactor = mix(bwWallR, 0.28, bwSign);
+  }
+#endif`
+        : (kind === 'office'
+          ? `#include <roughnessmap_fragment>
+#ifdef USE_UV
+  float bwU = clamp(vUv.x, 0.0, 1.0);
+  float bwCy = 1.0 - fract(vUv.y);
+  float bwRow = fract(bwCy * 16.0);
+  float bwCol = fract(max(0.0, (bwU - 0.0390625) * 10.666667));
+  float bwInSpan = step(0.039, bwU) * step(bwU, 0.961);
+  float bwGlass = bwInSpan * step(0.156, bwRow) * step(bwRow, 0.844) * step(bwCol, 0.75);
+  roughnessFactor = mix(0.40, mix(0.18, 0.09, uWetness), bwGlass);
+#endif`
+          : `#include <roughnessmap_fragment>
+#ifdef USE_UV
+  float bwU = clamp(vUv.x, 0.0, 1.0);
+  float bwCy = 1.0 - fract(vUv.y);
+  if (uBldgMode < 0.5) {
+    // 0.0: 8 行标准窗格（岭南骑楼上层 / 快捷酒店 / 诊所办公）
+    float bwRow = fract(bwCy * 8.0);
+    float bwCol = fract(max(0.0, (bwU - 0.0703125) * 5.818182));
+    float bwInSpan = step(0.070, bwU) * step(bwU, 0.922);
+    float bwGlass = bwInSpan * step(0.25, bwRow) * step(bwRow, 0.781) * step(bwCol, 0.591);
+    float bwWall = 1.0 - bwGlass;
+    diffuseColor.rgb *= mix(1.0, 0.80, bwWall * uWetness);
+    roughnessFactor = mix(mix(0.88, 0.60, uWetness), mix(0.24, 0.13, uWetness), bwGlass);
+  } else if (uBldgMode < 1.5) {
+    // 1.0: 深圳城中村握手楼（10 行密集小窗 + 湿润外墙瓷砖光泽）
+    float bwRow = fract(bwCy * 10.0);
+    float bwCol = fract(max(0.0, (bwU - 0.046875) * 6.736842));
+    float bwInSpan = step(0.047, bwU) * step(bwU, 0.953);
+    float bwGlass = bwInSpan * step(0.22, bwRow) * step(bwRow, 0.80) * step(bwCol, 0.58);
+    float bwTile = 1.0 - bwGlass;
+    diffuseColor.rgb *= mix(1.0, 0.82, bwTile * uWetness);
+    roughnessFactor = mix(mix(0.74, 0.42, uWetness), mix(0.24, 0.13, uWetness), bwGlass);
+  } else if (uBldgMode < 2.5) {
+    // 2.0: 商业综合体巨幅大屏 / 影城巨幅发光海报立面
+    float bwScreen = step(0.070, bwU) * step(bwU, 0.930) * step(0.140, bwCy) * step(bwCy, 0.860);
+    float bwWall = 1.0 - bwScreen;
+    diffuseColor.rgb *= mix(1.0, 0.80, bwWall * uWetness);
+    roughnessFactor = mix(mix(0.84, 0.54, uWetness), mix(0.24, 0.12, uWetness), bwScreen);
+  } else if (uBldgMode < 3.5) {
+    // 3.0: 清远新城/深圳现代高层商品房（8 行 × 3 列宽阳台玻璃门）
+    float bwRow = fract(bwCy * 8.0);
+    float bwCol = fract(max(0.0, (bwU - 0.0546875) * 3.282051));
+    float bwInSpan = step(0.055, bwU) * step(bwU, 0.945);
+    float bwGlass = bwInSpan * step(0.18, bwRow) * step(bwRow, 0.82) * step(bwCol, 0.78);
+    float bwWall = 1.0 - bwGlass;
+    diffuseColor.rgb *= mix(1.0, 0.82, bwWall * uWetness);
+    roughnessFactor = mix(mix(0.84, 0.56, uWetness), mix(0.22, 0.12, uWetness), bwGlass);
+  } else {
+    // 4.0: 纯湿润哑光墙体
+    diffuseColor.rgb *= mix(1.0, 0.80, uWetness);
+    roughnessFactor = mix(0.88, 0.56, uWetness);
+  }
+#endif`);
+      shader.fragmentShader = DIAG.assertReplace(tag, shader.fragmentShader, '#include <roughnessmap_fragment>', roughRepl);
+      shader.fragmentShader = DIAG.assertReplace(
+        tag,
+        shader.fragmentShader,
+        '#include <aomap_fragment>',
+        '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= uEnvTint;'
+      );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },
+  // 室外行人湿润防水雨伞着色器
+  installWetUmbrellaShader(mat) {
+    if (PILOT_NODE) return mat; // V51B试点降级：保留基础PBR（伞面湿润分层丢失，登记）
+    if (!mat) return mat;
+    mat.name = 'lightrain_wet_umb_v1';
+    mat.customProgramCacheKey = () => 'lightrain_wet_umb_v1';
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uWetness = ROAD_SHADER_UNIFORMS.uWetness;
+      shader.uniforms.uLampCol = RAIN_SHADER_UNIFORMS.uLampCol;
+      shader.uniforms.uDawn    = ROAD_SHADER_UNIFORMS.uDawn;
+      shader.uniforms.uEnvTint = CABIN_SHADER_UNIFORMS.uEnvTint;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vUmbTop;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvUmbTop = clamp((position.y + 0.135) / 0.255, 0.0, 1.0);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying float vUmbTop;
+uniform float uWetness;
+uniform vec3 uLampCol;
+uniform float uDawn;
+uniform vec3 uEnvTint;`
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `#include <aomap_fragment>
+vec3 umbN = normalize(normal);
+vec3 umbV = normalize(vViewPosition);
+float umbRim = pow(1.0 - clamp(abs(dot(umbN, umbV)), 0.0, 1.0), 2.6);
+float umbNight = 1.0 - uDawn * 0.55;
+reflectedLight.indirectSpecular *= uEnvTint * (1.0 + 0.35 * uWetness);
+reflectedLight.indirectDiffuse  += diffuseColor.rgb * uLampCol * ((0.10 + 0.16 * vUmbTop) * umbNight);
+reflectedLight.directSpecular   += uLampCol * (umbRim * (0.08 + 0.14 * uWetness) * (0.45 + 0.55 * vUmbTop) * umbNight);`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },
+  // 行道树整体树冠世界高度受光分层着色器
+  installFoliageCanopyShader(mat) {
+    if (PILOT_NODE) return mat; // V51B试点降级：保留基础PBR（树冠高度分层受光丢失，登记）
+    if (!mat) return mat;
+    mat.name = 'lightrain_tree_canopy_v1';
+    mat.customProgramCacheKey = () => 'lightrain_tree_canopy_v1';
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uWetness = ROAD_SHADER_UNIFORMS.uWetness;
+      shader.uniforms.uLampCol = RAIN_SHADER_UNIFORMS.uLampCol;
+      shader.uniforms.uDawn    = ROAD_SHADER_UNIFORMS.uDawn;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTreeWorldPos;\nvarying vec3 vTreeWorldN;')
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+vec4 trW = vec4(transformed, 1.0);
+vec3 trN = objectNormal;
+#ifdef USE_INSTANCING
+  trW = instanceMatrix * trW;
+  trN = (instanceMatrix * vec4(objectNormal, 0.0)).xyz;
+#endif
+vTreeWorldPos = (modelMatrix * trW).xyz;
+vec3 trWN = (modelMatrix * vec4(trN, 0.0)).xyz;
+float trNLen = length(trWN);
+vTreeWorldN = trNLen > 0.0001 ? (trWN / trNLen) : vec3(0.0, 1.0, 0.0);`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vTreeWorldPos;
+varying vec3 vTreeWorldN;
+uniform float uWetness;
+uniform vec3 uLampCol;
+uniform float uDawn;`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+float trCrownH = smoothstep(2.8, 5.4, vTreeWorldPos.y);
+float trRoadFace = clamp(-sign(vTreeWorldPos.x) * vTreeWorldN.x * 0.65 + max(0.0, vTreeWorldN.y) * 0.55, 0.0, 1.0);
+diffuseColor.rgb *= mix(0.56, 1.24, trCrownH);
+roughnessFactor = mix(0.88, 0.44, trCrownH * uWetness * (0.45 + 0.55 * trRoadFace));`
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `#include <aomap_fragment>
+float trNight = 1.0 - uDawn * 0.60;
+vec3 trV = normalize(vViewPosition);
+float trSheen = pow(1.0 - clamp(dot(normalize(normal), trV), 0.0, 1.0), 3.0);
+reflectedLight.indirectDiffuse  += diffuseColor.rgb * uLampCol * (trCrownH * (0.14 + 0.34 * trRoadFace) * trNight);
+reflectedLight.indirectSpecular += uLampCol * (trSheen * trCrownH * trRoadFace * uWetness * 0.14 * trNight);`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },

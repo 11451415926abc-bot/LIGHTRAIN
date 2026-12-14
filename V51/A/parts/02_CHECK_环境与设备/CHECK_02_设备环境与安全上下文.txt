@@ -1,0 +1,45 @@
+/* SECTION: env */
+function collectEnv(){
+  var box=$('envBox');box.textContent='';
+  var n=navigator,e=state.env;
+  e.ua=n.userAgent||'未知';
+  e.platform=n.platform||'未知';
+  e.cores=n.hardwareConcurrency||'未知';
+  e.mem=n.deviceMemory?(n.deviceMemory+' GB（近似）'):'未暴露';
+  e.touch=n.maxTouchPoints||0;
+  e.dpr=window.devicePixelRatio||1;
+  e.screen=screen.width+'×'+screen.height+'（CSS px）';
+  e.viewport=window.innerWidth+'×'+window.innerHeight+'（CSS px）';
+  e.time=new Date().toLocaleString('zh-CN',{hour12:false});
+  kv(box,'采集时间',e.time);
+  kv(box,'User-Agent',e.ua);
+  kv(box,'平台',e.platform);
+  kv(box,'CPU 核心数',e.cores);
+  kv(box,'内存（deviceMemory）',e.mem);
+  kv(box,'触控点数',e.touch);
+  kv(box,'devicePixelRatio',e.dpr,Math.abs(e.dpr-2.25)<0.01?'good':(e.dpr>2.25?'warn':''));
+  kv(box,'屏幕分辨率',e.screen);
+  kv(box,'当前视口',e.viewport);
+}
+function schemeLabel(){
+  if(state.protocol==='content:'){return 'content:// 直开＝实机判定口径';}
+  if(state.protocol==='file:'){return 'file:// 直开＝桌面自测口径（非实机判定）';}
+  return '其他打开方式（'+state.protocol+'）';
+}
+
+/* SECTION: ① secure context */
+function probeSecure(){
+  var box=$('secBox');box.textContent='';
+  var s=null;
+  try{s=(typeof window.isSecureContext==='boolean')?window.isSecureContext:null;}catch(e){s=null;}
+  state.secure=s;
+  state.href=location.href;
+  state.protocol=location.protocol;
+  kv(box,'isSecureContext',s===null?'⚠️暂未获取（属性不可读）':String(s),s===true?'good':(s===false?'bad':'warn'));
+  kv(box,'打开方式（location.href）',state.href);
+  kv(box,'协议',state.protocol);
+  kv(box,'口径识别',schemeLabel(),state.protocol==='content:'?'good':'warn');
+  if(s===false){kv(box,'说明','GPU 路径在此打开方式下不可用，需回传报告由主窗口向用户摆承载选项','bad');}
+  updateTop();
+}
+

@@ -1,0 +1,145 @@
+  // 中远景双层流动雨雾薄帘
+  {
+    const segs = 24;
+    const cPos = [], cUv = [], cLayer = [], cIdx = [];
+    const rings = [
+      { r: 18.0, h: 16.5, layer: 0.0 },
+      { r: 38.0, h: 22.0, layer: 1.0 }
+    ];
+    let vBase = 0;
+    for (let k = 0; k < rings.length; k++) {
+      const rg = rings[k];
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const ang = u * Math.PI * 2;
+        const sx = Math.cos(ang) * rg.r, sz = Math.sin(ang) * rg.r;
+        cPos.push(sx, 0.0, sz, sx, rg.h, sz);
+        cUv.push(u, 0.0, u, 1.0);
+        cLayer.push(rg.layer, rg.layer);
+      }
+      for (let s = 0; s < segs; s++) {
+        const a = vBase + s * 2, b = a + 1, c = a + 2, d = a + 3;
+        cIdx.push(a, c, b, b, c, d);
+      }
+      vBase += (segs + 1) * 2;
+    }
+    const curtainGeo = new THREE.BufferGeometry();
+    curtainGeo.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+    curtainGeo.setAttribute('uv', new THREE.Float32BufferAttribute(cUv, 2));
+    curtainGeo.setAttribute('aLayer', new THREE.Float32BufferAttribute(cLayer, 1));
+    curtainGeo.setIndex(cIdx);
+    // V51C1 雾罩修复批#19：雨帘 TSL 节点材质（条纹/垂直渐隐/隧道逐像素挖空/alpha钳0.34 全语义等价；uniform 构建期预创建帧内只写 .value）
+    let curtainMat;
+    if (PILOT_NODE) {
+      const ct = buildCurtainTSLNodes();
+      curtainMat = new THREE.MeshBasicNodeMaterial({
+        transparent: true, depthTest: true, depthWrite: false,
+        side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: false
+      });
+      const cOut = ct.curtainFn();
+      curtainMat.colorNode = cOut.rgb;
+      curtainMat.opacityNode = cOut.a;
+      curtainMat.name = 'lightrain_curtain_tsl_c1';
+      curtainMat.customProgramCacheKey = () => 'lightrain_curtain_tsl_c1';
+      syncCurtainTSLUniforms();
+    } else curtainMat = new THREE.ShaderMaterial({
+      uniforms: CURTAIN_SHADER_UNIFORMS,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+      vertexShader: `
+attribute float aLayer;
+varying vec2 vUv;
+varying float vLayer;
+varying vec3 vWorldPos;
+void main() {
+  vUv = uv;
+  vLayer = aLayer;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`,
+      fragmentShader: `
+varying vec2 vUv;
+varying float vLayer;
+varying vec3 vWorldPos;
+uniform float uTime;
+uniform float uCarZ;
+uniform float uWindX;
+uniform float uCurtainAlpha;
+uniform vec3 uSkyCol;
+uniform float uDawn;
+uniform float uBridge;
+uniform float uLightning;
+uniform float uTunStartRel;
+uniform float uTunEndRel;
+uniform vec3 uLampCol;
+float cHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+float cNoiseWrap(vec2 p, float periodX) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float x0 = mod(i.x, periodX);
+  float x1 = mod(i.x + 1.0, periodX);
+  return mix(
+    mix(cHash(vec2(x0, i.y)), cHash(vec2(x1, i.y)), f.x),
+    mix(cHash(vec2(x0, i.y + 1.0)), cHash(vec2(x1, i.y + 1.0)), f.x),
+    f.y
+  );
+}
+
+void main() {
+  if (uCurtainAlpha < 0.004) discard;
+  // 隧道内外严格裁切
+  float ahead = -vWorldPos.z;
+  float inLon = smoothstep(uTunStartRel - 3.5, uTunStartRel + 1.0, ahead)
+              * (1.0 - smoothstep(uTunEndRel - 1.0, uTunEndRel + 3.5, ahead));
+  float inBox = (1.0 - smoothstep(10.8, 12.2, abs(vWorldPos.x))) * (1.0 - smoothstep(7.55, 8.15, vWorldPos.y));
+  float tunVis = 1.0 - inLon * inBox;
+  if (tunVis < 0.01) discard;
+  // 斜向高速飘落的细密水汽条纹
+  float slant = clamp(-uWindX * 0.055, -0.35, 0.35);
+  float speed = 1.85 + vLayer * 0.55;
+  vec2 p1 = vec2((vUv.x * 26.0 - vUv.y * slant * 9.0), vUv.y * 4.2 + uTime * speed);
+  vec2 p2 = vec2((vUv.x * 48.0 - vUv.y * slant * 14.0 + 7.3), vUv.y * 7.5 + uTime * (speed * 1.45));
+  float streaks = cNoiseWrap(p1, 26.0) * 0.62 + cNoiseWrap(p2, 48.0) * 0.38;
+  float mist = smoothstep(0.32, 0.88, streaks);
+  float vertFade = smoothstep(0.02, 0.16, vUv.y) * (1.0 - smoothstep(0.58, 0.96, vUv.y));
+  // 随街区同步的路灯微染 + 跨海大桥银白海雾漫射 + 闪电瞬时照亮雨雾帘
+  float cityMask = (1.0 - uBridge) * (1.0 - uDawn * 0.65);
+  float wz = uCarZ - vWorldPos.z;
+  float lampWave = pow(0.5 + 0.5 * cos(wz * (6.2831853 / 64.0)), 4.0) * cityMask;
+  vec3 baseCol = mix(vec3(0.28, 0.36, 0.48), vec3(0.56, 0.64, 0.74), uDawn) + uSkyCol * 1.2;
+  baseCol = mix(baseCol, uLampCol * 0.86, lampWave * 0.34);
+  baseCol = mix(baseCol, vec3(0.68, 0.78, 0.88), uBridge * (1.0 - uDawn * 0.55) * 0.16);
+  baseCol += vec3(0.36, 0.46, 0.62) * uLightning;
+  float layerScale = mix(0.68, 1.0, vLayer);
+  float alpha = uCurtainAlpha * (0.28 + 0.72 * mist) * vertFade * tunVis * layerScale;
+  if (alpha < 0.004) discard;
+  gl_FragColor = vec4(clamp(baseCol, 0.0, 1.0), clamp(alpha, 0.0, 0.34));
+}
+`
+    });
+    rainCurtainMesh = new THREE.Mesh(curtainGeo, curtainMat);
+    rainCurtainMesh.position.set(CONFIG.DEFAULT_X, 0, 0);
+    rainCurtainMesh.renderOrder = 1;
+    rainCurtainMesh.frustumCulled = false;
+    scene.add(rainCurtainMesh);
+  }
+  update3DGlassRain(0);
+  updateClusterTexture();
+  updateHudTexture();
+  applyPhoneModel(STORAGE.data.phoneModel || 'clarity10', false);
+  updateRadioTexture(0);
+  syncMirrorShaderUniforms();
+  applyCabinLighting();
+  STATE.ready3D = true;
+}
+

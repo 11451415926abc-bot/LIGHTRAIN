@@ -1,0 +1,132 @@
+/* SECTION: report（复用 V50.5 报告风格） */
+function buildReport(){
+  var L=[];
+  var e=state.env,g=state.gpu,t=state.tri,d=state.dev,u=state.ua;
+  L.push('【灯雨 LIGHTRAIN · V51-A GPU探针报告】');
+  L.push('生成时间：'+new Date().toLocaleString('zh-CN',{hour12:false}));
+  L.push('目标口径：OPPO Find X9 Pro（天玑9500）60Hz / DPR2.25 / 画布2607×1640');
+  L.push('探针：V51-A 单文件离线 GPU 探针（零游戏源码改动；不依赖 URL 参数）');
+  L.push('打开方式：'+(state.href||location.href));
+  L.push('');
+  L.push('— 生死判定（方案3.3：① true＋② adapter非null＋④ 渲染成功＝通过）—');
+  L.push('① isSecureContext：'+(state.secure===null?'⚠️暂未获取':String(state.secure)));
+  L.push('② navigator.gpu：'+(g.present?'存在':'不存在')+'；requestAdapter()：'+(g.adapter?'adapter 非 null':'null/未获取'));
+  for(var i=0;i<g.attempts.length;i++){L.push('  尝试'+(i+1)+'（'+g.attempts[i].opt+'）：'+g.attempts[i].result);}
+  if(g.fatal){L.push('  检测链异常：'+g.fatal);}
+  L.push('④ 最小三角形渲染：'+(t.ok?'成功':(state.autoDone?('失败/未完成'+(t.reason?'（'+t.reason+'）':'')):'未执行')));
+  var pass=(state.secure===true&&!!g.adapter&&t.ok===true);
+  L.push('综合判定：'+(state.autoDone?(pass?'通过':'不通过'):'检测未完成'));
+  if(state.autoDone&&!pass&&(state.secure===false||!g.adapter)){
+    L.push('GPU 路径在此打开方式下不可用，需回传报告由主窗口向用户摆承载选项。');
+  }
+  L.push('');
+  L.push('— 设备与浏览器 —');
+  L.push('UA：'+(e.ua||'未采集'));
+  L.push('平台：'+(e.platform||'')+' · 核心：'+(e.cores||'')+' · 内存：'+(e.mem||''));
+  L.push('DPR：'+(e.dpr||'')+' · 屏幕：'+(e.screen||'')+' · 视口：'+(e.viewport||'')+' · 触控：'+(e.touch||0));
+  L.push('协议：'+(state.protocol||'')+' · 口径识别：'+schemeLabel());
+  L.push('');
+  L.push('— ① 安全上下文 —');
+  L.push('isSecureContext：'+(state.secure===null?'⚠️暂未获取':String(state.secure)));
+  L.push('location.href：'+(state.href||''));
+  L.push('');
+  L.push('— ② navigator.gpu 与 adapter —');
+  L.push('navigator.gpu：'+(g.present?('存在（typeof '+g.typeof+'）'):('不存在（'+g.typeof+'）')));
+  for(var j=0;j<g.attempts.length;j++){L.push('requestAdapter 尝试'+(j+1)+'（'+g.attempts[j].opt+'）：'+g.attempts[j].result);}
+  L.push('isFallbackAdapter：'+(g.fallback===null?'未知':String(g.fallback)));
+  L.push('');
+  L.push('— ③ adapter.info / features / limits —');
+  L.push('info 来源：'+(g.infoSource||'未获取'));
+  if(g.info){
+    L.push('vendor：'+(g.info.vendor||'（空）')+' · architecture：'+(g.info.architecture||'（空）'));
+    L.push('device：'+(g.info.device||'（空）')+' · description：'+(g.info.description||'（空）'));
+  }else{L.push('adapter.info：⚠️暂未获取');}
+  L.push('features（'+g.features.length+' 项）：'+(g.features.join(', ')||'（空）')+(g.featuresErr?('（读取异常：'+g.featuresErr+'）'):''));
+  var lk=Object.keys(g.limits).sort();
+  if(lk.length){
+    L.push('limits 摘要：maxTextureDimension2D='+g.limits.maxTextureDimension2D+' · maxBufferSize='+g.limits.maxBufferSize+' · maxStorageBufferBindingSize='+g.limits.maxStorageBufferBindingSize+' · maxComputeWorkgroupSizeX='+g.limits.maxComputeWorkgroupSizeX);
+    L.push('limits 全量：');
+    for(var k=0;k<lk.length;k++){L.push('  '+lk[k]+' = '+g.limits[lk[k]]);}
+  }else{L.push('limits：⚠️暂未获取'+(g.limitsErr?('（'+g.limitsErr+'）'):''));}
+  L.push('');
+  L.push('— ④ 最小 WebGPU 三角形 —');
+  L.push('requestDevice：'+(d.ok?'成功':(d.reason?('失败（'+d.reason+'）'):'未执行')));
+  L.push('context configure：'+(t.format?('成功（format '+t.format+'）'):(t.stage==='configure'?('失败（'+t.reason+'）'):'未执行')));
+  L.push('draw 提交：'+(t.submitOK?'成功（一次 draw，无异常）':(t.stage==='draw'?('失败（'+t.reason+'）'):'未执行')));
+  if(t.pixel){L.push('像素校验（补充）：中心 rgba('+t.pixel.join(',')+') '+(t.pixelOK?'≠背景色，绘制生效':'＝背景色，疑似未绘制'));}
+  else{L.push('像素校验（补充）：未执行/失败'+(t.pixelErr?('（'+t.pixelErr+'）'):''));}
+  L.push('device.lost：'+(d.lost||'无')+' · 未捕获错误：'+(d.errors.join('；')||'无'));
+  L.push('结论：'+(t.ok?'渲染成功（device＋configure＋draw 提交全程无异常）':'渲染未成功'));
+  L.push('');
+  L.push('— ⑤ 代理负载对照（定性参考，非正式基准）—');
+  var gl=state.gl;
+  L.push('WebGL 基线：'+(gl.ok?(gl.version+' · '+gl.renderer+'（'+gl.vendor+'）'):'不可用'));
+  if(state.hz){L.push('屏幕刷新率：'+state.hz.hz+' Hz（中位帧间隔 '+state.hz.medianMs+' ms）');}
+  function line(tag,r){
+    if(!r){L.push(tag+'：未运行');return;}
+    if(!r.ok){L.push(tag+'：'+(r.reason||'失败'));return;}
+    L.push(tag+'：平均 '+r.avgFps+' fps · 最差帧 '+r.worstMs+' ms · >20ms占 '+r.slowPct+'% · 画布 '+r.w+'×'+r.h+'（DPR '+r.dpr+'）');
+  }
+  line('WebGL2 原生DPR',state.loads.glNative);
+  line('WebGL2 DPR≤2.25',state.loads.glCap);
+  line('WebGPU 原生DPR',state.loads.gpuNative);
+  line('WebGPU DPR≤2.25',state.loads.gpuCap);
+  L.push('说明：代理负载为等效验收画布像素量的重着色器全屏三角形，不代表游戏真实场景开销；WebGPU 不保证更快（官方明示），差异仅供定性参考。');
+  L.push('');
+  L.push('— ⑥ 系统版本旁证 —');
+  L.push('UA：'+(u.raw||'未采集'));
+  L.push('UA 冻结提示：Chrome 安卓 UA 统一报 Android 10; K，不可作数');
+  if(u.data){L.push('userAgentData：platform='+u.data.platform+' · mobile='+u.data.mobile+' · brands='+u.data.brands);}
+  else{L.push('userAgentData：不可用');}
+  if(u.high){
+    L.push('高熵值：platformVersion='+(u.high.platformVersion||'（空）')+' · model='+(u.high.model||'（空）')+' · architecture='+(u.high.architecture||'（空）')+' · bitness='+(u.high.bitness||'（空）')+' · uaFullVersion='+(u.high.uaFullVersion||'（空）'));
+    L.push('fullVersionList：'+JSON.stringify(u.high.fullVersionList||[]));
+    L.push('高熵值原文：'+JSON.stringify(u.high));
+  }else{L.push('getHighEntropyValues：'+(u.highErr?('失败（'+u.highErr+'）'):'不可用/未获取'));}
+  L.push('真实系统版本：'+((u.high&&u.high.platformVersion)?('旁证 platformVersion='+u.high.platformVersion+'，待主窗口判读'):'⚠️暂未获取'));
+  L.push('');
+  L.push('— ⑦ 可选 feature 探测 —');
+  var fk=Object.keys(state.feat);
+  if(fk.length){
+    for(var f=0;f<fk.length;f++){
+      var it=state.feat[fk[f]];
+      L.push(fk[f]+'：adapter '+yn(it.adapter)+' · device '+yn(it.device));
+    }
+  }else{L.push('⚠️暂未获取（无 adapter）');}
+  L.push('device级启用探测（requiredFeatures）：'+state.dev.req.status+' '+state.dev.req.detail);
+  L.push('');
+  L.push('— 说明 —');
+  L.push('1. 桌面/file:// 自测通过≠实机通过；生死判定以手机 content:// 直开下生成的本报告为准。');
+  L.push('2. 回传方式：点「复制完整报告」粘贴发回；复制受限时用「下载报告文件」或长按报告文本手动全选复制。');
+  L.push('3. 本探针零游戏源码改动，不触碰 bug 盾牌与性能面板；判定与后续阶段由主窗口按任务书第四节执行，启动阶段 B 须用户拍板。');
+  var txt=L.join('\n');
+  $('reportPre').textContent=txt;
+  return txt;
+}
+function copyReport(){
+  var txt=buildReport();
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    document.body.removeChild(ta);
+    toast(ok?'已复制完整报告':'复制失败，请长按上方报告文本手动复制');
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('已复制完整报告');},fallback);
+  }else{fallback();}
+}
+function downloadReport(){
+  try{
+    var txt=buildReport();
+    var blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download='灯雨V51-A_GPU探针报告.txt';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    toast('已触发报告下载（若浏览器拦截，请改用复制或长按手动复制）');
+  }catch(e){toast('下载失败：'+errText(e)+'，请改用复制');}
+}
+

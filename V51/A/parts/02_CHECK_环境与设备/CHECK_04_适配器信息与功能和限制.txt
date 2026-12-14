@@ -1,0 +1,65 @@
+/* SECTION: ③ adapter.info / features / limits */
+var LIMIT_KEYS=['maxTextureDimension1D','maxTextureDimension2D','maxTextureDimension3D','maxTextureArrayLayers','maxBindGroups','maxBindGroupsPlusVertexBuffers','maxBindingsPerBindGroup','maxDynamicUniformBuffersPerPipelineLayout','maxDynamicStorageBuffersPerPipelineLayout','maxSampledTexturesPerShaderStage','maxSamplersPerShaderStage','maxStorageBuffersPerShaderStage','maxStorageTexturesPerShaderStage','maxUniformBuffersPerShaderStage','maxUniformBufferBindingSize','maxStorageBufferBindingSize','minUniformBufferOffsetAlignment','minStorageBufferOffsetAlignment','maxVertexBuffers','maxBufferSize','maxVertexAttributes','maxVertexBufferArrayStride','maxInterStageShaderVariables','maxColorAttachments','maxColorAttachmentBytesPerSample','maxComputeWorkgroupStorageSize','maxComputeInvocationsPerWorkgroup','maxComputeWorkgroupSizeX','maxComputeWorkgroupSizeY','maxComputeWorkgroupSizeZ','maxComputeWorkgroupsPerDimension'];
+async function probeAdapterInfo(adapter){
+  var box=$('infoBox');box.textContent='';
+  var g=state.gpu,info=null,src='';
+  try{if(adapter.info){info=adapter.info;src='adapter.info';}}catch(e){}
+  if(!info&&typeof adapter.requestAdapterInfo==='function'){
+    try{info=await withTimeout(adapter.requestAdapterInfo(),8000,'requestAdapterInfo()');src='requestAdapterInfo()';}
+    catch(e){src='不可用（'+errText(e)+'）';}
+  }
+  if(!info&&!src){src='不可用（无 adapter.info 且无 requestAdapterInfo）';}
+  g.infoSource=src;
+  kv(box,'info 来源',src);
+  if(info){
+    g.info={vendor:info.vendor||'',architecture:info.architecture||'',device:info.device||'',description:info.description||''};
+    kv(box,'vendor',g.info.vendor||'（空）');
+    kv(box,'architecture',g.info.architecture||'（空）');
+    kv(box,'device',g.info.device||'（空）');
+    kv(box,'description',g.info.description||'（空）');
+  }else{
+    kv(box,'adapter.info','⚠️暂未获取','warn');
+  }
+  try{g.features=Array.from(adapter.features).sort();}catch(e){g.features=[];g.featuresErr=errText(e);}
+  kv(box,'features 数量',g.features.length+' 项'+(g.featuresErr?'（读取异常：'+g.featuresErr+'）':''));
+  kv(box,'features 列表',g.features.join(', ')||'（空）');
+  /* limits：逐键读取（GPUSupportedLimits 属性不可枚举，Object.keys 为空是已知坑） */
+  try{
+    var lim=adapter.limits,o={};
+    for(var i=0;i<LIMIT_KEYS.length;i++){
+      var k=LIMIT_KEYS[i];
+      try{var v=lim[k];if(typeof v==='number'){o[k]=v;}}catch(e2){}
+    }
+    g.limits=o;
+  }catch(e){g.limits={};g.limitsErr=errText(e);}
+  var show=['maxTextureDimension2D','maxTextureArrayLayers','maxBufferSize','maxStorageBufferBindingSize','maxUniformBufferBindingSize','maxComputeWorkgroupSizeX','maxComputeInvocationsPerWorkgroup','maxColorAttachments','maxBindGroups'];
+  for(var j=0;j<show.length;j++){
+    var kk=show[j];
+    if(typeof g.limits[kk]==='number'){kv(box,kk,String(g.limits[kk]));}
+  }
+  if(g.limitsErr){kv(box,'limits 读取异常',g.limitsErr,'warn');}
+  var names=Object.keys(g.limits).sort(),lines=[];
+  for(var m=0;m<names.length;m++){lines.push(names[m]+' = '+g.limits[names[m]]);}
+  $('limitsPre').textContent=lines.length?lines.join('\n'):'⚠️暂未获取';
+}
+
+/* SECTION: ⑦ optional features */
+var FEAT_LIST=['timestamp-query','shader-f16','float32-filterable','float32-blendable','clip-distances','dual-source-blending','depth-clip-control','indirect-first-instance','rg11b10ufloat-renderable','bgra8unorm-storage','texture-compression-etc2','texture-compression-astc','texture-compression-bc','subgroups'];
+function probeFeatures(adapter,device){
+  var box=$('featBox');box.textContent='';
+  state.feat={};
+  for(var i=0;i<FEAT_LIST.length;i++){
+    var name=FEAT_LIST[i],a=null,d=null;
+    try{a=adapter?adapter.features.has(name):null;}catch(e){a=null;}
+    try{d=device?device.features.has(name):null;}catch(e){d=null;}
+    state.feat[name]={adapter:a,device:d};
+    kv(box,name,'adapter：'+yn(a)+' · device：'+yn(d),(a===true||d===true)?'good':'');
+  }
+  var tq=state.feat['timestamp-query'];
+  if(tq&&(tq.adapter===true||tq.device===true)){
+    kv(box,'阶段B测量手段','timestamp-query 可用 → 阶段B可做 GPU 时间戳精确测量','good');
+  }else{
+    kv(box,'阶段B测量手段','timestamp-query 不可用/未获取 → 阶段B改用 rAF 帧统计等替代手段','warn');
+  }
+}
+

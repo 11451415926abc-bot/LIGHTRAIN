@@ -1,0 +1,129 @@
+const ROAD_SHADER_UNIFORMS = {
+  uTime:           { value: 0 },
+  uRain:           { value: 1.0 },
+  uWetness:        { value: 0.85 },
+  uCarZ:           { value: 0 },
+  uCarX:           { value: 2.2 },
+  uCarCos:         RAIN_SHADER_UNIFORMS.uCarCos,
+  uCarSin:         RAIN_SHADER_UNIFORMS.uCarSin,
+  uAfsX:           RAIN_SHADER_UNIFORMS.uAfsX,
+  uHeadlightOn:    { value: 1.0 },
+  uHighBeam:       { value: 0.0 },
+  uTunStartRel:    { value: 99999.0 },
+  uTunEndRel:      { value: -99999.0 },
+  uBridgeStartRel: { value: 99999.0 },
+  uBridgeEndRel:   { value: -99999.0 },
+  uBrTowerZ0:      { value: 315.0 },
+  uBrTowerCount:   { value: 2.0 },
+  uStationRelZ:    { value: 99999.0 },
+  uDawn:           { value: 0.0 },
+  uLampCol:        { value: null },
+  uTunLightCol:    { value: null },
+  uNeonBias:       { value: 0.72 },
+  uNpcTail0:       { value: null },
+  uNpcTail1:       { value: null },
+  uNpcHead0:       { value: null },
+  uNpcHead1:       { value: null },
+  // ===== V50 视觉升级 uniforms =====
+  // uCarZRaw：未回绕原始 STATE.carZ（噪声对齐用；单局<200km float 精度无碍，与 ANIM_WRAP 同理）。
+  // NOISE_ALIGN 关时 sync 写入回绕值=uCarZ，shader 无需额外 flag 即回到旧行为。
+  uCarZRaw:        { value: 0 },
+  uP1:             { value: P1_ON ? 1 : 0 }, // P1 湿沥青粗糙度下探（shader内mix，单编译）
+  uP3:             { value: P3_ON ? 1 : 0 }, // P3 近景商铺立面精修
+  uP4:             { value: P4_ON ? 1 : 0 }, // P4 雨滴涟漪增强
+  uP5:             { value: P5_ON ? 1 : 0 }, // P5 海面碎光（PERF_GATE 可降级置0）
+  // V50 P6 Hero Planar 水洼小试（?planar=1 才懒初始化RT；默认关=零开销零行为差）
+  // uPlanarTex null 时 three 自动回退 1×1 占位纹理（安全）；uPlanarRes 为 vec2 不可 null（upload 读 .x 崩溃），
+  // 与 uLampCol 同模式：sync 内 window.THREE 守卫懒初始化一次。
+  uPlanarTex:      { value: null },
+  uPlanarOn:       { value: 0 },
+  uPlanarRes:      { value: null }            // 主画布绘制缓冲尺寸（sync 懒初始化 Vector2，屏幕投影uv用）
+};
+
+const GROUND_COMMON_GLSL = `
+float lrSq(float x) { return x * x; }
+float lrPow8(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x4; }
+float lrHash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float lrNoise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = lrHash21(i);
+  float b = lrHash21(i + vec2(1.0, 0.0));
+  float c = lrHash21(i + vec2(0.0, 1.0));
+  float d = lrHash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// 3 层交错视距自适应雨滴涟漪：返回 vec4(法线梯度X, 法线梯度Z, 波峰高光环, 落点微水花)
+vec4 lrRippleCell(vec2 uv, float t, float camDist) {
+  vec2 id = floor(uv);
+  vec2 gv = fract(uv) - 0.5;
+  float n = lrHash21(id);
+  float phase = fract(t * 0.92 + n);
+  vec2 offs = vec2(fract(n * 31.7) - 0.5, fract(n * 73.1) - 0.5) * 0.44;
+  vec2 d = gv - offs;
+  float dist = length(d);
+  float rad = phase * 0.44;
+  float rw = 0.036 + camDist * 0.0012;
+  float env = smoothstep(0.0, 0.07, phase) * pow(1.0 - phase, 1.45);
+  float ring1 = exp(-lrSq((dist - rad) / rw));
+  float ring2 = exp(-lrSq((dist - max(0.0, rad - 0.11)) / (rw * 1.15))) * 0.48 * smoothstep(0.18, 0.35, phase);
+  float slope1 = -((dist - rad) / (rw * rw + 0.001)) * ring1 * 0.055;
+  float slope2 = -((dist - max(0.0, rad - 0.11)) / (rw * rw + 0.001)) * ring2 * 0.04;
+  vec2 dir = d / (dist + 0.012);
+  vec2 grad = dir * (slope1 + slope2) * env;
+  float crest = (ring1 + ring2 * 0.65) * env;
+  float splash = exp(-dist * dist * 165.0) * (1.0 - smoothstep(0.0, 0.14, phase)) * smoothstep(0.0, 0.025, phase);
+  return vec4(grad, crest, splash);
+}
+
+vec4 lrSampleRipples(vec2 worldXZ, float t, float camDist) {
+  vec4 r1 = lrRippleCell(worldXZ * 0.82, t, camDist);
+  vec4 r2 = lrRippleCell(worldXZ * 1.38 + vec2(19.4, 7.2), t * 1.16 + 0.37, camDist);
+  vec4 r3 = lrRippleCell(worldXZ * 2.15 + vec2(5.7, 29.3), t * 1.34 + 0.71, camDist);
+  // V50 P4 涟漪增强：第3层权重 0.48→0.62、crest上限 1.35→1.5（uP4 mix 单编译；路面/人行道/港湾共享一致增强）
+  return vec4(
+    r1.xy + r2.xy * 0.78 + r3.xy * mix(0.48, 0.62, uP4),
+    min(mix(1.35, 1.5, uP4), r1.z + r2.z * 0.82 + r3.z * 0.55),
+    min(1.2,  r1.w + r2.w * 0.90 + r3.w * 0.75)
+  );
+}
+
+// ECE/国标右行双光透镜非对称前大灯实时配光（跨主路/港湾/人行道共享，100%随车身偏航与AFS同步）：
+// 返回 vec3(漫反射配光能量, 湿面镜面与标线逆反射能量, 近光截止线光学微蓝紫透镜色散)
+vec3 lrEvalHeadlightBeam(vec2 worldXZ) {
+  if (uHeadlightOn < 0.01) return vec3(0.0);
+  float dx = worldXZ.x - uCarX;
+  float dz = worldXZ.y;
+  float lx =  dx * uCarCos - dz * uCarSin;
+  float lz =  dx * uCarSin + dz * uCarCos;
+  float ahead = -lz;
+  if (ahead < 2.2 || ahead > 155.0) return vec3(0.0);
+  float afs = uAfsX * min(1.0, ahead / 42.0);
+  float ax = lx - afs;
+  float nearW = 0.88 + ahead * 0.105;
+  float dualCore = exp(-lrSq((ax + 0.72) / nearW)) + exp(-lrSq((ax - 0.72) / nearW));
+  float latW = 1.85 + ahead * (0.145 + 0.032 * uHighBeam);
+  float widePool = exp(-lrSq((ax - 0.55) / latW));
+  float lat = min(1.35, dualCore * 0.62 + widePool * 0.72);
+  // 左低防眩(46m) / 右高顺路缘延伸(74m) ECE非对称明暗截止线；远光抬升至136m；示宽灯仅近距柔和微光
+  float asym = smoothstep(-0.45, 2.55, ax);
+  float lowCut = mix(46.0, 74.0, asym);
+  float cutDist = mix(lowCut, 136.0, uHighBeam) * mix(0.32, 1.0, smoothstep(0.30, 0.75, uHeadlightOn));
+  float nearOn = smoothstep(2.2, 6.2, ahead);
+  float atten = 1.0 / (1.0 + ahead * ahead * mix(0.00135, 0.00044, uHighBeam));
+  float cutMask = 1.0 - smoothstep(cutDist * 0.76, cutDist * 1.06, ahead);
+  float gain = uHeadlightOn * (1.0 + 0.58 * uHighBeam);
+  float beamDiff = lat * nearOn * atten * cutMask * gain;
+  float beamSpec = (dualCore * 0.68 + widePool * 0.45) * nearOn * atten * cutMask * gain;
+  float fringe = exp(-lrSq((ahead - cutDist * 0.92) / (cutDist * 0.075))) * lat * atten * (1.0 - uHighBeam) * smoothstep(0.5, 0.9, uHeadlightOn);
+  return vec3(beamDiff, beamSpec, fringe);
+}
+`;
+

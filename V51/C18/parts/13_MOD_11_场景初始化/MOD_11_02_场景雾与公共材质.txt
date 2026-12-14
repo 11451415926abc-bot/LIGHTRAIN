@@ -1,0 +1,195 @@
+  // 广视距雨夜薄雾（视距扩展至 ~460m，远方霓虹与天际线清晰有层次）
+  scene.fog = new THREE.FogExp2(0x060b15, 0.0044);
+  scene.environment = await buildNightCityEnvMap(); // V51-B：async 化
+  SHARED.thighGeo = new THREE.CylinderGeometry(0.068, 0.055, 0.40, 10);
+  SHARED.calfGeo = new THREE.CylinderGeometry(0.054, 0.042, 0.38, 10);
+  SHARED.shoeGeo = new THREE.BoxGeometry(0.095, 0.085, 0.20);
+  SHARED.shoeToeGeo = new THREE.SphereGeometry(0.046, 8, 8);
+  SHARED.skirtGeo = new THREE.CylinderGeometry(0.165, 0.245, 0.50, 14);
+  SHARED.torsoGeo = new THREE.CylinderGeometry(0.195, 0.165, 0.44, 14);
+  SHARED.lapelGeo = new THREE.BoxGeometry(0.14, 0.34, 0.035);
+  SHARED.beltGeo = new THREE.CylinderGeometry(0.176, 0.178, 0.048, 14);
+  SHARED.buckleGeo = new THREE.BoxGeometry(0.052, 0.054, 0.018);
+  SHARED.shCapGeo = new THREE.SphereGeometry(0.072, 10, 8);
+  SHARED.neckGeo = new THREE.CylinderGeometry(0.052, 0.058, 0.10, 10);
+  SHARED.collarGeo = new THREE.TorusGeometry(0.105, 0.042, 8, 16);
+  SHARED.scarfTailGeo = new THREE.BoxGeometry(0.075, 0.22, 0.026);
+  SHARED.headGeo = new THREE.SphereGeometry(0.125, 14, 12);
+  SHARED.hairGeo = new THREE.SphereGeometry(0.132, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  SHARED.backHairGeo = new THREE.BoxGeometry(0.19, 0.18, 0.09);
+  SHARED.upArmGeo = new THREE.CylinderGeometry(0.056, 0.048, 0.30, 10);
+  SHARED.loArmGeo = new THREE.CylinderGeometry(0.046, 0.038, 0.27, 10);
+  SHARED.handGeo = new THREE.SphereGeometry(0.040, 8, 8);
+  SHARED.bagGeo = new THREE.BoxGeometry(0.10, 0.26, 0.30);
+  SHARED.bagStrapGeo = new THREE.TorusGeometry(0.07, 0.008, 6, 12, Math.PI);
+  SHARED.backpackGeo = new THREE.BoxGeometry(0.28, 0.38, 0.15);
+  SHARED.shaftGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.90, 8);
+  SHARED.jHandleGeo = new THREE.TorusGeometry(0.032, 0.011, 8, 12, Math.PI);
+  // 柔和圆弧穹顶雨伞
+  SHARED.umbDomeGeo = (() => {
+    const pts = [];
+    for (let k = 0; k <= 6; k++) {
+      const u = k / 6;
+      const r = 0.003 + 0.657 * u;
+      const y = 0.120 - 0.255 * Math.pow(u, 1.75);
+      pts.push(new THREE.Vector2(r, y));
+    }
+    const g = new THREE.LatheGeometry(pts, 12);
+    g.computeVertexNormals();
+    return g;
+  })();
+  SHARED.umbTipGeo = new THREE.ConeGeometry(0.017, 0.10, 8);
+  SHARED.umbRibGeo = new THREE.CylinderGeometry(0.0042, 0.0042, 0.625, 5);
+  SHARED.plateBlueTex = makePlateTex('粤E·729R', false);
+  SHARED.plateGreenTex = makePlateTex('粤E·D0842', true);
+  SHARED.taxiTopTex = makeTaxiTopTex();
+  SHARED.whiteGlowTex = createGlowSpriteTex(255, 248, 232);
+  SHARED.pureWhiteGlowTex = createGlowSpriteTex(255, 255, 255);
+  SHARED.aoStripTex = createAOStripTex();
+  SHARED.aoStripGeo = new THREE.PlaneGeometry(1, 1);
+  SHARED.bldgBaseAoMat = new THREE.MeshBasicMaterial({
+    map: SHARED.aoStripTex, transparent: true, opacity: 0.68, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const wallNormalTex = createWallNormalTexture();
+  SHARED.wallNormalTex = wallNormalTex;
+  SHARED.bldgTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x090c12, roughness: 0.90, metalness: 0.0,
+    normalMap: wallNormalTex, normalScale: new THREE.Vector2(0.18, 0.18), envMapIntensity: 0.36
+  });
+  SHARED.bldgMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x10141e, roughness: 0.44, metalness: 0.62, envMapIntensity: 0.95
+  });
+  SHARED.qilouPillarMat = new THREE.MeshStandardMaterial({
+    color: 0x221f1c, roughness: 0.86, metalness: 0.0,
+    normalMap: wallNormalTex, normalScale: new THREE.Vector2(0.16, 0.16), envMapIntensity: 0.34
+  });
+  SHARED.lanternMat = new THREE.MeshBasicMaterial({ color: 0xff6b4a });
+  SHARED.beaconGeo = new THREE.SphereGeometry(0.24, 8, 8);
+  SHARED.beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+  SHARED.shopSpillTex = createShopSpillTex();
+  SHARED.shopSpillGeo = new THREE.PlaneGeometry(3.6, 14.2);
+  SHARED.gasSpillGeo = new THREE.PlaneGeometry(13.8, 25.0);
+  SHARED.evSpillGeo = new THREE.PlaneGeometry(9.6, 13.4);
+  SHARED.blobTex = createBlobShadowTex();
+  SHARED.blobGeo = new THREE.PlaneGeometry(1, 1);
+  SHARED.blobMats = {};
+  SHARED.lanGeo = new THREE.SphereGeometry(0.28, 10, 8);
+  SHARED.acGeo = new THREE.BoxGeometry(0.45, 0.55, 0.85);
+  SHARED.tankGeo = new THREE.CylinderGeometry(1.1, 1.1, 2.2, 10);
+  SHARED.spireGeo = new THREE.CylinderGeometry(0.06, 0.14, 5.5, 6);
+  SHARED.brkGeo = new THREE.BoxGeometry(0.45, 0.08, 0.08);
+  SHARED.vertGlowGeo = new THREE.PlaneGeometry(1, 1);
+  SHARED.cylUnitGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  SHARED.coneGeo = new THREE.ConeGeometry(0.18, 0.58, 6);
+  SHARED.shrubGeo = new THREE.DodecahedronGeometry(0.95, 0);
+  SHARED.cinemaRoofMat = new THREE.MeshBasicMaterial({ color: 0x3b1526 });
+  SHARED.cinemaNeonMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+  SHARED.hotelRoofBoardMat = new THREE.MeshBasicMaterial({ color: 0x162d52 });
+  SHARED.hotelRoofGlowMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+  SHARED.cbdCrownGlowMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd });
+  SHARED.mallCrownGlowMat = new THREE.MeshBasicMaterial({ color: 0xc4b5fd });
+  SHARED.underStripMats = {};
+  SHARED.spillMats = {};
+  SHARED.nightFadeMats = [];
+  SHARED.emissiveMats = [];
+  registerNightFadeMat(SHARED.lanternMat, 'color');
+  registerNightFadeMat(SHARED.cinemaNeonMat, 'color');
+  registerNightFadeMat(SHARED.hotelRoofGlowMat, 'color');
+  registerNightFadeMat(SHARED.cbdCrownGlowMat, 'color');
+  registerNightFadeMat(SHARED.mallCrownGlowMat, 'color');
+
+  // 加油站 / 超充站 / 档位 D 城市留白地块共享材质（全部严守 sRGB 与破晓亮度联动，零新增动态光源）
+  const gasTexSet = createGasStationTexSet();
+  SHARED.gasPadMat = new THREE.MeshStandardMaterial({ color: 0x181f2a, roughness: 0.36, metalness: 0.05, envMapIntensity: 0.68 });
+  SHARED.gasRoofDarkMat = new THREE.MeshStandardMaterial({ color: 0x141b27, roughness: 0.72, metalness: 0.25, envMapIntensity: 0.45 });
+  SHARED.gasColumnMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d4, roughness: 0.44, metalness: 0.34, envMapIntensity: 0.68 });
+  SHARED.gasPumpMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.46, metalness: 0.22, envMapIntensity: 0.58 });
+  SHARED.gasCanopyFasciaMat = new THREE.MeshBasicMaterial({ map: gasTexSet.canopyTex });
+  SHARED.gasCanopySideMat = new THREE.MeshBasicMaterial({ map: gasTexSet.canopySideTex });
+  SHARED.gasCanopyCeilMat = new THREE.MeshBasicMaterial({ color: 0xf0f7ff });
+  SHARED.gasPriceMat = new THREE.MeshBasicMaterial({ map: gasTexSet.priceBoardTex });
+  SHARED.gasKioskMat = SHADER_HOOKS.installBuildingWetShader(new THREE.MeshStandardMaterial({
+    map: gasTexSet.kioskTex,
+    emissive: 0xffe8cc,
+    emissiveMap: gasTexSet.kioskTex,
+    emissiveIntensity: 0.66,
+    roughness: 0.62,
+    metalness: 0.0,
+    envMapIntensity: 0.65
+  }), 'shop', 0.0);
+  SHARED.gasKioskMat.userData.baseEmissive = 0.66;
+  SHARED.emissiveMats.push(SHARED.gasKioskMat);
+  registerNightFadeMat(SHARED.gasCanopyFasciaMat, 'color');
+  registerNightFadeMat(SHARED.gasCanopySideMat, 'color');
+  registerNightFadeMat(SHARED.gasCanopyCeilMat, 'color');
+  registerNightFadeMat(SHARED.gasPriceMat, 'color');
+
+  const evTexSet = createEvCanopyTexSet();
+  SHARED.evCanopyFasciaMat = new THREE.MeshBasicMaterial({ map: evTexSet.canopyTex });
+  SHARED.evCanopyCeilMat = new THREE.MeshBasicMaterial({ color: 0xd8f8ff });
+  SHARED.evAccentMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+  SHARED.evChargerMat = new THREE.MeshStandardMaterial({
+    map: evTexSet.chargerTex,
+    emissive: 0x9ef6ff,
+    emissiveMap: evTexSet.chargerTex,
+    emissiveIntensity: 0.54,
+    roughness: 0.40,
+    metalness: 0.16,
+    envMapIntensity: 0.72
+  });
+  SHARED.evChargerMat.userData.baseEmissive = 0.54;
+  SHARED.emissiveMats.push(SHARED.evChargerMat);
+  registerNightFadeMat(SHARED.evCanopyFasciaMat, 'color');
+  registerNightFadeMat(SHARED.evCanopyCeilMat, 'color');
+  registerNightFadeMat(SHARED.evAccentMat, 'color');
+
+  const lotTexSet = createOpenLotTexSet();
+  SHARED.coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x6b2808, emissiveIntensity: 0.45, roughness: 0.52, metalness: 0.05 });
+  SHARED.coneMat.userData.baseEmissive = 0.45;
+  SHARED.emissiveMats.push(SHARED.coneMat);
+  SHARED.parkingGroundMat = new THREE.MeshStandardMaterial({ map: lotTexSet.parkingGroundTex, roughness: 0.34, metalness: 0.04, envMapIntensity: 0.72 });
+  SHARED.parkingSignMat = new THREE.MeshBasicMaterial({ map: lotTexSet.parkingSignTex });
+  SHARED.parkedCarMat = new THREE.MeshStandardMaterial({ color: 0x172130, roughness: 0.36, metalness: 0.42, envMapIntensity: 0.85 });
+  SHARED.lotLampMat = new THREE.MeshBasicMaterial({ color: 0xd6e8ff });
+  SHARED.lotLampGlowMat = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+    map: SHARED.whiteGlowTex, color: 0x9ec8ff, transparent: true, opacity: 0.16,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  }));
+  SHARED.hoardingMats = [lotTexSet.hoardingTexA, lotTexSet.hoardingTexB].map(tex =>
+    SHADER_HOOKS.installBuildingWetShader(new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.62, metalness: 0.10, envMapIntensity: 0.46
+    }), 'shop', 2.0)
+  );
+  SHARED.siteCabinMat = new THREE.MeshStandardMaterial({ color: 0x1d2838, roughness: 0.72, metalness: 0.15, envMapIntensity: 0.38 });
+  SHARED.warnAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+  SHARED.parkGroundMat = new THREE.MeshStandardMaterial({ map: lotTexSet.parkGroundTex, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.55 });
+  SHARED.parkPlanterMat = new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.82, metalness: 0.0, envMapIntensity: 0.30 });
+  SHARED.parkShrubMat = new THREE.MeshStandardMaterial({ color: 0x132b1d, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.25 });
+  SHARED.parkTrunkMat = new THREE.MeshStandardMaterial({ color: 0x281e17, roughness: 0.92, metalness: 0.0 });
+  SHARED.bollardGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd28a });
+  registerNightFadeMat(SHARED.parkingSignMat, 'color');
+  registerNightFadeMat(SHARED.lotLampMat, 'color');
+  registerNightFadeMat(SHARED.lotLampGlowMat, 'opacity');
+  registerNightFadeMat(SHARED.warnAmberMat, 'color');
+  registerNightFadeMat(SHARED.bollardGlowMat, 'color');
+  // 克制写实的城市热熔白色虚线车位标线
+  SHARED.baySlotTex = mkTex(256, 512, g => {
+    g.strokeStyle = 'rgba(218, 226, 238, 0.72)'; g.lineWidth = 10; g.setLineDash([40, 22]);
+    g.strokeRect(18, 18, 220, 476);
+    g.setLineDash([]);
+    g.strokeStyle = 'rgba(232, 238, 248, 0.84)'; g.lineWidth = 12;
+    const L = 44;
+    [[18, 18, 1, 1], [238, 18, -1, 1], [18, 494, 1, -1], [238, 494, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+      g.beginPath(); g.moveTo(cx + sx * L, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + sy * L); g.stroke();
+    });
+    g.fillStyle = 'rgba(212, 224, 240, 0.42)'; g.font = 'bold 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('P', 128, 256);
+  });
+  SHARED.laybySignTex = mkTex(256, 304, g => {
+    g.fillStyle = '#0c2340'; g.fillRect(0, 0, 256, 304);
+    g.strokeStyle = 'rgba(226, 236, 248, 0.86)'; g.lineWidth = 10; g.strokeRect(10, 10, 236, 284);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 124px sans-serif'; g.textAlign = 'center'; g.fillText('P', 128, 146);
+    g.fillStyle = 'rgba(226, 238, 252, 0.92)'; g.font = 'bold 34px sans-serif'; g.fillText('港湾停靠区', 128, 226);
+    g.fillStyle = 'rgba(148, 197, 255, 0.82)'; g.font = 'bold 20px monospace'; g.fillText('LAY-BY', 128, 266);
+  });

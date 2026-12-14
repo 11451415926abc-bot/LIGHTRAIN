@@ -1,0 +1,784 @@
+﻿标识符,类别,开始行,结束行,起始分区,结束分区,分区内起始行,同名直接调用行,分区文件
+APP_VERSION,变量,657,657,MOD_00_01,MOD_00_01,5,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+_urlParams,变量,660,660,MOD_00_01,MOD_00_01,8,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LEGACY_TIME,变量,661,661,MOD_00_01,MOD_00_01,9,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+ANIM_WRAP,变量,665,665,MOD_00_01,MOD_00_01,13,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+ANIM_TIME,变量,666,666,MOD_00_01,MOD_00_01,14,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LEGACY_GATE,变量,669,669,MOD_00_01,MOD_00_01,17,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+FAST_DPR,变量,671,671,MOD_00_01,MOD_00_01,19,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LEGACY_DPR,变量,673,673,MOD_00_01,MOD_00_01,21,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+SEED_RAW,变量,678,678,MOD_00_01,MOD_00_01,26,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+SEED_VAL,变量,679,679,MOD_00_01,MOD_00_01,27,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+SEED_ACTIVE,变量,680,680,MOD_00_01,MOD_00_01,28,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+_seedState,变量,681,681,MOD_00_01,MOD_00_01,29,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+_seedCalls,变量,682,682,MOD_00_01,MOD_00_01,30,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+_mulberry32,函数,684,690,MOD_00_01,MOD_00_01,32,691,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+VRAND,函数,691,691,MOD_00_01,MOD_00_01,39,5707 5709 5726 5733 5741 5743 5746 5752 5754 5757 5773 5774 5777 5780 5865 5866 5888 5889 5902 5904 5920 5921 5940 5966 5967 5980 5983 6020 6511 6513 6515 6606 6608 6640 6642 6684 6685 7499 7500 7501 7521 7529 7530 7531 7536 7537 7538 7539 7540 7541 7544 7545 7546 7547 7548 7549 7552 7553 7554 7557 7561 7563 7564 7565 7574 7575 7576 7578 7579 7590 7598 7599 7600 7601 7602 7603 7605 7609 7610 7611 7612 7658 7663 7665 7670 7671 7672 7709 7710 7713 7714 7716 7717 7752 11780 12070 12071 12072 12206 12207 12208 12209 12349 12351 12380 12416 12436 12439 12442 12443 13457 13862 13864 13880 13882 13916 14347 14519 14598 14599 15651 15653 16041 16079 16081 16086 16141 16191 16304 16305 16416 16539 16540 16541 16542 16971 16972 16973 16975 16976 16977 16984 16986 16987 16991 16992 16993 16995 16996 16997 17001 17006,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LEGACY_SAVE,变量,693,693,MOD_00_01,MOD_00_01,41,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LEGACY_RESTORE,变量,694,694,MOD_00_01,MOD_00_01,42,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+NO_TUNNEL_GATE,变量,695,695,MOD_00_01,MOD_00_01,43,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+MSAA_OFF,变量,696,696,MOD_00_01,MOD_00_01,44,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+GPU_ON,变量,699,699,MOD_00_01,MOD_00_01,47,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+PILOT_NODE,变量,701,701,MOD_00_01,MOD_00_01,49,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+LIGHT_K,变量,703,703,MOD_00_01,MOD_00_01,51,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+BLOOM_REQ,变量,704,704,MOD_00_01,MOD_00_01,52,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+CARZ_WRAP,变量,707,707,MOD_00_01,MOD_00_01,55,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P0_ON,变量,710,710,MOD_00_01,MOD_00_01,58,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P1_ON,变量,711,711,MOD_00_01,MOD_00_01,59,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P2_ON,变量,712,712,MOD_00_01,MOD_00_01,60,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P3_ON,变量,713,713,MOD_00_01,MOD_00_01,61,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P4_ON,变量,714,714,MOD_00_01,MOD_00_01,62,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P5_ON,变量,715,715,MOD_00_01,MOD_00_01,63,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P6_REQ,变量,716,716,MOD_00_01,MOD_00_01,64,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+P7_ON,变量,717,717,MOD_00_01,MOD_00_01,65,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+NOISE_ALIGN,变量,720,720,MOD_00_01,MOD_00_01,68,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+AB_LOCK,变量,722,722,MOD_00_01,MOD_00_01,70,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+GRADE,变量,723,723,MOD_00_01,MOD_00_01,71,,parts/02_MOD_00_版本和引擎加载/MOD_00_01_版本与时钟及渲染开关.txt
+PERF_GATE,变量,726,744,MOD_00_02,MOD_00_02,3,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PERF_GATE.register,方法,728,728,MOD_00_02,MOD_00_02,5,839 14678 15833,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PERF_GATE.tick,方法,729,738,MOD_00_02,MOD_00_02,6,20292,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PERF_GATE.restoreAll,方法,739,743,MOD_00_02,MOD_00_02,16,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+RESTORE_HOOKS,变量,746,749,MOD_00_02,MOD_00_02,23,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+RESTORE_HOOKS.register,方法,748,748,MOD_00_02,MOD_00_02,25,838,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PLANAR_HIDE,变量,751,758,MOD_00_02,MOD_00_02,28,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PLANAR_HIDE.register,方法,753,753,MOD_00_02,MOD_00_02,30,774 775 776 777,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+PLANAR_HIDE.setHidden,方法,754,757,MOD_00_02,MOD_00_02,31,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR,变量,762,836,MOD_00_02,MOD_00_02,39,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR.ensure,方法,765,781,MOD_00_02,MOD_00_02,42,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR.rebuild,方法,782,788,MOD_00_02,MOD_00_02,59,838,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR._hideList,方法,789,796,MOD_00_02,MOD_00_02,66,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR._restoreList,方法,797,800,MOD_00_02,MOD_00_02,74,,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+HERO_PLANAR.tick,方法,801,835,MOD_00_02,MOD_00_02,78,21400,parts/02_MOD_00_版本和引擎加载/MOD_00_02_隧道门禁与恢复和反射试验.txt
+_hzSamples,变量,846,846,MOD_00_03,MOD_00_03,4,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+_hzLocked,变量,847,847,MOD_00_03,MOD_00_03,5,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+_hzMinMs,变量,848,848,MOD_00_03,MOD_00_03,6,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+_hzLastRaw,变量,849,849,MOD_00_03,MOD_00_03,7,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+_sampleRefreshHz,函数,850,868,MOD_00_03,MOD_00_03,8,21237,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+DIAG,变量,870,953,MOD_00_03,MOD_00_03,28,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+DIAG.countImpact,方法,892,897,MOD_00_03,MOD_00_03,50,18845 19232 19250 19276,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+DIAG.reportError,方法,925,938,MOD_00_03,MOD_00_03,83,990 994 15252 15287 21904 21911 22159,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+DIAG.reportSoftWarn,方法,939,944,MOD_00_03,MOD_00_03,97,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+DIAG.assertReplace,方法,946,952,MOD_00_03,MOD_00_03,104,4912 5011 5012 5277 5493 5499 12737 12738 12745 12746 12747 15787 15788 15812 15813 15814,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+copyTextFallback,函数,955,974,MOD_00_03,MOD_00_03,113,1005 22077,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+done,函数,956,956,MOD_00_03,MOD_00_03,114,966 967 970,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+execFallback,函数,957,968,MOD_00_03,MOD_00_03,115,972,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+setupShield,函数,976,1010,MOD_00_03,MOD_00_03,134,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+stopEvt,函数,981,981,MOD_00_03,MOD_00_03,139,,parts/02_MOD_00_版本和引擎加载/MOD_00_03_刷新率采样与错误盾牌.txt
+THREE_CDNS,变量,1015,1021,MOD_00_04,MOD_00_04,4,,parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt
+setLoadProgress,函数,1022,1029,MOD_00_04,MOD_00_04,11,1035 1038 21047 21056 21060 21207,parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt
+loadThree,函数,1031,1075,MOD_00_04,MOD_00_04,20,1073 22185,parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt
+fetchText,函数,1041,1049,MOD_00_04,MOD_00_04,30,1057 1058 1061,parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt
+toBlobUrl,函数,1050,1054,MOD_00_04,MOD_00_04,39,1057 1060 1065,parts/02_MOD_00_版本和引擎加载/MOD_00_04_Three引擎多源加载.txt
+CONFIG,变量,1083,1097,MOD_01_01,MOD_01_01,5,,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+AEB_DETECT_TIERS,变量,1099,1104,MOD_01_01,MOD_01_01,21,,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+STATIONS,变量,1106,1109,MOD_01_01,MOD_01_01,28,,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+PASSENGER_POOL,变量,1111,1144,MOD_01_01,MOD_01_01,33,,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+pick,函数,1146,1146,MOD_01_01,MOD_01_01,68,1155 1156 1158 14518 15116 15223 17044,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+formatDistLen,函数,1147,1151,MOD_01_01,MOD_01_01,69,2335 10582 10610 11813 11819 14406 15134 17812 17911,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+lastPassengerRole,变量,1152,1152,MOD_01_01,MOD_01_01,74,,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+generateRandomOrder,函数,1154,1165,MOD_01_01,MOD_01_01,76,19570 20976,parts/03_MOD_01_驾驶配置与订单/MOD_01_01_驾驶常量与乘客订单生成.txt
+PHONE_MODELS,变量,1173,1186,MOD_02_01,MOD_02_01,5,,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+SAVE_KEY_V49,变量,1190,1190,MOD_02_01,MOD_02_01,22,,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+STORAGE,变量,1191,1243,MOD_02_01,MOD_02_01,23,,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+STORAGE.load,方法,1194,1220,MOD_02_01,MOD_02_01,26,21050,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+STORAGE.save,方法,1221,1234,MOD_02_01,MOD_02_01,53,10330 19608 20665 20704,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+STORAGE.flushMeters,方法,1235,1242,MOD_02_01,MOD_02_01,67,19812 19815 21216 21448,parts/04_MOD_02_手机与存档/MOD_02_01_手机型号与本地存档迁移.txt
+AUDIO,变量,1250,1752,MOD_03_01,MOD_03_03,5,,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO.setPaused,方法,1264,1280,MOD_03_01,MOD_03_01,19,20576 22018 22021,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO._makeStereoPinkBuf,方法,1282,1317,MOD_03_01,MOD_03_01,37,,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+rand,函数,1288,1288,MOD_03_01,MOD_03_01,43,1294 1329 1330 1335 1336 1337 1340 1341 1343 1344 1345 1346 1352,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO._makeRainPatterBuf,方法,1319,1365,MOD_03_01,MOD_03_01,74,,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+rand,函数,1326,1326,MOD_03_01,MOD_03_01,81,1294 1329 1330 1335 1336 1337 1340 1341 1343 1344 1345 1346 1352,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO.init,方法,1366,1446,MOD_03_01,MOD_03_01,121,20387 20399 20406 20417 20421 20440 20471 20486 20507 20787 20831,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO._playSingleGlassDrop,方法,1448,1476,MOD_03_01,MOD_03_01,203,,parts/05_MOD_03_音频与电台/MOD_03_01_声音通道与合成初始化.txt
+AUDIO.update,方法,1477,1561,MOD_03_02,MOD_03_02,1,17914,parts/05_MOD_03_音频与电台/MOD_03_02_雨声风噪与动力声更新.txt
+AUDIO.playHorn,方法,1562,1575,MOD_03_03,MOD_03_03,1,20460,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO._playTone,方法,1577,1595,MOD_03_03,MOD_03_03,16,,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playClick,方法,1596,1599,MOD_03_03,MOD_03_03,35,17533 20388 20393 20396 20399 20406 20417 20421 20425 20430 20434 20440 20450 20454 20471 20475 20480 20486 20490 20499 20507 20748 20757 20765 20775 20796 20803 20878 20910 20919 20920 20968 20972 21006 21020,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playLock,方法,1600,1605,MOD_03_03,MOD_03_03,39,20496,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playPassBy,方法,1606,1617,MOD_03_03,MOD_03_03,45,18854 19285,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playWiper,方法,1619,1637,MOD_03_03,MOD_03_03,58,19762,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playChime,方法,1638,1647,MOD_03_03,MOD_03_03,77,19583 19819,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playTurnTick,方法,1648,1651,MOD_03_03,MOD_03_03,87,19785 19794,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playThunder,方法,1653,1679,MOD_03_03,MOD_03_03,92,19933,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playDoor,方法,1680,1694,MOD_03_03,MOD_03_03,119,19584,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playSplash,方法,1695,1715,MOD_03_03,MOD_03_03,134,18034,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playJointThump,方法,1717,1746,MOD_03_03,MOD_03_03,156,17920 17933 17957 17972 18847 19233 19254,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+AUDIO.playShift,方法,1748,1751,MOD_03_03,MOD_03_03,187,17753,parts/05_MOD_03_音频与电台/MOD_03_03_鸣笛雨刷与车辆环境音效.txt
+RADIO_PLAYER,变量,1754,1860,MOD_03_04,MOD_03_04,2,,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER._revokeBlobs,方法,1765,1770,MOD_03_04,MOD_03_04,13,21448,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER._ensureEl,方法,1771,1782,MOD_03_04,MOD_03_04,19,,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.registerTracks,方法,1783,1796,MOD_03_04,MOD_03_04,31,,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.getCurrentTrack,方法,1797,1799,MOD_03_04,MOD_03_04,45,10995 20401 20412,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.play,方法,1800,1821,MOD_03_04,MOD_03_04,48,20582 21224,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.pause,方法,1822,1826,MOD_03_04,MOD_03_04,70,20580 21220,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.togglePower,方法,1827,1835,MOD_03_04,MOD_03_04,75,20400,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.next,方法,1836,1840,MOD_03_04,MOD_03_04,84,20411,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.prev,方法,1841,1845,MOD_03_04,MOD_03_04,89,20411,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.toggleLoop,方法,1846,1849,MOD_03_04,MOD_03_04,94,20418,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.getProgress,方法,1850,1856,MOD_03_04,MOD_03_04,98,11062,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+RADIO_PLAYER.syncMute,方法,1857,1859,MOD_03_04,MOD_03_04,105,20447 20789,parts/05_MOD_03_音频与电台/MOD_03_04_车载音乐播放器.txt
+INPUT,变量,1868,1868,MOD_04_01,MOD_04_01,5,,parts/06_MOD_04_状态与环境/MOD_04_01_输入与驾驶状态.txt
+STATE,变量,1870,1987,MOD_04_01,MOD_04_01,7,,parts/06_MOD_04_状态与环境/MOD_04_01_输入与驾驶状态.txt
+RAIN_CURTAIN_GAIN,变量,1989,1989,MOD_04_02,MOD_04_02,2,,parts/06_MOD_04_状态与环境/MOD_04_02_四档天气参数与插值字段.txt
+RAIN_CURTAIN_MIN_ALPHA,变量,1990,1990,MOD_04_02,MOD_04_02,3,,parts/06_MOD_04_状态与环境/MOD_04_02_四档天气参数与插值字段.txt
+WEATHER_PRESETS,变量,1992,2041,MOD_04_02,MOD_04_02,5,,parts/06_MOD_04_状态与环境/MOD_04_02_四档天气参数与插值字段.txt
+WEATHER_ENV_KEYS,变量,2043,2048,MOD_04_02,MOD_04_02,56,,parts/06_MOD_04_状态与环境/MOD_04_02_四档天气参数与插值字段.txt
+DISTRICTS,变量,2050,2099,MOD_04_03,MOD_04_03,2,,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+DISTRICT_ORDER,变量,2100,2100,MOD_04_03,MOD_04_03,52,,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+DISTRICT_MGR,变量,2101,2139,MOD_04_03,MOD_04_03,53,,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+DISTRICT_MGR.pickNextId,方法,2105,2114,MOD_04_03,MOD_04_03,57,,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+DISTRICT_MGR.setDistrict,方法,2115,2130,MOD_04_03,MOD_04_03,67,2211 22105,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+DISTRICT_MGR.checkAutoRotate,方法,2131,2138,MOD_04_03,MOD_04_03,83,19853,parts/06_MOD_04_状态与环境/MOD_04_03_街区预设与轮换.txt
+ENV,变量,2141,2203,MOD_04_04,MOD_04_04,2,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV,变量,2205,2249,MOD_04_04,MOD_04_04,66,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.getWeather,方法,2206,2206,MOD_04_04,MOD_04_04,67,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.listWeathers,方法,2207,2207,MOD_04_04,MOD_04_04,68,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.setWeather,方法,2208,2208,MOD_04_04,MOD_04_04,69,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.getDistrict,方法,2209,2209,MOD_04_04,MOD_04_04,70,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.listDistricts,方法,2210,2210,MOD_04_04,MOD_04_04,71,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.setDistrict,方法,2211,2211,MOD_04_04,MOD_04_04,72,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.getSnapshot,方法,2212,2232,MOD_04_04,MOD_04_04,73,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.getPerf,方法,2233,2245,MOD_04_04,MOD_04_04,94,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+LIGHTRAIN_ENV.registerRoadSegmentHook,方法,2246,2248,MOD_04_04,MOD_04_04,107,,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+isInZoneList,函数,2252,2258,MOD_04_04,MOD_04_04,113,2259 2260 2262,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+isInShelterZone,函数,2259,2259,MOD_04_04,MOD_04_04,120,16105 18159 18178 18207 18343 18402 18429 18454,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+isInBridgeZone,函数,2260,2260,MOD_04_04,MOD_04_04,121,16105 18159 18178 18207 18343 18373 18402 18429 18454,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+isInSpecialZone,函数,2261,2263,MOD_04_04,MOD_04_04,122,10459 18581 18645 19374,parts/06_MOD_04_状态与环境/MOD_04_04_环境状态与区域判断.txt
+UI,变量,2271,2338,MOD_05_01,MOD_05_01,5,,parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt
+UI.toast,方法,2279,2284,MOD_05_01,MOD_05_01,13,1818 17534 17657 17812 17911 18698 18849 18856 19236 19256 19280 19581 19597 19609 19617 19621 20391 20402 20408 20413 20418 20428 20432 20438 20448 20452 20458 20464 20466 20468 20473 20476 20477 20484 20488 20493 20497 20502 20510 20682 20686 20736 20797 20809 20811 20834 20881 20956 20958 20982 20997 21017 21023 22080 22183,parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt
+UI._syncHUD,方法,2286,2303,MOD_05_01,MOD_05_01,20,,parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt
+UI.updateHUD,方法,2304,2327,MOD_05_01,MOD_05_01,38,20283 21003,parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt
+UI.showShiftSummary,方法,2328,2337,MOD_05_01,MOD_05_01,62,19820,parts/07_MOD_05_界面更新/MOD_05_01_HUD与夜班统计.txt
+camera,变量,2345,2345,MOD_06_01,MOD_06_01,5,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+carRig,变量,2345,2345,MOD_06_01,MOD_06_01,5,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+maxAniso,变量,2345,2345,MOD_06_01,MOD_06_01,5,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+renderer,变量,2345,2345,MOD_06_01,MOD_06_01,5,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+scene,变量,2345,2345,MOD_06_01,MOD_06_01,5,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+leatherNormalTex,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+roadMat,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+roadNormalTex,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+roadRoughTex,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+roadTex,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+woodNormalTex,变量,2346,2346,MOD_06_01,MOD_06_01,6,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+cabinSweepLight,变量,2347,2347,MOD_06_01,MOD_06_01,7,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hemiLight,变量,2347,2347,MOD_06_01,MOD_06_01,7,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+leftHeadlight,变量,2347,2347,MOD_06_01,MOD_06_01,7,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rightHeadlight,变量,2347,2347,MOD_06_01,MOD_06_01,7,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+npcDynamicLights,变量,2348,2348,MOD_06_01,MOD_06_01,8,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+brakePedalMesh,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+gasPedalMesh,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+gearStickGroup,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hbGroup,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+steeringWheelGroup,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperLGroup,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperRGroup,变量,2349,2349,MOD_06_01,MOD_06_01,9,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+ambientSpillMat,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+ambientWarmMat,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+footwellGlowMat,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hazardBtnMat,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sideSignalMatL,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sideSignalMatR,变量,2350,2350,MOD_06_01,MOD_06_01,10,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+leftSideWindowGroup,变量,2351,2351,MOD_06_01,MOD_06_01,11,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lightSwitchKnob,变量,2351,2351,MOD_06_01,MOD_06_01,11,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rightSideWindowGroup,变量,2351,2351,MOD_06_01,MOD_06_01,11,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rearPassengerAnchor,变量,2352,2352,MOD_06_01,MOD_06_01,12,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+seatedPassenger,变量,2352,2352,MOD_06_01,MOD_06_01,12,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+RAIN_COUNT,变量,2353,2353,MOD_06_01,MOD_06_01,13,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+clusterBgCanvas,变量,2354,2354,MOD_06_01,MOD_06_01,14,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+clusterBgKey,变量,2354,2354,MOD_06_01,MOD_06_01,14,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+clusterCanvas,变量,2354,2354,MOD_06_01,MOD_06_01,14,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+clusterCtx,变量,2354,2354,MOD_06_01,MOD_06_01,14,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+clusterTex,变量,2354,2354,MOD_06_01,MOD_06_01,14,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hudCanvas,变量,2355,2355,MOD_06_01,MOD_06_01,15,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hudCtx,变量,2355,2355,MOD_06_01,MOD_06_01,15,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hudMeshRef,变量,2355,2355,MOD_06_01,MOD_06_01,15,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+hudTex,变量,2355,2355,MOD_06_01,MOD_06_01,15,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+makeSquircleGeoRef,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneCanvas,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneCtx,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneFrameMesh,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneGroupRef,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneMountNeckMesh,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneScreenMesh,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneTex,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+phoneUsbMesh,变量,2356,2356,MOD_06_01,MOD_06_01,16,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+radioCanvas,变量,2357,2357,MOD_06_01,MOD_06_01,17,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+radioCtx,变量,2357,2357,MOD_06_01,MOD_06_01,17,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+radioFaceMat,变量,2357,2357,MOD_06_01,MOD_06_01,17,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+radioFaceMesh,变量,2357,2357,MOD_06_01,MOD_06_01,17,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+radioTex,变量,2357,2357,MOD_06_01,MOD_06_01,17,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+domeLensMat,变量,2358,2358,MOD_06_01,MOD_06_01,18,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+mirrorLedMat,变量,2358,2358,MOD_06_01,MOD_06_01,18,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rearWindshieldMat,变量,2358,2358,MOD_06_01,MOD_06_01,18,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+mirrorGlassC,变量,2359,2359,MOD_06_01,MOD_06_01,19,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+mirrorGlassL,变量,2359,2359,MOD_06_01,MOD_06_01,19,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+mirrorGlassR,变量,2359,2359,MOD_06_01,MOD_06_01,19,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+windshieldMeshRef,变量,2359,2359,MOD_06_01,MOD_06_01,19,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+MIRROR_RT,变量,2360,2360,MOD_06_01,MOD_06_01,20,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+mirrorCharmGroup,变量,2361,2361,MOD_06_01,MOD_06_01,21,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sideGlassMatL,变量,2362,2362,MOD_06_01,MOD_06_01,22,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sideGlassMatR,变量,2362,2362,MOD_06_01,MOD_06_01,22,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sunroofGlassMatRef,变量,2362,2362,MOD_06_01,MOD_06_01,22,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+windshieldGlassMat,变量,2362,2362,MOD_06_01,MOD_06_01,22,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+_savedClearCol,变量,2363,2363,MOD_06_01,MOD_06_01,23,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+glassRainOrthoCam,变量,2363,2363,MOD_06_01,MOD_06_01,23,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+GLASS_GPU,变量,2364,2364,MOD_06_01,MOD_06_01,24,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperAgeData,变量,2365,2365,MOD_06_01,MOD_06_01,25,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperAgeTex,变量,2365,2365,MOD_06_01,MOD_06_01,25,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperFilmBuf,变量,2365,2365,MOD_06_01,MOD_06_01,25,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wiperTexDirty,变量,2365,2365,MOD_06_01,MOD_06_01,25,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+GLASS_RAIN_UNIFORMS,变量,2366,2382,MOD_06_01,MOD_06_01,26,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+interactiveMeshes,变量,2383,2383,MOD_06_01,MOD_06_01,43,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampPool,变量,2384,2384,MOD_06_01,MOD_06_01,44,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+realLampLights,变量,2384,2384,MOD_06_01,MOD_06_01,44,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+aviationBeacons,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+buildingPool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+curbRPool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+guardrailPool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+skylinePool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+treePool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+walkPool,变量,2385,2385,MOD_06_01,MOD_06_01,45,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+oncomingPool,变量,2386,2386,MOD_06_01,MOD_06_01,46,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+pedPool,变量,2386,2386,MOD_06_01,MOD_06_01,46,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+sameDirPool,变量,2386,2386,MOD_06_01,MOD_06_01,46,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bayPool,变量,2387,2387,MOD_06_01,MOD_06_01,47,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+crosswalkPool,变量,2387,2387,MOD_06_01,MOD_06_01,47,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+stationPool,变量,2387,2387,MOD_06_01,MOD_06_01,47,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bridgeObj,变量,2388,2388,MOD_06_01,MOD_06_01,48,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+gantryObj,变量,2388,2388,MOD_06_01,MOD_06_01,48,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+riverTex,变量,2388,2388,MOD_06_01,MOD_06_01,48,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+tunnelObj,变量,2388,2388,MOD_06_01,MOD_06_01,48,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+TUNNEL_TIERS,变量,2389,2389,MOD_06_01,MOD_06_01,49,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+TUNNEL_STYLES,变量,2390,2394,MOD_06_01,MOD_06_01,50,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+BRIDGE_TIERS,变量,2395,2395,MOD_06_01,MOD_06_01,55,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+BRIDGE_NAMES,变量,2396,2400,MOD_06_01,MOD_06_01,56,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+_activeDprCap,变量,2401,2401,MOD_06_01,MOD_06_01,61,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+curbRInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+grMidInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+grPostInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+grTopInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+skylineCrownInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+skylineInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+treeBlobInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+treeFoliageInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+treePitInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+treeTrunkInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+walkInst,变量,2403,2403,MOD_06_01,MOD_06_01,63,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampBlobInst,变量,2404,2404,MOD_06_01,MOD_06_01,64,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampBulbInst,变量,2404,2404,MOD_06_01,MOD_06_01,64,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampGlowInst,变量,2404,2404,MOD_06_01,MOD_06_01,64,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampPoleInst,变量,2404,2404,MOD_06_01,MOD_06_01,64,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+lampSpriteInst,变量,2404,2404,MOD_06_01,MOD_06_01,64,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bldgAoInst,变量,2405,2405,MOD_06_01,MOD_06_01,65,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bldgAwningInst,变量,2405,2405,MOD_06_01,MOD_06_01,65,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bldgCoreInst,变量,2405,2405,MOD_06_01,MOD_06_01,65,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+bldgParapetInst,变量,2405,2405,MOD_06_01,MOD_06_01,65,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+_instM4,变量,2406,2406,MOD_06_01,MOD_06_01,66,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+_instZero,变量,2406,2406,MOD_06_01,MOD_06_01,66,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+PERF_FPS,变量,2406,2406,MOD_06_01,MOD_06_01,66,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rainPoints,变量,2407,2407,MOD_06_01,MOD_06_01,67,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rainPositions,变量,2407,2407,MOD_06_01,MOD_06_01,67,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rainRespawnDelay,变量,2407,2407,MOD_06_01,MOD_06_01,67,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rainSpeeds,变量,2407,2407,MOD_06_01,MOD_06_01,67,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+exitRainShare,变量,2408,2408,MOD_06_01,MOD_06_01,68,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+prevActiveRainDrops,变量,2408,2408,MOD_06_01,MOD_06_01,68,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+wasDeepInTunnel,变量,2408,2408,MOD_06_01,MOD_06_01,68,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+RAIN_EXIT_RANGE,变量,2409,2409,MOD_06_01,MOD_06_01,69,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+RAIN_EXIT_HANDOFF,变量,2410,2410,MOD_06_01,MOD_06_01,70,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+exitRainSpan,变量,2411,2411,MOD_06_01,MOD_06_01,71,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+rainCurtainMesh,变量,2412,2412,MOD_06_01,MOD_06_01,72,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+skyCloudDome,变量,2412,2412,MOD_06_01,MOD_06_01,72,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+SHARED,变量,2414,2414,MOD_06_01,MOD_06_01,74,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+RENDER_PIPELINE,变量,2419,2426,MOD_06_01,MOD_06_01,79,,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+markColorTex,函数,2428,2431,MOD_06_01,MOD_06_01,88,5449 5460 5471 5693 5845 6272 6309 6369 6492 6711,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+heightCanvasToNormalTex,函数,2434,2468,MOD_06_01,MOD_06_01,94,5713 5820 5877 5893 5910 6007 6056 6076 13872,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+speckleImageData,函数,2471,2499,MOD_06_01,MOD_06_01,131,5873 5874 5875 5927 6004 6025 6045 6065 6075,parts/08_MOD_06_渲染与材质/MOD_06_01_场景对象与渲染管线.txt
+CABIN_SHADER_UNIFORMS,变量,2502,2521,MOD_06_02,MOD_06_02,2,,parts/08_MOD_06_渲染与材质/MOD_06_02_座舱雨丝天穹及雨帘参数.txt
+RAIN_SHADER_UNIFORMS,变量,2523,2549,MOD_06_02,MOD_06_02,23,,parts/08_MOD_06_渲染与材质/MOD_06_02_座舱雨丝天穹及雨帘参数.txt
+SKY_SHADER_UNIFORMS,变量,2551,2561,MOD_06_02,MOD_06_02,51,,parts/08_MOD_06_渲染与材质/MOD_06_02_座舱雨丝天穹及雨帘参数.txt
+CURTAIN_SHADER_UNIFORMS,变量,2563,2575,MOD_06_02,MOD_06_02,63,,parts/08_MOD_06_渲染与材质/MOD_06_02_座舱雨丝天穹及雨帘参数.txt
+createRainStreakMaterial,函数,2579,2713,MOD_06_02a,MOD_06_02a,3,16557,parts/08_MOD_06_渲染与材质/MOD_06_02a_雨丝TSL与隧道出口渐现.txt
+scalar,函数,2583,2583,MOD_06_02a,MOD_06_02a,7,2584 2585 2586 2587 2588 2589 2590 2591 2629 2641 2653 2661 2707,parts/08_MOD_06_渲染与材质/MOD_06_02a_雨丝TSL与隧道出口渐现.txt
+square,函数,2599,2599,MOD_06_02a,MOD_06_02a,23,2673 2686 2687 2690,parts/08_MOD_06_渲染与材质/MOD_06_02a_雨丝TSL与隧道出口渐现.txt
+CURTAIN_TSL_CACHE,变量,2719,2719,MOD_06_03,MOD_06_03,4,,parts/08_MOD_06_渲染与材质/MOD_06_03_雨帘TSL构建与同步.txt
+buildCurtainTSLNodes,函数,2720,2787,MOD_06_03,MOD_06_03,5,16852,parts/08_MOD_06_渲染与材质/MOD_06_03_雨帘TSL构建与同步.txt
+syncCurtainTSLUniforms,函数,2788,2798,MOD_06_03,MOD_06_03,73,16862 20016 21095,parts/08_MOD_06_渲染与材质/MOD_06_03_雨帘TSL构建与同步.txt
+SKY_TSL_CACHE,变量,2803,2803,MOD_06_04,MOD_06_04,4,,parts/08_MOD_06_渲染与材质/MOD_06_04_天穹TSL构建与同步.txt
+buildSkyTSLNodes,函数,2804,2884,MOD_06_04,MOD_06_04,5,15519,parts/08_MOD_06_渲染与材质/MOD_06_04_天穹TSL构建与同步.txt
+syncSkyTSLUniforms,函数,2885,2896,MOD_06_04,MOD_06_04,86,15526 19997 21076,parts/08_MOD_06_渲染与材质/MOD_06_04_天穹TSL构建与同步.txt
+buildLampSpriteBillboard,函数,2900,2918,MOD_06_05,MOD_06_05,3,15765,parts/08_MOD_06_渲染与材质/MOD_06_05_路灯光斑TSL顶点与截光.txt
+ROAD_SHADER_UNIFORMS,变量,2920,2960,MOD_06_06,MOD_06_06,1,,parts/08_MOD_06_渲染与材质/MOD_06_06_湿路参数与共用GLSL.txt
+GROUND_COMMON_GLSL,变量,2962,3047,MOD_06_06,MOD_06_06,43,,parts/08_MOD_06_渲染与材质/MOD_06_06_湿路参数与共用GLSL.txt
+ROAD_TSL_CACHE,变量,3053,3053,MOD_06_07,MOD_06_07,5,,parts/08_MOD_06_渲染与材质/MOD_06_07_路面湿反射TSL.txt
+buildRoadTSLNodes,函数,3054,3450,MOD_06_07,MOD_06_07,6,4177,parts/08_MOD_06_渲染与材质/MOD_06_07_路面湿反射TSL.txt
+syncRoadTSLUniforms,函数,3451,3465,MOD_06_07,MOD_06_07,403,4189 4548 5164 5432,parts/08_MOD_06_渲染与材质/MOD_06_07_路面湿反射TSL.txt
+RIVER_TSL_CACHE,变量,3471,3471,MOD_06_08,MOD_06_08,5,,parts/08_MOD_06_渲染与材质/MOD_06_08_海面碎光TSL.txt
+buildRiverTSLNodes,函数,3472,3507,MOD_06_08,MOD_06_08,6,14609,parts/08_MOD_06_渲染与材质/MOD_06_08_海面碎光TSL.txt
+syncRiverTSLUniforms,函数,3508,3515,MOD_06_08,MOD_06_08,42,5433 14618,parts/08_MOD_06_渲染与材质/MOD_06_08_海面碎光TSL.txt
+SIDEWALK_TSL_CACHE,变量,3525,3525,MOD_06_09,MOD_06_09,9,,parts/08_MOD_06_渲染与材质/MOD_06_09_人行道和港湾TSL.txt
+buildSidewalkTSLNodes,函数,3526,3616,MOD_06_09,MOD_06_09,10,4537,parts/08_MOD_06_渲染与材质/MOD_06_09_人行道和港湾TSL.txt
+BAY_TSL_CACHE,变量,3617,3617,MOD_06_09,MOD_06_09,101,,parts/08_MOD_06_渲染与材质/MOD_06_09_人行道和港湾TSL.txt
+buildBayTSLNodes,函数,3618,3685,MOD_06_09,MOD_06_09,102,5151,parts/08_MOD_06_渲染与材质/MOD_06_09_人行道和港湾TSL.txt
+CABIN_TSL_CACHE,变量,3693,3693,MOD_06_10,MOD_06_10,7,,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+buildCabinTSLNodes,函数,3694,3895,MOD_06_10,MOD_06_10,8,3915 4047 4656 4860 4889,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+cabinInject,函数,3720,3865,MOD_06_10,MOD_06_10,34,3878,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+direct,函数,3868,3874,MOD_06_10,MOD_06_10,182,,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+finish,函数,3875,3882,MOD_06_10,MOD_06_10,189,,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+finish,函数,3885,3891,MOD_06_10,MOD_06_10,199,,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+syncCabinTSLUniforms,函数,3896,3909,MOD_06_10,MOD_06_10,210,4663 4866 4898 5035 5434,parts/08_MOD_06_渲染与材质/MOD_06_10_座舱照明与外饰染色TSL.txt
+buildBldgTSLNodes,函数,3913,4004,MOD_06_11,MOD_06_11,4,4890,parts/08_MOD_06_渲染与材质/MOD_06_11_立面湿滑与节点材质转换.txt
+lrToNodeMaterial,函数,4006,4027,MOD_06_11,MOD_06_11,97,4658 4862 4892 5030 5083 13956,parts/08_MOD_06_渲染与材质/MOD_06_11_立面湿滑与节点材质转换.txt
+UMB_FOLIAGE_TSL_CACHE,变量,4038,4038,MOD_06_12,MOD_06_12,10,,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+buildUmbFoliageTSLNodes,函数,4039,4097,MOD_06_12,MOD_06_12,11,5028 5081,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+umbInject,函数,4050,4059,MOD_06_12,MOD_06_12,22,4081,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+foliageInject,函数,4069,4075,MOD_06_12,MOD_06_12,41,4090,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+finish,函数,4078,4084,MOD_06_12,MOD_06_12,50,,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+finish,函数,4087,4093,MOD_06_12,MOD_06_12,59,,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+syncUmbFoliageTSLUniforms,函数,4098,4104,MOD_06_12,MOD_06_12,70,5034 5089 5435,parts/08_MOD_06_渲染与材质/MOD_06_12_雨伞与树冠TSL.txt
+LR_LEGACY_LIGHT_CLASSES,变量,4112,4112,MOD_06_13,MOD_06_13,8,,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+lrAttachLegacyLightNode,函数,4113,4143,MOD_06_13,MOD_06_13,9,8107 9990 15856 15857,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+legacyAtten,函数,4120,4124,MOD_06_13,MOD_06_13,16,4128 4137,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+setupDirect,函数,4126,4129,MOD_06_13,MOD_06_13,22,,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+setupDirect,函数,4132,4138,MOD_06_13,MOD_06_13,28,,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+OLED_TSL_REGISTRY,变量,4145,4145,MOD_06_13,MOD_06_13,41,,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+oledColorNode,函数,4146,4151,MOD_06_13,MOD_06_13,42,4157 5480,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+syncOledTSLTextures,函数,4152,4161,MOD_06_13,MOD_06_13,48,5436,parts/08_MOD_06_渲染与材质/MOD_06_13_光源衰减与屏幕锐化TSL.txt
+ADDITIVE_FOG_FRAG_GLSL,变量,4163,4170,MOD_06_14,MOD_06_14,1,,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+SHADER_HOOKS,变量,4172,5282,MOD_06_14,MOD_06_18,10,,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+SHADER_HOOKS.installRoadWetShader,方法,4173,4531,MOD_06_14,MOD_06_14,11,15633,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+nm.customProgramCacheKey,函数,4184,4184,MOD_06_14,MOD_06_14,22,,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+mat.customProgramCacheKey,函数,4194,4194,MOD_06_14,MOD_06_14,32,,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+mat.onBeforeCompile,函数,4195,4528,MOD_06_14,MOD_06_14,33,,parts/08_MOD_06_渲染与材质/MOD_06_14_加色雾GLSL与湿路材质.txt
+SHADER_HOOKS.installSidewalkWetShader,方法,4533,4649,MOD_06_15,MOD_06_15,2,15644,parts/08_MOD_06_渲染与材质/MOD_06_15_人行道湿滑材质.txt
+nm.customProgramCacheKey,函数,4543,4543,MOD_06_15,MOD_06_15,12,,parts/08_MOD_06_渲染与材质/MOD_06_15_人行道湿滑材质.txt
+mat.customProgramCacheKey,函数,4553,4553,MOD_06_15,MOD_06_15,22,,parts/08_MOD_06_渲染与材质/MOD_06_15_人行道湿滑材质.txt
+mat.onBeforeCompile,函数,4554,4646,MOD_06_15,MOD_06_15,23,,parts/08_MOD_06_渲染与材质/MOD_06_15_人行道湿滑材质.txt
+SHADER_HOOKS.installCabinInteriorShader,方法,4651,4853,MOD_06_16,MOD_06_16,2,8145 13208,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+nm.setupLightingModel,函数,4660,4662,MOD_06_16,MOD_06_16,11,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+mat.customProgramCacheKey,函数,4669,4669,MOD_06_16,MOD_06_16,20,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+mat.onBeforeCompile,函数,4670,4850,MOD_06_16,MOD_06_16,21,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+SHADER_HOOKS.installExteriorEnvTintShader,方法,4855,4881,MOD_06_16,MOD_06_16,206,8176 12968,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+nm.setupLightingModel,函数,4863,4865,MOD_06_16,MOD_06_16,214,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+mat.customProgramCacheKey,函数,4872,4872,MOD_06_16,MOD_06_16,223,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+mat.onBeforeCompile,函数,4873,4878,MOD_06_16,MOD_06_16,224,,parts/08_MOD_06_渲染与材质/MOD_06_16_座舱与外饰着色器.txt
+SHADER_HOOKS.installBuildingWetShader,方法,4883,5021,MOD_06_17,MOD_06_17,2,15412 15460 15877 15899,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+nm.setupLightingModel,函数,4895,4897,MOD_06_17,MOD_06_17,14,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.customProgramCacheKey,函数,4906,4906,MOD_06_17,MOD_06_17,25,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.onBeforeCompile,函数,4907,5018,MOD_06_17,MOD_06_17,26,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+SHADER_HOOKS.installWetUmbrellaShader,方法,5023,5073,MOD_06_17,MOD_06_17,142,13326 13329,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+nm.setupLightingModel,函数,5031,5033,MOD_06_17,MOD_06_17,150,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.customProgramCacheKey,函数,5040,5040,MOD_06_17,MOD_06_17,159,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.onBeforeCompile,函数,5041,5070,MOD_06_17,MOD_06_17,160,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+SHADER_HOOKS.installFoliageCanopyShader,方法,5075,5145,MOD_06_17,MOD_06_17,194,16362,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+nm.setupLightingModel,函数,5086,5088,MOD_06_17,MOD_06_17,205,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.customProgramCacheKey,函数,5094,5094,MOD_06_17,MOD_06_17,213,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+mat.onBeforeCompile,函数,5095,5142,MOD_06_17,MOD_06_17,214,,parts/08_MOD_06_渲染与材质/MOD_06_17_建筑与伞面及树冠材质.txt
+SHADER_HOOKS.installBayWetShader,方法,5147,5241,MOD_06_18,MOD_06_18,2,11510,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+nm.customProgramCacheKey,函数,5159,5159,MOD_06_18,MOD_06_18,14,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+mat.customProgramCacheKey,函数,5169,5169,MOD_06_18,MOD_06_18,24,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+mat.onBeforeCompile,函数,5170,5238,MOD_06_18,MOD_06_18,25,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+SHADER_HOOKS.installAdditiveFogFix,方法,5243,5281,MOD_06_18,MOD_06_18,98,11499 12719 12767 12772 12773 12774 13770 13776 13992 14165 14949 15455 15826 15917 15940 15952,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+nm.customProgramCacheKey,函数,5269,5269,MOD_06_18,MOD_06_18,124,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+mat.customProgramCacheKey,函数,5275,5275,MOD_06_18,MOD_06_18,130,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+mat.onBeforeCompile,函数,5276,5278,MOD_06_18,MOD_06_18,131,,parts/08_MOD_06_渲染与材质/MOD_06_18_港湾湿滑与加色雾消隐.txt
+registerNightFadeMat,函数,5284,5291,MOD_06_19,MOD_06_19,1,11504 11505 11506 14577 14578 14579 15396 15397 15398 15399 15400 15423 15424 15425 15426 15443 15444 15445 15471 15472 15473 15474 15475 15928 15929 15939 15944 15951 15961,parts/08_MOD_06_渲染与材质/MOD_06_19_夜色衰减与路面参数同步.txt
+syncRoadShaderUniforms,函数,5293,5437,MOD_06_19,MOD_06_19,10,20282 21062,parts/08_MOD_06_渲染与材质/MOD_06_19_夜色衰减与路面参数同步.txt
+mkTex,函数,5440,5451,MOD_06_20,MOD_06_20,2,5511 5611 5683 6219 6720 6739 6746 6768 6791 6808 6824 6842 6853 6874 6890 6900 7106 8825 9088 9153 9558 9667 9816 9968 11479 11484 11491 11625 11644 12499 12505 12513 12841 12877 13465 13469 13583 13598 13813 13877 13904 13974 13996 14137 14144 14192 14229 14235 14533 14581 14687 14896 14935 15001 15477 15489,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+mkDynTex,函数,5454,5462,MOD_06_20,MOD_06_20,16,8529 11715 13766 14129 14998,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+mkSharpScreenTex,函数,5465,5472,MOD_06_20,MOD_06_20,27,8519 8575 8594 8923 9021 10368,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+mkSharpScreenMat,函数,5475,5507,MOD_06_20,MOD_06_20,37,8522 8576 8924,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+mat.customProgramCacheKey,函数,5486,5486,MOD_06_20,MOD_06_20,48,,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+mat.onBeforeCompile,函数,5487,5505,MOD_06_20,MOD_06_20,49,,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+createAOStripTex,函数,5510,5519,MOD_06_20,MOD_06_20,72,15348,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+nearPoolZ,函数,5521,5526,MOD_06_20,MOD_06_20,83,17371 18163 18178 18207 18401 18427 18428 19041 19071 19324,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstBox,函数,5528,5535,MOD_06_20,MOD_06_20,90,14410 14415 14416 14422 14423 14428 14429 14434 14435 14440 14441 14446 14447 14452 14453 15139 15140 15141 15142 15150 15151 15162 15163 15170 15179 15182 15191 15192 15201 15202 15675 15687 15702 15703 15704 15705 15706 15845 15847 16313 16314 16398 17147 18164 18166 18182 18222 18224 18378 18382 18409 18435 18436 18437 18438 18439,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstRotY,函数,5538,5545,MOD_06_20,MOD_06_20,100,15156 15157 15158 15159 15178 15181 15844 16399 16400 16401 16402 18221 18410 18411 18412 18413,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstFlat,函数,5547,5554,MOD_06_20,MOD_06_20,109,15846 15848 16403 18223 18225 18414,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+hideInst,函数,5556,5558,MOD_06_20,MOD_06_20,118,16315 17128 17129 17130 17131 17142 17149 17156 17163 18160 18179 18215 18216 18217 18374 18384 18404 18405 18431 18432,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+_AWN_COS,变量,5561,5561,MOD_06_20,MOD_06_20,123,,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+_AWN_SIN,变量,5561,5561,MOD_06_20,MOD_06_20,123,,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstBldgCore,函数,5562,5570,MOD_06_20,MOD_06_20,124,17140,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstBldgAwning,函数,5571,5579,MOD_06_20,MOD_06_20,133,17154,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+setInstBldgAO,函数,5580,5588,MOD_06_20,MOD_06_20,142,17161,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+createOpenFrontUnitBoxGeo,函数,5591,5602,MOD_06_20,MOD_06_20,153,15298,parts/08_MOD_06_渲染与材质/MOD_06_20_画布纹理与实例矩阵工具.txt
+buildNightCityEnvMap,函数,5604,5680,MOD_06_21,MOD_06_21,1,15276 15303,parts/08_MOD_06_渲染与材质/MOD_06_21_夜城环境贴图与平铺工具.txt
+mkRepeatTex,函数,5682,5687,MOD_06_21,MOD_06_21,79,5714 5724 5731 5738 5749 15648,parts/08_MOD_06_渲染与材质/MOD_06_21_夜城环境贴图与平铺工具.txt
+wrapRepeatCanvasTex,函数,5688,5694,MOD_06_21,MOD_06_21,85,5712 5819 5821 5876 5878 5969 5999 6041 6071,parts/08_MOD_06_渲染与材质/MOD_06_21_夜城环境贴图与平铺工具.txt
+createWoodTextures,函数,5696,5722,MOD_06_22,MOD_06_22,1,8122,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createBrushedMetalTexture,函数,5724,5729,MOD_06_22,MOD_06_22,29,8127,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createBrushedMetalRoughnessTex,函数,5731,5736,MOD_06_22,MOD_06_22,36,8128,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createLeatherRoughnessTex,函数,5738,5747,MOD_06_22,MOD_06_22,43,8126,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createLeatherAlbedoTexture,函数,5749,5758,MOD_06_22,MOD_06_22,54,8120 8121,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createWheelRimTextures,函数,5760,5823,MOD_06_22,MOD_06_22,65,8967,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+isPerfZone,函数,5785,5785,MOD_06_22,MOD_06_22,90,5788,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createFrenchStitchTex,函数,5826,5849,MOD_06_22,MOD_06_22,131,8378,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createAlcantaraTextures,函数,5852,5880,MOD_06_22,MOD_06_22,157,8182,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createLeatherNormalTexture,函数,5882,5894,MOD_06_22,MOD_06_22,187,8119,parts/08_MOD_06_渲染与材质/MOD_06_22_木饰金属与内饰纹理.txt
+createWallNormalTexture,函数,5896,5911,MOD_06_23,MOD_06_23,1,15354,parts/08_MOD_06_渲染与材质/MOD_06_23_墙面湿路与人行道及港湾贴图.txt
+createWetRoadTextures,函数,5913,6009,MOD_06_23,MOD_06_23,18,15631,parts/08_MOD_06_渲染与材质/MOD_06_23_墙面湿路与人行道及港湾贴图.txt
+createSidewalkTextures,函数,6011,6058,MOD_06_23,MOD_06_23,116,15643,parts/08_MOD_06_渲染与材质/MOD_06_23_墙面湿路与人行道及港湾贴图.txt
+createBayConcreteTextures,函数,6060,6078,MOD_06_23,MOD_06_23,165,11459,parts/08_MOD_06_渲染与材质/MOD_06_23_墙面湿路与人行道及港湾贴图.txt
+BUILDING_TYPES,变量,6081,6217,MOD_06_24,MOD_06_24,2,,parts/08_MOD_06_渲染与材质/MOD_06_24_沿街建筑原型表.txt
+createVerticalSignTex,函数,6219,6229,MOD_06_24,MOD_06_24,140,15937 15949,parts/08_MOD_06_渲染与材质/MOD_06_24_沿街建筑原型表.txt
+createShopfrontTexture,函数,6231,6494,MOD_06_25,MOD_06_25,1,15875,parts/08_MOD_06_渲染与材质/MOD_06_25_商铺立面贴图.txt
+createUpperTowerTexture,函数,6496,6716,MOD_06_26,MOD_06_26,1,15894 16290,parts/08_MOD_06_渲染与材质/MOD_06_26_高层窗格与塔楼贴图.txt
+createGasStationTexSet,函数,6719,6787,MOD_06_27,MOD_06_27,2,15403,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createEvCanopyTexSet,函数,6790,6820,MOD_06_27,MOD_06_27,73,15428,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createOpenLotTexSet,函数,6823,6888,MOD_06_27,MOD_06_27,106,15447,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+makeHoarding,函数,6853,6869,MOD_06_27,MOD_06_27,136,6871 6872,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createRadialTex,函数,6890,6894,MOD_06_27,MOD_06_27,173,6895 6896 6897 6898 6918 8208,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createGlowSpriteTex,函数,6895,6895,MOD_06_27,MOD_06_27,178,15346 15347,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createOpticalHaloTex,函数,6896,6896,MOD_06_27,MOD_06_27,179,12712 12713,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createShopSpillTex,函数,6897,6897,MOD_06_27,MOD_06_27,180,15370,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createBlobShadowTex,函数,6898,6898,MOD_06_27,MOD_06_27,181,15374,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createLedArrayTex,函数,6900,6916,MOD_06_27,MOD_06_27,183,15712,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+createLampMicroGlareTex,函数,6918,6925,MOD_06_27,MOD_06_27,201,15771 15780,parts/08_MOD_06_渲染与材质/MOD_06_27_油站充电站与停车场纹理.txt
+addBlobShadow,函数,6927,6946,MOD_06_28,MOD_06_28,1,8485 8486 13159 13443,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+scaleBoxUVy,函数,6948,6956,MOD_06_28,MOD_06_28,22,12286 12382,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+collapseBoxFaceGroups,函数,6959,6977,MOD_06_28,MOD_06_28,33,11535 12382 13497 13498 14285 14318 14319 14902 15299,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+freezeStaticSubtree,函数,6980,6991,MOD_06_28,MOD_06_28,54,6989 10095 11672 11729 12471 13169 13527 13789 14215 14216 15065 15066 15067 15068 15641,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+mergeStaticGeos,函数,6994,7049,MOD_06_28,MOD_06_28,68,7085 9855 11709 11842 12928 12935 12940 12945 13435 13618 13623 13628 13633 13637 14045 14265 14279 14764 14799 14800 14801 14802 14846 14847 14866 14879 14892 15744 16338 16369,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+optimizeStaticMeshesInGroup,函数,7052,7104,MOD_06_28,MOD_06_28,126,10028 11671 13165 13302 13303 13304 13445 13446 13447 13448 13526 13788 14212 14213 14214 14746 14930 15063 15064,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+walk,函数,7058,7079,MOD_06_28,MOD_06_28,132,7078 7080 21543 21545,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+makeStationSignTex,函数,7106,7114,MOD_06_28,MOD_06_28,180,13514 13535,parts/08_MOD_06_渲染与材质/MOD_06_28_接触阴影与几何合批.txt
+DROP_DOME_VERT,变量,7126,7147,MOD_07_01,MOD_07_01,10,,parts/09_MOD_07_玻璃与水珠/MOD_07_01_雨滴高度与玻璃GLSL.txt
+DROP_DOME_FRAG,变量,7149,7161,MOD_07_01,MOD_07_01,33,,parts/09_MOD_07_玻璃与水珠/MOD_07_01_雨滴高度与玻璃GLSL.txt
+GLASS_RAIN_VERT,变量,7163,7169,MOD_07_01,MOD_07_01,47,,parts/09_MOD_07_玻璃与水珠/MOD_07_01_雨滴高度与玻璃GLSL.txt
+GLASS_RAIN_FRAG,变量,7171,7432,MOD_07_01,MOD_07_01,55,,parts/09_MOD_07_玻璃与水珠/MOD_07_01_雨滴高度与玻璃GLSL.txt
+GLASS_SIM,变量,7434,7437,MOD_07_02,MOD_07_02,2,,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+createGlassGpuLayer,函数,7439,7481,MOD_07_02,MOD_07_02,7,7972 7973,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+createGlassPool,函数,7483,7524,MOD_07_02,MOD_07_02,51,7970 7971,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+spawnGlassDrop,函数,7526,7568,MOD_07_02,MOD_07_02,94,7669 7978 7979,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+emitTrailBead,函数,7570,7580,MOD_07_02,MOD_07_02,138,7614 7755,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+triggerGlassSplashBurst,函数,7583,7619,MOD_07_02,MOD_07_02,151,18035,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+isInWiperSweptSector,函数,7621,7637,MOD_07_02,MOD_07_02,189,7688 7769,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+stepGlassPool,函数,7639,7778,MOD_07_02,MOD_07_02,207,8039 8040,parts/09_MOD_07_玻璃与水珠/MOD_07_02_水珠池与轨迹及雨刷物理.txt
+packGlassPoolToGpu,函数,7781,7847,MOD_07_03,MOD_07_03,2,7980 7981 8042 8043,parts/09_MOD_07_玻璃与水珠/MOD_07_03_水珠打包与高度图渲染.txt
+renderGlassRainHeightmaps,函数,7849,7897,MOD_07_03,MOD_07_03,70,15279 21201 21375,parts/09_MOD_07_玻璃与水珠/MOD_07_03_水珠打包与高度图渲染.txt
+_glassTexelVec,变量,7899,7899,MOD_07_04,MOD_07_04,1,,parts/09_MOD_07_玻璃与水珠/MOD_07_04_玻璃材质与雨滴初始化和逐帧同步.txt
+createGpuGlassMaterial,函数,7900,7944,MOD_07_04,MOD_07_04,2,7982 7983 7984 7985,parts/09_MOD_07_玻璃与水珠/MOD_07_04_玻璃材质与雨滴初始化和逐帧同步.txt
+init3DGlassRain,函数,7946,7989,MOD_07_04,MOD_07_04,48,9098,parts/09_MOD_07_玻璃与水珠/MOD_07_04_玻璃材质与雨滴初始化和逐帧同步.txt
+update3DGlassRain,函数,7991,8074,MOD_07_04,MOD_07_04,93,16954 19772,parts/09_MOD_07_玻璃与水珠/MOD_07_04_玻璃材质与雨滴初始化和逐帧同步.txt
+rRectPath,函数,8082,8095,MOD_08_01,MOD_08_01,6,8598 8648 8692 8707 8718 9006 9676 9683 10157 10179 10181 10206 10237 10246 10251 10404 10435 10448 10470 10591 10613 10665 10675 10703 10719 10734 10782 10788 10790 10799 10869 10923 10956 10996 11067 11070 11626 11630 11744 11754,parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt
+build3DCockpit,函数,8097,10096,MOD_08_01,MOD_08_10,21,15507,parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt
+fillRoundedRect,函数,8130,8136,MOD_08_01,MOD_08_01,54,8138 8776 9714,parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt
+makeSquircleGeo,函数,8137,8143,MOD_08_01,MOD_08_01,61,8396 8400 8408 8416 8437 8439 8441 8454 8456 8492 8513 8515 8569 8571 8623 8755 8764 8767 8792 8794 8844 8846 8853 8888 8890 8916 8936 8938 8949 8992 8996 9027 9108 9110 9119 9128 9130 9144 9146 9148 9176 9186 9192 9198 9262 9309 9310 9312 9313 9314 9315 9331 9648 9651 9656 9657 9661 9662 9664 9693 9695 9703 9737 9739 9753 9754 9762 9769 9771 9777 9781 9940 9942 9945 9949 9966,parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt
+cabMat,函数,8145,8145,MOD_08_01,MOD_08_01,69,8148 8152 8156 8160 8164 8167 8170 8183 8187 8191 8196 8199 8379 8839 8864 8879 8881 8915 8968 8974 9093 9167 9565 9822 9825,parts/10_MOD_08_驾驶舱建模/MOD_08_01_机位扫光与座舱材质.txt
+evalHood,函数,8224,8238,MOD_08_02,MOD_08_02,6,8242 8246 8249 8263 8274,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+dashBumpFn,函数,8296,8302,MOD_08_02,MOD_08_02,78,8322 8361,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+dashRecessFn,函数,8303,8309,MOD_08_02,MOD_08_02,85,8322,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+dashWrapFn,函数,8310,8315,MOD_08_02,MOD_08_02,92,8322 8361,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+buildAirVent,函数,8413,8429,MOD_08_02,MOD_08_02,195,8430 8431 8588 8589,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+addCabinAO,函数,8468,8472,MOD_08_02,MOD_08_02,250,8474 8475 8477 8479 8480 8482 8483,parts/10_MOD_08_驾驶舱建模/MOD_08_02_引擎盖与仪表台和饰板.txt
+mkSharpBtnTex,函数,8591,8595,MOD_08_03,MOD_08_03,84,8596 8716,parts/10_MOD_08_驾驶舱建模/MOD_08_03_仪表投影与车机及实体按键.txt
+drawAutoSymbol,函数,8626,8714,MOD_08_03,MOD_08_03,119,8723,parts/10_MOD_08_驾驶舱建模/MOD_08_03_仪表投影与车机及实体按键.txt
+mkFaceBtn,函数,8715,8733,MOD_08_03,MOD_08_03,208,8735 8736 8737 8748 8749 8751 8752 8753,parts/10_MOD_08_驾驶舱建模/MOD_08_03_仪表投影与车机及实体按键.txt
+buildSculptStalk,函数,8943,8963,MOD_08_05,MOD_08_05,14,8964 8965,parts/10_MOD_08_驾驶舱建模/MOD_08_05_转向柱与方向盘.txt
+makeTaperSpoke,函数,8977,8985,MOD_08_05,MOD_08_05,48,8987 8990 8991,parts/10_MOD_08_驾驶舱建模/MOD_08_05_转向柱与方向盘.txt
+mkWheelPodTex,函数,9002,9022,MOD_08_05,MOD_08_05,73,9029,parts/10_MOD_08_驾驶舱建模/MOD_08_05_转向柱与方向盘.txt
+shieldRad,函数,9043,9050,MOD_08_05,MOD_08_05,114,9060,parts/10_MOD_08_驾驶舱建模/MOD_08_05_转向柱与方向盘.txt
+mkWinSwitch,函数,9175,9184,MOD_08_06,MOD_08_06,79,9189 9190 9195,parts/10_MOD_08_驾驶舱建模/MOD_08_06_车门窗框与玻璃.txt
+winTopY,函数,9205,9208,MOD_08_06,MOD_08_06,109,9213 9216 9218 9221 9239 9240 9241 9286 9289,parts/10_MOD_08_驾驶舱建模/MOD_08_06_车门窗框与玻璃.txt
+addRoofGrab,函数,9250,9270,MOD_08_06,MOD_08_06,154,9271 9272,parts/10_MOD_08_驾驶舱建模/MOD_08_06_车门窗框与玻璃.txt
+evalMirrorContour,函数,9348,9357,MOD_08_07,MOD_08_07,7,9370 9402 9440 9465,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+buildMirrorShellGeo,函数,9359,9389,MOD_08_07,MOD_08_07,18,9534,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+buildMirrorBezelGeo,函数,9391,9428,MOD_08_07,MOD_08_07,50,9535,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+buildConformalShellPatch,函数,9430,9458,MOD_08_07,MOD_08_07,89,9536 9553,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+buildMirrorGlassGeo,函数,9460,9475,MOD_08_07,MOD_08_07,119,9546,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+buildDoorMirrorPedestal,函数,9477,9532,MOD_08_07,MOD_08_07,136,9533,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+toCar,函数,9479,9483,MOD_08_07,MOD_08_07,138,9484 9485,parts/10_MOD_08_驾驶舱建模/MOD_08_07_左右外后视镜总成.txt
+mkFrameGeo,函数,9711,9718,MOD_08_08,MOD_08_08,155,9719 9722,parts/10_MOD_08_驾驶舱建模/MOD_08_08_前柱与顶棚天窗及阅读灯.txt
+make3DWiper,函数,9839,9869,MOD_08_09,MOD_08_09,64,9870 9871,parts/10_MOD_08_驾驶舱建模/MOD_08_09_内后视镜与三相机及前挡雨刷.txt
+m4,函数,9843,9849,MOD_08_09,MOD_08_09,68,9856 9857 9858 9859 9860 11698 11699 11701 11702 11704 11705 11707 11708 13619 13620 13621 13624 13625 13626 13629 13630 13631 13634 13635 13638 13639 15745 15746 15747 15748 15749 15751 15752 15753 16370 16371 16372 16373 16374,parts/10_MOD_08_驾驶舱建模/MOD_08_09_内后视镜与三相机及前挡雨刷.txt
+makeErgonomicSeat,函数,9873,9931,MOD_08_10,MOD_08_10,2,9932 9934,parts/10_MOD_08_驾驶舱建模/MOD_08_10_座椅乘客与前灯及静态优化.txt
+isInNoCastParent,函数,10021,10026,MOD_08_10,MOD_08_10,150,10031,parts/10_MOD_08_驾驶舱建模/MOD_08_10_座椅乘客与前灯及静态优化.txt
+isUnderNoCast,函数,10076,10083,MOD_08_10,MOD_08_10,205,10091,parts/10_MOD_08_驾驶舱建模/MOD_08_10_座椅乘客与前灯及静态优化.txt
+updateClusterTexture,函数,10102,10280,MOD_09_01,MOD_09_01,3,16955 20196,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+drawModernWingBar,函数,10138,10185,MOD_09_01,MOD_09_01,39,10189 10190,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+updateHudTexture,函数,10283,10317,MOD_09_01,MOD_09_01,184,16956 20225 21002,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+getActivePhoneModel,函数,10320,10325,MOD_09_01,MOD_09_01,221,10381,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+applyPhoneModel,函数,10327,10375,MOD_09_01,MOD_09_01,228,16957 20879,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+NAV_CROSS_ROADS,变量,10377,10377,MOD_09_01,MOD_09_01,278,,parts/11_MOD_09_屏幕与后视镜/MOD_09_01_仪表与抬头显示及手机切换.txt
+updatePhoneTexture,函数,10379,10873,MOD_09_02,MOD_09_03,2,10374 20276 21001,parts/11_MOD_09_屏幕与后视镜/MOD_09_02_手机导航与道路绘制.txt
+drawNavMap,函数,10397,10721,MOD_09_02,MOD_09_02,20,10821 10823 10845 10857,parts/11_MOD_09_屏幕与后视镜/MOD_09_02_手机导航与道路绘制.txt
+zToY,函数,10399,10399,MOD_09_02,MOD_09_02,22,10421 10422 10460 10482 10504 10505 10526 10540 10578 10603 10625 10649 10664 10674,parts/11_MOD_09_屏幕与后视镜/MOD_09_02_手机导航与道路绘制.txt
+drawNavBanner,函数,10723,10771,MOD_09_03,MOD_09_03,2,10820 10832 10850,parts/11_MOD_09_屏幕与后视镜/MOD_09_03_导航横幅与手机界面.txt
+drawCard,函数,10798,10802,MOD_09_03,MOD_09_03,77,10804 10811 10825 10840 10858,parts/11_MOD_09_屏幕与后视镜/MOD_09_03_导航横幅与手机界面.txt
+drawStatusCard,函数,10803,10809,MOD_09_03,MOD_09_03,82,10833 10851,parts/11_MOD_09_屏幕与后视镜/MOD_09_03_导航横幅与手机界面.txt
+drawCenterActionCard,函数,10810,10815,MOD_09_03,MOD_09_03,89,10839 10864,parts/11_MOD_09_屏幕与后视镜/MOD_09_03_导航横幅与手机界面.txt
+resolveRadioScreenAction,函数,10876,10909,MOD_09_04,MOD_09_04,2,20525,parts/11_MOD_09_屏幕与后视镜/MOD_09_04_中控触控与电台屏幕.txt
+updateRadioTexture,函数,10912,11085,MOD_09_04,MOD_09_04,38,1795 16958 20263 20403 20415 20419 20564,parts/11_MOD_09_屏幕与后视镜/MOD_09_04_中控触控与电台屏幕.txt
+drawTileBox,函数,10921,10929,MOD_09_04,MOD_09_04,47,10945 10949 10968 10975 10989 11004 11025 11077 11079 11081,parts/11_MOD_09_屏幕与后视镜/MOD_09_04_中控触控与电台屏幕.txt
+fmtMMSS,函数,11063,11066,MOD_09_04,MOD_09_04,189,11074,parts/11_MOD_09_屏幕与后视镜/MOD_09_04_中控触控与电台屏幕.txt
+createRealMirrorMat,函数,11088,11172,MOD_09_05,MOD_09_05,2,9545 9789,parts/11_MOD_09_屏幕与后视镜/MOD_09_05_镜面材质与曝光同步.txt
+syncMirrorShaderUniforms,函数,11174,11201,MOD_09_05,MOD_09_05,88,11286 16959,parts/11_MOD_09_屏幕与后视镜/MOD_09_05_镜面材质与曝光同步.txt
+_mirrorHidBldg,变量,11203,11203,MOD_09_06,MOD_09_06,1,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidBldgDet,变量,11204,11204,MOD_09_06,MOD_09_06,2,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidSame,变量,11205,11205,MOD_09_06,MOD_09_06,3,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidOpp,变量,11206,11206,MOD_09_06,MOD_09_06,4,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidPed,变量,11207,11207,MOD_09_06,MOD_09_06,5,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidSameDet,变量,11208,11208,MOD_09_06,MOD_09_06,6,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorHidOppDet,变量,11209,11209,MOD_09_06,MOD_09_06,7,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirVisObjs,变量,11210,11210,MOD_09_06,MOD_09_06,8,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirVisTop,变量,11211,11211,MOD_09_06,MOD_09_06,9,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorSkipFlip,变量,11212,11212,MOD_09_06,MOD_09_06,10,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorWasVisL,变量,11213,11213,MOD_09_06,MOD_09_06,11,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirrorWasVisR,变量,11213,11213,MOD_09_06,MOD_09_06,11,,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirHide,函数,11215,11219,MOD_09_06,MOD_09_06,13,11222 11375 11376 11377 11378,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirHideArr,函数,11220,11223,MOD_09_06,MOD_09_06,18,11374 11379 11380,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirSetArrVis,函数,11224,11227,MOD_09_06,MOD_09_06,22,11247 11251 11265 11267 11382 11412 11420 11423 11426 11429,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirRestoreAll,函数,11228,11234,MOD_09_06,MOD_09_06,26,11444,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirCullNpcPool,函数,11235,11257,MOD_09_06,MOD_09_06,33,11402 11403,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirRestoreNpcPool,函数,11258,11270,MOD_09_06,MOD_09_06,56,11441 11442,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+_mirRenderPass,函数,11271,11281,MOD_09_06,MOD_09_06,69,11417 11424 11425,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+renderRealMirrors,函数,11284,11445,MOD_09_06,MOD_09_06,82,15282 21204 21377,parts/11_MOD_09_屏幕与后视镜/MOD_09_06_三镜剔除与分帧渲染.txt
+createTrapezoidBayObject,函数,11450,11675,MOD_10_01,MOD_10_01,2,16442,parts/12_MOD_10_世界构建/MOD_10_01_港湾与停车区.txt
+makeApronGeo,函数,11461,11477,MOD_10_01,MOD_10_01,13,,parts/12_MOD_10_世界构建/MOD_10_01_港湾与停车区.txt
+btGeo,函数,11541,11541,MOD_10_01,MOD_10_01,93,11542 11543 11544 11545 11546 11547 11548 11549 11550 11551 11552 11553 11554 11555 11556,parts/12_MOD_10_世界构建/MOD_10_01_港湾与停车区.txt
+addStud,函数,11609,11613,MOD_10_01,MOD_10_01,161,11616 11618,parts/12_MOD_10_世界构建/MOD_10_01_港湾与停车区.txt
+createHighwayGantryObject,函数,11678,11732,MOD_10_02,MOD_10_02,2,16446,parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt
+m4,函数,11683,11689,MOD_10_02,MOD_10_02,7,9856 9857 9858 9859 9860 11698 11699 11701 11702 11704 11705 11707 11708 13619 13620 13621 13624 13625 13626 13629 13630 13631 13634 13635 13638 13639 15745 15746 15747 15748 15749 15751 15752 15753 16370 16371 16372 16373 16374,parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt
+updateHighwayGantrySign,函数,11734,11771,MOD_10_02,MOD_10_02,58,11832,parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt
+drawDownArrow,函数,11763,11767,MOD_10_02,MOD_10_02,87,11768 11769,parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt
+placeHighwayGantry,函数,11773,11833,MOD_10_02,MOD_10_02,97,14510 16447 19375,parts/12_MOD_10_世界构建/MOD_10_02_龙门架与导航标牌.txt
+_bldgMat4,函数,11835,11838,MOD_10_03,MOD_10_03,1,11900 11901 11902 11914 11915 11952 11953 11954 11955 11995 11996 11997 11998 12007 12008 12009 12011 12025 12026 12050 12051 12052 12053 12074 12075 12112 12113 12114 12131 12135 12136 12160 12161 12162 12168 12169 12170 12175 12176 12177 12178 12179 12180 12181 12188 12189 12192 12193 12263 12264 12265 12269 12317 12318 12325 12326 12334 12340 12341 12352 12389 12390 12404 12405 12406 12407 12449,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_addMergedStatic,函数,11840,11847,MOD_10_03,MOD_10_03,6,11905 11918 11919 11957 12000 12012 12013 12014 12028 12055 12078 12116 12133 12138 12164 12172 12183 12195 12196 12271 12320 12328 12336 12343 12355 12392 12409 12451,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_buildGasStation,函数,11850,11961,MOD_10_03,MOD_10_03,16,12226,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_buildEvSupercharger,函数,11964,12032,MOD_10_03,MOD_10_03,130,12228,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_buildOpenParking,函数,12035,12093,MOD_10_03,MOD_10_03,201,12230,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_buildConstructionLot,函数,12096,12142,MOD_10_03,MOD_10_03,262,12232,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+_buildPocketPark,函数,12145,12200,MOD_10_03,MOD_10_03,311,12234,parts/12_MOD_10_世界构建/MOD_10_03_特殊地块和服务设施.txt
+createDetailedBuilding,函数,12203,12497,MOD_10_04,MOD_10_04,2,16002,parts/12_MOD_10_世界构建/MOD_10_04_沿街建筑建模.txt
+makePlateTex,函数,12499,12504,MOD_10_04,MOD_10_04,298,15343 15344,parts/12_MOD_10_世界构建/MOD_10_04_沿街建筑建模.txt
+makeTaxiTopTex,函数,12505,12510,MOD_10_04,MOD_10_04,304,15345,parts/12_MOD_10_世界构建/MOD_10_04_沿街建筑建模.txt
+createTaperedBeamTex,函数,12512,12532,MOD_10_05,MOD_10_05,1,12772 12773,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+getNpcShared,函数,12534,12958,MOD_10_05,MOD_10_06,23,12962,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+getStations,函数,12538,12562,MOD_10_05,MOD_10_05,27,12577 12637 12926 12933,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+sampleSt,函数,12563,12575,MOD_10_05,MOD_10_05,52,12641 12695,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+makeSculptBodyGeo,函数,12576,12634,MOD_10_05,MOD_10_05,65,12775 12776,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+addEndCap,函数,12609,12625,MOD_10_05,MOD_10_05,98,12626 12627,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+makeGlasshouseGeo,函数,12636,12709,MOD_10_05,MOD_10_05,125,12777 12778,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+evalTop,函数,12640,12647,MOD_10_05,MOD_10_05,129,12672 12683,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+pushGrid,函数,12648,12664,MOD_10_05,MOD_10_05,137,12669 12680 12689,parts/12_MOD_10_世界构建/MOD_10_05_车灯光束与社会车辆共享几何.txt
+makeNpcHaloMat,函数,12714,12750,MOD_10_06,MOD_10_06,5,12769 12770,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+nm.customProgramCacheKey,函数,12727,12727,MOD_10_06,MOD_10_06,18,,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+m.customProgramCacheKey,函数,12732,12732,MOD_10_06,MOD_10_06,23,,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+m.onBeforeCompile,函数,12733,12748,MOD_10_06,MOD_10_06,24,,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+uvGen.generateTopUV,方法,12799,12804,MOD_10_06,MOD_10_06,90,,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+uvGen.generateSideWallUV,方法,12805,12815,MOD_10_06,MOD_10_06,96,,parts/12_MOD_10_世界构建/MOD_10_06_车灯光晕与车型零件.txt
+createDetailedNPC,函数,12961,13179,MOD_10_07,MOD_10_07,2,16461 16481,parts/12_MOD_10_世界构建/MOD_10_07_社会车辆装配.txt
+frontZAt,函数,13072,13072,MOD_10_07,MOD_10_07,113,13085,parts/12_MOD_10_世界构建/MOD_10_07_社会车辆装配.txt
+rearZAt,函数,13109,13109,MOD_10_07,MOD_10_07,150,13131 13141,parts/12_MOD_10_世界构建/MOD_10_07_社会车辆装配.txt
+getHumanShared,函数,13181,13200,MOD_10_08,MOD_10_08,1,13321,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+createSeatedPassenger,函数,13203,13314,MOD_10_08,MOD_10_08,23,9984,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+sgGeo,函数,13206,13206,MOD_10_08,MOD_10_08,26,13219 13224 13227 13229 13232 13241 13244 13246 13259 13262 13265 13272 13275 13288 13290 13292 13294 13296,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+cWrap,函数,13208,13208,MOD_10_08,MOD_10_08,28,13209 13210 13211 13212 13213 13214 13215 13216 13217,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+createHumanWithUmbrella,函数,13317,13460,MOD_10_08,MOD_10_08,137,13523 13784 15084 16412,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+buildLeg,函数,13335,13352,MOD_10_08,MOD_10_08,155,13353 13354,parts/12_MOD_10_世界构建/MOD_10_08_行人与乘客建模.txt
+createStationObject,函数,13462,13530,MOD_10_09,MOD_10_09,1,16421,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+setStationAppearance,函数,13532,13540,MOD_10_09,MOD_10_09,71,16424 16425 17092 17094 19588 19602 19614 20989,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+updateCrosswalkCountdownTex,函数,13542,13559,MOD_10_09,MOD_10_09,81,13803 18573,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+resetCrosswalkPed,函数,13561,13577,MOD_10_09,MOD_10_09,100,14505 18603 18622 18710,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+createCrosswalkObject,函数,13579,13805,MOD_10_09,MOD_10_09,118,16435,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+m4,函数,13607,13613,MOD_10_09,MOD_10_09,146,9856 9857 9858 9859 9860 11698 11699 11701 11702 11704 11705 11707 11708 13619 13620 13621 13624 13625 13626 13629 13630 13631 13634 13635 13638 13639 15745 15746 15747 15748 15749 15751 15752 15753 16370 16371 16372 16373 16374,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+tGeo,函数,13666,13666,MOD_10_09,MOD_10_09,205,13677 13679 13681 13683 13685 13688 13691 13694 13699 13701 13703 13705 13716 13718 13720 13722 13729 13731 13733 13739 13741,parts/12_MOD_10_世界构建/MOD_10_09_候车亭与斑马线和信号灯.txt
+makeTunnelWallTex,函数,13812,13855,MOD_10_10,MOD_10_10,6,,parts/12_MOD_10_世界构建/MOD_10_10_隧道纹理与天幕.txt
+makeTunnelWallNormalTex,函数,13857,13873,MOD_10_10,MOD_10_10,51,13939,parts/12_MOD_10_世界构建/MOD_10_10_隧道纹理与天幕.txt
+makeTunnelVaultTex,函数,13876,13900,MOD_10_10,MOD_10_10,70,13940,parts/12_MOD_10_世界构建/MOD_10_10_隧道纹理与天幕.txt
+makeSkyDomeTex,函数,13903,13927,MOD_10_10,MOD_10_10,97,13941,parts/12_MOD_10_世界构建/MOD_10_10_隧道纹理与天幕.txt
+createTunnelObject,函数,13929,14337,MOD_10_11,MOD_10_11,1,16428,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+trackGeo,函数,13936,13936,MOD_10_11,MOD_10_11,8,14019 14023 14024 14025 14042 14043 14052 14053 14078 14081 14082 14083 14084 14085 14086 14087 14093 14094 14095 14132 14152 14153 14154 14166 14198 14199 14702 14719 14722 14723 14724 14725 14726 14727 14728 14908 14909 14920 14921 14922 14923 14957 14958 14959 14960 14961 14981 14982 14983 14984 15024 15026 15029 15033 15035 15039 15045 15051 15053,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+finish,函数,13960,13968,MOD_10_11,MOD_10_11,32,,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+glassVaultMat.setupLightingModel,函数,13970,13970,MOD_10_11,MOD_10_11,42,,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+makeJerseyBarrierGeo,函数,14007,14020,MOD_10_11,MOD_10_11,79,14021,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+makePortalArchGeo,函数,14065,14079,MOD_10_11,MOD_10_11,137,14080,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+mkTunInst,函数,14223,14228,MOD_10_11,MOD_10_11,295,14316 14317 14318 14319 14320 14321 14322 14323,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+pushVert,函数,14296,14301,MOD_10_11,MOD_10_11,368,14302 14303 14305,parts/12_MOD_10_世界构建/MOD_10_11_隧道壳体与入口照明及实例池.txt
+configureTunnel,函数,14339,14456,MOD_10_12,MOD_10_12,1,14522 21156 21158 21160,parts/12_MOD_10_世界构建/MOD_10_12_隧道配置与特殊路段排布.txt
+placeSpecialSegment,函数,14458,14513,MOD_10_12,MOD_10_12,120,14523 15225,parts/12_MOD_10_世界构建/MOD_10_12_隧道配置与特殊路段排布.txt
+lastTunnelStyleIdx,变量,14515,14515,MOD_10_12,MOD_10_12,177,,parts/12_MOD_10_世界构建/MOD_10_12_隧道配置与特殊路段排布.txt
+placeTunnel,函数,14516,14524,MOD_10_12,MOD_10_12,178,16430 17800,parts/12_MOD_10_世界构建/MOD_10_12_隧道配置与特殊路段排布.txt
+createCoastalBuildingFacadeTex,函数,14532,14560,MOD_10_13,MOD_10_13,7,15017,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+createBridgeObject,函数,14562,15107,MOD_10_13,MOD_10_15,37,16429,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+trackGeo,函数,14565,14565,MOD_10_13,MOD_10_13,40,14019 14023 14024 14025 14042 14043 14052 14053 14078 14081 14082 14083 14084 14085 14086 14087 14093 14094 14095 14132 14152 14153 14154 14166 14198 14199 14702 14719 14722 14723 14724 14725 14726 14727 14728 14908 14909 14920 14921 14922 14923 14957 14958 14959 14960 14961 14981 14982 14983 14984 15024 15026 15029 15033 15035 15039 15045 15051 15053,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+riverMat.customProgramCacheKey,函数,14615,14615,MOD_10_13,MOD_10_13,90,,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+riverMat.customProgramCacheKey,函数,14625,14625,MOD_10_13,MOD_10_13,100,,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+riverMat.onBeforeCompile,函数,14626,14675,MOD_10_13,MOD_10_13,101,,parts/12_MOD_10_世界构建/MOD_10_13_跨海桥材质与海面.txt
+makeBridgeBarrierGeo,函数,14707,14720,MOD_10_14,MOD_10_14,22,14721,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+mkBrInst,函数,14748,14753,MOD_10_14,MOD_10_14,63,14768 14808 14809 14810 14811 14854 14855 14856 14857 14868 14882 14883 14894 14895 14902,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+buildTowerMergedGeos,函数,14770,14806,MOD_10_14,MOD_10_14,85,14807,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+pushBox,函数,14772,14779,MOD_10_14,MOD_10_14,87,14782 14783 14784 14785 14786 14788 14789 14790 14793 14794 14795 14796 14797,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+buildCableSpanGeo,函数,14813,14851,MOD_10_14,MOD_10_14,128,14852 14853,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+pushCyl,函数,14815,14821,MOD_10_14,MOD_10_14,130,14827 14830 14835 14836 14840,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+yMain,函数,14826,14826,MOD_10_14,MOD_10_14,141,14827 14829,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+ySide,函数,14834,14834,MOD_10_14,MOD_10_14,149,14835 14836 14838,parts/12_MOD_10_世界构建/MOD_10_14_桥身主塔与悬索.txt
+makeApronEnd,函数,14962,14977,MOD_10_15,MOD_10_15,94,14978 14979,parts/12_MOD_10_世界构建/MOD_10_15_桥灯航标与海岸景物.txt
+addCoastalLandmark,函数,15013,15058,MOD_10_15,MOD_10_15,145,15059 15060 15061 15062,parts/12_MOD_10_世界构建/MOD_10_15_桥灯航标与海岸景物.txt
+configureBridge,函数,15109,15219,MOD_10_16,MOD_10_16,1,15224,parts/12_MOD_10_世界构建/MOD_10_16_大桥配置与放置.txt
+placeBridge,函数,15221,15226,MOD_10_16,MOD_10_16,113,16431 17829,parts/12_MOD_10_世界构建/MOD_10_16_大桥配置与放置.txt
+init3D,函数,15231,16962,MOD_11_01,MOD_11_11,2,21058,parts/13_MOD_11_场景初始化/MOD_11_01_渲染器与上下文恢复.txt
+nm.customProgramCacheKey,函数,15525,15525,MOD_11_03,MOD_11_03,30,,parts/13_MOD_11_场景初始化/MOD_11_03_座舱挂载与天空云穹.txt
+prepDynInst,函数,15663,15667,MOD_11_04,MOD_11_04,38,15669 15681 15694 15695 15696 15831 15835 15836 15837 15838 16282 16283 16284 16285 16300 16301 16384 16385 16386 16387,parts/13_MOD_11_场景初始化/MOD_11_04_道路与道牙及护栏.txt
+m4,函数,15714,15718,MOD_11_05,MOD_11_05,5,9856 9857 9858 9859 9860 11698 11699 11701 11702 11704 11705 11707 11708 13619 13620 13621 13624 13625 13626 13629 13630 13631 13634 13635 13638 13639 15745 15746 15747 15748 15749 15751 15752 15753 16370 16371 16372 16373 16374,parts/13_MOD_11_场景初始化/MOD_11_05_路灯实例与光斑和光池.txt
+nm.customProgramCacheKey,函数,15777,15777,MOD_11_05,MOD_11_05,68,,parts/13_MOD_11_场景初始化/MOD_11_05_路灯实例与光斑和光池.txt
+lampSpriteMat.customProgramCacheKey,函数,15785,15785,MOD_11_05,MOD_11_05,76,,parts/13_MOD_11_场景初始化/MOD_11_05_路灯实例与光斑和光池.txt
+lampSpriteMat.onBeforeCompile,函数,15786,15815,MOD_11_05,MOD_11_05,77,,parts/13_MOD_11_场景初始化/MOD_11_05_路灯实例与光斑和光池.txt
+bldgSched.popFree,方法,16038,16047,MOD_11_07,MOD_11_07,24,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.pushFree,方法,16049,16055,MOD_11_07,MOD_11_07,35,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.pushRecent,方法,16057,16062,MOD_11_07,MOD_11_07,43,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.isOnCooldown,方法,16064,16070,MOD_11_07,MOD_11_07,50,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.refreshSameTypeVariant,方法,16072,16090,MOD_11_07,MOD_11_07,58,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.placeBuilding,方法,16092,16106,MOD_11_07,MOD_11_07,78,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.retireSlot,方法,16108,16114,MOD_11_07,MOD_11_07,94,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.assignSlot,方法,16116,16229,MOD_11_07,MOD_11_07,102,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.initAll,方法,16231,16247,MOD_11_07,MOD_11_07,217,16278,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+bldgSched.step,方法,16249,16275,MOD_11_07,MOD_11_07,235,,parts/13_MOD_11_场景初始化/MOD_11_07_建筑槽位调度.txt
+makeLimb,函数,16322,16329,MOD_11_08,MOD_11_08,43,16332 16333 16334 16335 16336,parts/13_MOD_11_场景初始化/MOD_11_08_天际线与行道树.txt
+m4,函数,16365,16365,MOD_11_08,MOD_11_08,86,9856 9857 9858 9859 9860 11698 11699 11701 11702 11704 11705 11707 11708 13619 13620 13621 13624 13625 13626 13629 13630 13631 13634 13635 13638 13639 15745 15746 15747 15748 15749 15751 15752 15753 16370 16371 16372 16373 16374,parts/13_MOD_11_场景初始化/MOD_11_08_天际线与行道树.txt
+curtainMat.customProgramCacheKey,函数,16861,16861,MOD_11_11,MOD_11_11,43,,parts/13_MOD_11_场景初始化/MOD_11_11_双层雨帘几何与材质.txt
+resetRainDrop,函数,16964,17012,MOD_11_12,MOD_11_12,1,16549 19709 19714 19731,parts/13_MOD_11_场景初始化/MOD_11_12_雨丝重置与画布尺寸.txt
+rainSmoothstep,函数,17014,17017,MOD_11_12,MOD_11_12,51,16990 19656 19657 19658 19660 19663,parts/13_MOD_11_场景初始化/MOD_11_12_雨丝重置与画布尺寸.txt
+resizeAll,函数,17020,17027,MOD_11_12,MOD_11_12,57,15258 21059 21449,parts/13_MOD_11_场景初始化/MOD_11_12_雨丝重置与画布尺寸.txt
+_lastCwTierIdx,变量,17035,17035,MOD_12_01,MOD_12_01,5,,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+randomCrosswalkDist,函数,17036,17043,MOD_12_01,MOD_12_01,6,16437 18707,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+randomRideDist,函数,17044,17044,MOD_12_01,MOD_12_01,14,19596,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+randomNextPickupOffset,函数,17045,17045,MOD_12_01,MOD_12_01,15,19574 19616 20980,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+randomNextBayOffset,函数,17046,17046,MOD_12_01,MOD_12_01,16,16444 18512,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+adjustNonOverlappingZ,函数,17048,17082,MOD_12_01,MOD_12_01,18,14497 14503 16438 16444 17087 18512 18707,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+assignNextStation,函数,17084,17100,MOD_12_01,MOD_12_01,54,19574 19596 19616 19619 20980,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+getDynamicMaxX,函数,17102,17113,MOD_12_01,MOD_12_01,72,17638 17684 17715 18816 19225 19270,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+shadowMapDirty,变量,17115,17115,MOD_12_01,MOD_12_01,85,,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+worldInstDirty,变量,17115,17115,MOD_12_01,MOD_12_01,85,,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+SCREEN_SYNC,变量,17116,17121,MOD_12_01,MOD_12_01,86,,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+syncBuildingInstances,函数,17122,17180,MOD_12_01,MOD_12_01,92,16287 18355 21145 21199,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+markScreensDirty,函数,17182,17189,MOD_12_01,MOD_12_01,152,2123 15271 17098 20512 20694 20737 20813 21000 21014 22107,parts/14_MOD_12_游戏循环/MOD_12_01_任务选址与建筑同步和屏幕标记.txt
+_topLampD,变量,17191,17191,MOD_12_02,MOD_12_02,2,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_topLamps,变量,17191,17191,MOD_12_02,MOD_12_02,2,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_topNpcD,变量,17192,17192,MOD_12_02,MOD_12_02,3,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_topNpcs,变量,17192,17192,MOD_12_02,MOD_12_02,3,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_nearShopCached,变量,17193,17193,MOD_12_02,MOD_12_02,4,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+assignNpcDriverProfile,函数,17196,17231,MOD_12_02,MOD_12_02,7,16485 19311 19350,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+assignOncomingProfile,函数,17234,17250,MOD_12_02,MOD_12_02,45,16465 18876,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+calcNpcFollowSpeed,函数,17253,17267,MOD_12_02,MOD_12_02,64,18761 18986 19028,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+stepNpcLongitudinal,函数,17270,17324,MOD_12_02,MOD_12_02,81,18783 19154,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+calcHornAccelBoost,函数,17327,17342,MOD_12_02,MOD_12_02,138,17467 17471 18922,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+startNpcLaneChange,函数,17344,17364,MOD_12_02,MOD_12_02,155,17484 19008 19021 19046 19058 19068 19073,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_LC_HORIZONS,变量,17367,17367,MOD_12_02,MOD_12_02,178,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+_PL_HORIZONS,变量,17368,17368,MOD_12_02,MOD_12_02,179,,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+checkSameDirLane,函数,17369,17430,MOD_12_02,MOD_12_02,180,17482 19006 19020 19045 19057 19067 19072 19083,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+triggerHornYield,函数,17433,17488,MOD_12_02,MOD_12_02,244,20461,parts/14_MOD_12_游戏循环/MOD_12_02_跟车变道与鸣笛让行.txt
+GEAR_LOW,变量,17489,17489,MOD_12_03,MOD_12_03,1,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+GEAR_HIGH,变量,17490,17490,MOD_12_03,MOD_12_03,2,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+GEAR_UP_NORM,变量,17491,17491,MOD_12_03,MOD_12_03,3,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+GEAR_DOWN_NORM,变量,17492,17492,MOD_12_03,MOD_12_03,4,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+DEFAULT_TUN_HEMI,变量,17493,17493,MOD_12_03,MOD_12_03,5,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+DEFAULT_TUN_FOG,变量,17494,17494,MOD_12_03,MOD_12_03,6,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+_lastVigOp,变量,17495,17495,MOD_12_03,MOD_12_03,7,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+speedVigEl,变量,17495,17495,MOD_12_03,MOD_12_03,7,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+_vibPhase1,变量,17496,17496,MOD_12_03,MOD_12_03,8,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+_vibPhase2,变量,17496,17496,MOD_12_03,MOD_12_03,8,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+_frameCtx,变量,17497,17497,MOD_12_03,MOD_12_03,9,,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+stepDrivingPhysics,函数,17499,18142,MOD_12_03,MOD_12_05,11,20288,parts/14_MOD_12_游戏循环/MOD_12_03_驾驶动力与制动转向.txt
+stepWorldAndTraffic,函数,18145,19627,MOD_12_06,MOD_12_12,2,20289,parts/14_MOD_12_游戏循环/MOD_12_06_道路滚动与动态路灯.txt
+stepAtmosphereAndLighting,函数,19630,20113,MOD_12_13,MOD_12_15,2,20290,parts/14_MOD_12_游戏循环/MOD_12_13_雨丝与乘客动画及雨刷灯光.txt
+stepCabinAndScreens,函数,20116,20284,MOD_12_16,MOD_12_16,2,20291,parts/14_MOD_12_游戏循环/MOD_12_16_座舱玻璃与屏幕更新及总调度.txt
+update,函数,20286,20293,MOD_12_16,MOD_12_16,172,21339,parts/14_MOD_12_游戏循环/MOD_12_16_座舱玻璃与屏幕更新及总调度.txt
+raycaster,变量,20301,20301,MOD_13_01,MOD_13_01,5,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+pointerNDC,变量,20302,20302,MOD_13_01,MOD_13_01,6,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+glCanvasEl,变量,20303,20303,MOD_13_01,MOD_13_01,7,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+downAction,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+dragActive,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+dragMoved,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+dragPointerId,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+lastX,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+lastY,变量,20304,20304,MOD_13_01,MOD_13_01,8,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+holdCleanups,变量,20305,20305,MOD_13_01,MOD_13_01,9,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+AMBIENT_THEMES,变量,20307,20313,MOD_13_01,MOD_13_01,11,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+CABIN_FADE,变量,20315,20315,MOD_13_01,MOD_13_01,19,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+tickCabinFade,函数,20316,20327,MOD_13_01,MOD_13_01,20,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+applyCabinLighting,函数,20329,20361,MOD_13_01,MOD_13_01,33,16960 20128 20390 20427 20478 20483 20492 20505 20509,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+CABIN_TOGGLE_MAP,变量,20364,20375,MOD_13_01,MOD_13_01,68,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+HORN_RES_TOAST,变量,20376,20382,MOD_13_01,MOD_13_01,80,,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+handle3DAction,函数,20384,20513,MOD_13_01,MOD_13_01,88,20563 21036,parts/15_MOD_13_交互与启动/MOD_13_01_座舱氛围灯与操作映射.txt
+pick3DActionAt,函数,20515,20529,MOD_13_02,MOD_13_02,1,20536 20555,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+endCanvasDrag,函数,20548,20569,MOD_13_02,MOD_13_02,34,20570 20571 20587,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+_radioPausedByModal,变量,20572,20572,MOD_13_02,MOD_13_02,58,,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+setGamePaused,函数,20573,20585,MOD_13_02,MOD_13_02,59,19818 21015 21021,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+releaseAllInputs,函数,20586,20593,MOD_13_02,MOD_13_02,72,19816 20953 21217 22017,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+bindHold,函数,20596,20626,MOD_13_02,MOD_13_02,82,20627 20628 20629 20630,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+reset,函数,20599,20603,MOD_13_02,MOD_13_02,85,20617 20623,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+dn,函数,20605,20612,MOD_13_02,MOD_13_02,91,,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+up,函数,20613,20619,MOD_13_02,MOD_13_02,99,,parts/15_MOD_13_交互与启动/MOD_13_02_点击射线与拖动和输入复位.txt
+syncTopBarOverlap,函数,20632,20636,MOD_13_03,MOD_13_03,1,20640 20645 20751 20768,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+closeWeatherBar,函数,20637,20641,MOD_13_03,MOD_13_03,6,20759 20766 20781 20951 21027,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+closeRadarBar,函数,20642,20646,MOD_13_03,MOD_13_03,11,20749 20777 20782 20952 21028,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+getAebCurSpeedBaseDist,函数,20648,20655,MOD_13_03,MOD_13_03,17,20685,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+applyAebLevel,函数,20657,20695,MOD_13_03,MOD_13_03,26,20394 20776 21052,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+applyWeatherPreset,函数,20697,20738,MOD_13_03,MOD_13_03,66,2208 20423 20758 21051 22104,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+setupTopPopupBars,函数,20740,20784,MOD_13_03,MOD_13_03,109,,parts/15_MOD_13_交互与启动/MOD_13_03_前车雷达与天气档位切换.txt
+toggleScreenSound,函数,20786,20798,MOD_13_04,MOD_13_04,1,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+toggleCruise,函数,20801,20814,MOD_13_04,MOD_13_04,16,20504 21037,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+reqFull,函数,20820,20827,MOD_13_04,MOD_13_04,35,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+syncPhoneDispatchBtn,函数,20837,20842,MOD_13_04,MOD_13_04,52,20886 20962 20999,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+phonePickerCat,变量,20844,20844,MOD_13_04,MOD_13_04,59,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+phonePickerRenderedCat,变量,20845,20845,MOD_13_04,MOD_13_04,60,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+ppTrackMoved,变量,20846,20846,MOD_13_04,MOD_13_04,61,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+renderPhonePicker,函数,20848,20887,MOD_13_04,MOD_13_04,63,20914 20961,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+syncPhonePickerActive,函数,20889,20901,MOD_13_04,MOD_13_04,104,20880 20962,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+setupPhonePickerControls,函数,20903,20942,MOD_13_04,MOD_13_04,118,,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+closePhonePicker,函数,20944,20948,MOD_13_04,MOD_13_04,159,19817 20969 21029,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+openPhonePicker,函数,20950,20965,MOD_13_04,MOD_13_04,165,20397,parts/15_MOD_13_交互与启动/MOD_13_04_音效巡航与出车和手机选择.txt
+onThreeReady,函数,21046,21446,MOD_13_06,MOD_13_08,1,1032 1070,parts/15_MOD_13_交互与启动/MOD_13_06_存档载入与场景预热.txt
+loop,函数,21233,21441,MOD_13_07,MOD_13_08,1,,parts/15_MOD_13_交互与启动/MOD_13_07_帧率闸门与动态分辨率.txt
+initDiagSystem,函数,21458,22184,MOD_14_01,MOD_14_06,7,,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+f1,函数,21460,21460,MOD_14_01,MOD_14_01,9,21585 21586 21691 21697 21738 21739 21740,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+f2,函数,21461,21461,MOD_14_01,MOD_14_01,10,21694 21722 21724 21725 21738 21739 21740,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+f3,函数,21462,21462,MOD_14_01,MOD_14_01,11,21715 21738 21740,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+scanDynamicLights,函数,21464,21478,MOD_14_01,MOD_14_01,13,21659 21711,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+describeRoadSegment,函数,21480,21502,MOD_14_01,MOD_14_01,29,21595 21717,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+scanCategoryDrawCalls,函数,21504,21547,MOD_14_01,MOD_14_01,53,21701,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+walk,函数,21523,21544,MOD_14_01,MOD_14_01,72,7078 7080 21543 21545,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+scanTrafficSnapshot,函数,21549,21590,MOD_14_01,MOD_14_01,98,21733,parts/16_MOD_14_诊断与复现/MOD_14_01_光源路段与车流诊断.txt
+DIAG.recordStutter,函数,21592,21599,MOD_14_02,MOD_14_02,2,21426,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+D.frameStats,函数,21607,21619,MOD_14_02,MOD_14_02,17,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+D.framePercentiles,函数,21620,21633,MOD_14_02,MOD_14_02,30,21639 21642,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+D.frameBuckets,函数,21634,21634,MOD_14_02,MOD_14_02,44,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+D.exportSpikeJSON,函数,21635,21640,MOD_14_02,MOD_14_02,45,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+D.exportPerfJSON,函数,21641,21650,MOD_14_02,MOD_14_02,51,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+collect,方法,21658,21671,MOD_14_02,MOD_14_02,68,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+collect,方法,21676,21705,MOD_14_02,MOD_14_02,86,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+collect,方法,21710,21727,MOD_14_02,MOD_14_02,120,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+collect,方法,21732,21744,MOD_14_02,MOD_14_02,142,,parts/16_MOD_14_诊断与复现/MOD_14_02_帧耗时与诊断注册表.txt
+ensureWirePool,函数,21748,21816,MOD_14_03,MOD_14_03,2,22033,parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt
+mkLineMat,函数,21757,21757,MOD_14_03,MOD_14_03,11,21759 21760 21761 21762,parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt
+mkWireMat,函数,21758,21758,MOD_14_03,MOD_14_03,12,21763 21764 21765 21766,parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt
+mkLM,函数,21800,21806,MOD_14_03,MOD_14_03,54,21807 21808 21809 21810 21811,parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt
+DIAG.syncWireframes,函数,21817,21882,MOD_14_03,MOD_14_03,71,21246 21399 22036,parts/16_MOD_14_诊断与复现/MOD_14_03_场景辅助线框.txt
+DIAG.checkShaderPrograms,函数,21884,21906,MOD_14_04,MOD_14_04,2,21404,parts/16_MOD_14_诊断与复现/MOD_14_04_着色器巡检与错误报告.txt
+DIAG.tripNaN,函数,21907,21915,MOD_14_04,MOD_14_04,25,21343,parts/16_MOD_14_诊断与复现/MOD_14_04_着色器巡检与错误报告.txt
+DIAG.buildReportText,函数,21916,21942,MOD_14_04,MOD_14_04,34,21944 21968 22076,parts/16_MOD_14_诊断与复现/MOD_14_04_着色器巡检与错误报告.txt
+DIAG.buildErrorPacket,函数,21943,21945,MOD_14_04,MOD_14_04,61,1003,parts/16_MOD_14_诊断与复现/MOD_14_04_着色器巡检与错误报告.txt
+syncTriggerBadge,函数,21960,21964,MOD_14_05,MOD_14_05,15,21987 22002 22023 22046,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+DIAG.refreshUI,函数,21965,21978,MOD_14_05,MOD_14_05,20,21253 21416 21438 21990 22005 22024 22047 22071,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+DIAG.setOpen,函数,21979,21993,MOD_14_05,MOD_14_05,34,999 22059 22062 22069,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+DIAG.setMini,函数,21994,22007,MOD_14_05,MOD_14_05,49,22063 22070,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+DIAG.setFrozen,函数,22008,22025,MOD_14_05,MOD_14_05,63,21910 22072 22108,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+DIAG.setWireMode,函数,22028,22048,MOD_14_05,MOD_14_05,83,22073,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+stopOnly,函数,22049,22049,MOD_14_05,MOD_14_05,104,,parts/16_MOD_14_诊断与复现/MOD_14_05_诊断面板与定格控制.txt
+window.LIGHTRAIN_SEED.value,方法,22087,22087,MOD_14_06,MOD_14_06,3,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_SEED.active,方法,22088,22088,MOD_14_06,MOD_14_06,4,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_SEED.calls,方法,22089,22089,MOD_14_06,MOD_14_06,5,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_SEED.reseed,方法,22091,22091,MOD_14_06,MOD_14_06,7,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_GRADE.set,方法,22094,22100,MOD_14_06,MOD_14_06,10,22109,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_GRADE.get,方法,22101,22101,MOD_14_06,MOD_14_06,17,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.lockWeather,方法,22104,22104,MOD_14_06,MOD_14_06,20,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.lockDistrict,方法,22105,22105,MOD_14_06,MOD_14_06,21,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.lockClock,方法,22106,22106,MOD_14_06,MOD_14_06,22,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.setClockMins,方法,22107,22107,MOD_14_06,MOD_14_06,23,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.freeze,方法,22108,22108,MOD_14_06,MOD_14_06,24,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.neutral,方法,22109,22109,MOD_14_06,MOD_14_06,25,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_AB.state,方法,22110,22110,MOD_14_06,MOD_14_06,26,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_SHOT.capture,方法,22118,22171,MOD_14_06,MOD_14_06,34,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_V50.planarReady,方法,22180,22180,MOD_14_06,MOD_14_06,96,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt
+window.LIGHTRAIN_V50.planarActive,方法,22181,22181,MOD_14_06,MOD_14_06,97,,parts/16_MOD_14_诊断与复现/MOD_14_06_复现锁与定点截图及加载入口.txt

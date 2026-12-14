@@ -1,0 +1,98 @@
+// V51C1 批3a#16：天穹 TSL 节点材质构建器（原 GLSL 15250–15323 全语义等价移植；节点构建期一次创建，帧内只写 .value 零GC）。
+// 值源直引 SKY_SHADER_UNIFORMS 各 entry.value → 19644–19656 帧内同步与 20731–20735 天气切换写入点全部保留不动。
+// 色彩登记：原 ShaderMaterial toneMapped:false raw 输出无 ACES/sRGB；节点管线统一 renderer ACES+sRGB（r187 无材质级 toneMapped 开关，已核验两构建）→ 同数值移植偏亮＝预期校准项，同 seed A/B 对正本校准，不静默改数值。
+let SKY_TSL_CACHE = null;
+function buildSkyTSLNodes() {
+  if (SKY_TSL_CACHE) return SKY_TSL_CACHE;
+  const T = window.TSL;
+  const U = SKY_SHADER_UNIFORMS;
+  // 源表在 init3D 中初始化，保留旧 GLSL 路径需要的 Color 类型。
+  if (!U.uSkyCol.value) U.uSkyCol.value = new THREE.Color(0.020, 0.035, 0.070);
+  if (!U.uFogCol.value) U.uFogCol.value = new THREE.Color(0.024, 0.043, 0.082);
+  if (!U.uHorizonCol.value) U.uHorizonCol.value = new THREE.Color(0.120, 0.195, 0.360);
+  const n = {
+    uCloudPhase: T.uniform(U.uCloudPhase.value),
+    uSkyCol: T.uniform(new THREE.Vector3(), 'vec3'), uFogCol: T.uniform(new THREE.Vector3(), 'vec3'), uHorizonCol: T.uniform(new THREE.Vector3(), 'vec3'),
+    uCloudCover: T.uniform(U.uCloudCover.value), uCloudDark: T.uniform(U.uCloudDark.value),
+    uDawn: T.uniform(U.uDawn.value), uLightning: T.uniform(U.uLightning.value), uHorFade: T.uniform(U.uHorFade.value)
+  };
+  // skyHash 等价：p=fract(p*vec2(127.1,311.7)); p+=dot(p,p+34.23); fract(p.x*p.y)
+  const skyHash = T.Fn(([p]) => {
+    const q = T.fract(p.mul(T.vec2(127.1, 311.7))).toVar();
+    q.addAssign(T.dot(q, q.add(34.23)));
+    return T.fract(q.x.mul(q.y));
+  });
+  // skyNoise 等价：双线性 hash + smoothstep 插值
+  const skyNoise = T.Fn(([p]) => {
+    const i = T.floor(p).toVar();
+    const f = T.fract(p).toVar();
+    f.assign(f.mul(f).mul(T.float(3.0).sub(f.mul(2.0))));
+    return T.mix(
+      T.mix(skyHash(i), skyHash(i.add(T.vec2(1.0, 0.0))), f.x),
+      T.mix(skyHash(i.add(T.vec2(0.0, 1.0))), skyHash(i.add(T.vec2(1.0, 1.0))), f.x),
+      f.y
+    );
+  });
+  // skyFbm 等价：三层倍频 0.54/0.30/0.16
+  const skyFbm = T.Fn(([p]) => {
+    return skyNoise(p).mul(0.54)
+      .add(skyNoise(p.mul(2.12).add(T.vec2(13.4, 7.1))).mul(0.30))
+      .add(skyNoise(p.mul(4.35).add(T.vec2(5.2, 21.8))).mul(0.16));
+  });
+  const skyFn = T.Fn(() => {
+    const dir = T.positionGeometry.normalize(); // vLocalPos=position（非实例网格，positionGeometry 即原始局部坐标）
+    const elev = T.clamp(dir.y, 0.0, 1.0).toVar();
+    const finalCol = T.vec3(0.0, 0.0, 0.0).toVar();
+    T.If(elev.lessThanEqual(0.001), () => {
+      // 地平线以下像素被雾色 100% 锁定，早退跳过全部双层 FBM 云层噪声
+      finalCol.assign(T.clamp(n.uFogCol, 0.0, 1.0));
+    }).Else(() => {
+      // 基础夜空/破晓渐变（底部无缝融进雾色，顶部收敛至天顶色）
+      const skyGrad = T.mix(n.uFogCol, n.uSkyCol, elev.pow(0.62)).toVar();
+      // 地平线低层城市光害 + 方向性前行霞光一体化散射
+      const lowBand = T.exp(elev.mul(-7.5)).mul(T.float(0.18).add(n.uDawn.mul(0.28))).mul(T.float(1.0).sub(n.uCloudDark.mul(0.60)));
+      const fwdLobe = T.max(0.0, dir.z.negate()).pow(2.2).mul(T.exp(elev.mul(-9.0))).mul(T.smoothstep(0.008, 0.09, elev)).mul(n.uHorFade).mul(0.68);
+      skyGrad.addAssign(n.uHorizonCol.mul(lowBand.add(fwdLobe)));
+      // 透视云顶投影：低仰角云层自然压缩铺向远方地平线
+      const cloudUv = T.vec2(dir.x, dir.z).div(elev.add(0.17)).mul(0.58);
+      const drift = T.vec2(n.uCloudPhase.mul(1.4), n.uCloudPhase.mul(-0.85));
+      const n1 = skyFbm(cloudUv.add(drift));
+      const n2 = skyFbm(cloudUv.mul(1.85).sub(drift.mul(0.65)).add(T.vec2(4.7, 9.3)));
+      const cloudShape = n1.mul(0.68).add(n2.mul(0.32));
+      const edgeLo = T.mix(0.56, 0.22, n.uCloudCover);
+      const edgeHi = T.min(0.98, edgeLo.add(0.34));
+      const cloudMask = T.smoothstep(edgeLo, edgeHi, cloudShape).mul(T.smoothstep(0.02, 0.16, elev));
+      // 云底阴沉压暗（暴雨厚重铅黑积雨云 vs 毛毛雨浅灰蓝薄云）+ 云隙城市反光微透
+      const cloudBelly = T.mix(n.uSkyCol.mul(1.38).add(T.vec3(0.014, 0.020, 0.030)), n.uSkyCol.mul(0.42).add(T.vec3(0.005, 0.007, 0.011)), n.uCloudDark);
+      const cloudRim = T.mix(n.uFogCol.mul(1.45).add(T.vec3(0.022, 0.032, 0.048)), n.uFogCol.mul(0.82).add(T.vec3(0.010, 0.015, 0.022)), n.uCloudDark);
+      const rimFactor = T.smoothstep(0.18, 0.72, n2).oneMinus().mul(T.float(0.35).add(T.exp(elev.mul(-3.5)).mul(0.65)));
+      const cloudCol = T.mix(cloudBelly, cloudRim, rimFactor).toVar();
+      // 远空闪电劈下时，从云层内部薄处爆出冰蓝云闪光
+      T.If(n.uLightning.greaterThan(0.005), () => {
+        const sheet = T.smoothstep(0.28, 0.78, n2).mul(T.smoothstep(0.05, 0.45, elev));
+        cloudCol.addAssign(T.vec3(0.22, 0.32, 0.48).mul(n.uLightning).mul(T.float(0.45).add(sheet.mul(0.95))));
+        skyGrad.addAssign(T.vec3(0.08, 0.13, 0.22).mul(n.uLightning));
+      });
+      finalCol.assign(T.mix(skyGrad, cloudCol, cloudMask.mul(T.float(0.55).add(n.uCloudCover.mul(0.42)))));
+      // 地平线极底部严格锁入 uFogCol，彻底消除天际接缝
+      const horSeal = T.smoothstep(0.0, 0.09, elev).oneMinus();
+      finalCol.assign(T.mix(finalCol, n.uFogCol, horSeal));
+    });
+    return T.vec4(T.clamp(finalCol, 0.0, 1.0), 1.0);
+  });
+  SKY_TSL_CACHE = { n, skyFn };
+  return SKY_TSL_CACHE;
+}
+function syncSkyTSLUniforms() {
+  if (!SKY_TSL_CACHE) return;
+  const n = SKY_TSL_CACHE.n, U = SKY_SHADER_UNIFORMS;
+  n.uCloudPhase.value = U.uCloudPhase.value;
+  n.uCloudCover.value = U.uCloudCover.value; n.uCloudDark.value = U.uCloudDark.value;
+  n.uDawn.value = U.uDawn.value; n.uLightning.value = U.uLightning.value; n.uHorFade.value = U.uHorFade.value;
+  // 色彩源保持 Color，节点值保持 Vector3。每帧同步复用构建期的三个向量。
+  const sky = U.uSkyCol.value, fog = U.uFogCol.value, horizon = U.uHorizonCol.value;
+  n.uSkyCol.value.set(sky.r, sky.g, sky.b);
+  n.uFogCol.value.set(fog.r, fog.g, fog.b);
+  n.uHorizonCol.value.set(horizon.r, horizon.g, horizon.b);
+}
+

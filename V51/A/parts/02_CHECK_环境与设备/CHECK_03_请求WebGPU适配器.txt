@@ -1,0 +1,44 @@
+/* SECTION: ② navigator.gpu / requestAdapter */
+async function probeWebGPU(){
+  var box=$('gpuBox');box.textContent='';
+  var g=state.gpu;
+  try{g.present=!!navigator.gpu;g.typeof=typeof navigator.gpu;}catch(e){g.present=false;g.typeof='读取异常：'+errText(e);}
+  kv(box,'navigator.gpu',g.present?('存在（typeof '+g.typeof+'）'):('不存在（'+g.typeof+'）'),g.present?'good':'bad');
+  if(!g.present){
+    g.attempts.push({opt:'未调用',result:'navigator.gpu undefined，无法调用 requestAdapter()'});
+    kv(box,'requestAdapter()','未调用（navigator.gpu 不存在）','bad');
+    return;
+  }
+  var adapter=null;
+  setVerdict($('topVerdict'),'','正在请求 adapter…');
+  try{
+    adapter=await withTimeout(navigator.gpu.requestAdapter(),10000,'requestAdapter()');
+    g.attempts.push({opt:'默认参数',result:adapter?'返回 adapter（非 null）':'返回 null'});
+  }catch(e){g.attempts.push({opt:'默认参数',result:'异常：'+errText(e)});}
+  if(!adapter){
+    try{
+      adapter=await withTimeout(navigator.gpu.requestAdapter({powerPreference:'high-performance'}),10000,'requestAdapter(high-performance)');
+      g.attempts.push({opt:'powerPreference:high-performance',result:adapter?'返回 adapter（非 null）':'返回 null'});
+    }catch(e){g.attempts.push({opt:'powerPreference:high-performance',result:'异常：'+errText(e)});}
+  }
+  for(var i=0;i<g.attempts.length;i++){
+    var a=g.attempts[i];
+    kv(box,'requestAdapter 尝试'+(i+1)+'（'+a.opt+'）',a.result,a.result.indexOf('adapter（非 null）')>=0?'good':'bad');
+  }
+  g.adapter=adapter;
+  if(!adapter){
+    kv(box,'最终结果','❌ adapter 为 null/异常','bad');
+    return;
+  }
+  kv(box,'最终结果','✅ 已获取 adapter','good');
+  try{g.fallback=(adapter.isFallbackAdapter===true);}catch(e){g.fallback=null;}
+  kv(box,'isFallbackAdapter',g.fallback===null?'未知':String(g.fallback),g.fallback===true?'warn':'good');
+  /* ③ info（独立 try/catch，失败不阻断后续） */
+  try{await probeAdapterInfo(adapter);}catch(e){kv($('infoBox'),'③ 采集异常',errText(e),'bad');}
+  /* ⑦ adapter 级 feature */
+  try{probeFeatures(adapter,null);}catch(e){kv($('featBox'),'⑦ 探测异常',errText(e),'bad');}
+  /* ④ device＋三角形（独立 try/catch） */
+  setVerdict($('topVerdict'),'','adapter 已获取，正在 requestDevice＋渲染最小三角形…');
+  try{await probeDeviceAndTriangle(adapter);}catch(e){state.tri.reason=errText(e);kv($('triBox'),'④ 渲染链异常',errText(e),'bad');setVerdict($('triVerdict'),'bad','渲染链异常：'+errText(e));}
+}
+

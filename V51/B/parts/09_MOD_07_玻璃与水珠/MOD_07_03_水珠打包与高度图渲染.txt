@@ -1,0 +1,119 @@
+// 零 GC 将活跃水珠与尾迹紧凑写入 GPU InstancedBufferAttribute
+function packGlassPoolToGpu(pool, gpuLayer) {
+  if (!pool.hasActive) { gpuLayer.geo.instanceCount = 0; return; }
+  const posArr = gpuLayer.instPos;
+  const styArr = gpuLayer.instStyle;
+  const maxN = gpuLayer.maxInstances;
+  let count = 0;
+  // 1. 打包断续微湿尾迹珠
+  const trails = pool.trails;
+  for (let i = 0; i < trails.length && count < maxN; i++) {
+    const t = trails[i];
+    if (!t.active) continue;
+    const rem = 1.0 - t.life / t.maxLife;
+    const a = rem * rem * t.strength;
+    if (a < 0.03) continue;
+    const r = Math.max(0.0048, t.r * (0.65 + 0.35 * rem));
+    const o = count * 4;
+    posArr[o]     = t.u;
+    posArr[o + 1] = t.v;
+    posArr[o + 2] = r;
+    posArr[o + 3] = r;
+    styArr[o]     = 1.0;
+    styArr[o + 1] = 0.0;
+    styArr[o + 2] = a * 0.46; // 极微球冠凸起
+    styArr[o + 3] = a * 0.84; // 湿润微痕通道
+    count++;
+  }
+  // 2. 打包主球冠水珠（按各自真实速度矢量平滑拉伸成流线水滴）
+  const drops = pool.drops;
+  for (let i = 0; i < drops.length && count < maxN; i++) {
+    const d = drops[i];
+    if (!d.active || d.alpha < 0.03) continue;
+    const r = Math.max(0.0055, d.r);
+    const vxM = d.vx * 2.0, vyM = d.vy;
+    const spdM = Math.sqrt(vxM * vxM + vyM * vyM);
+    let cosA = 1.0, sinA = 0.0, rx = r * 0.96, ry = r * 1.05;
+    if (spdM > 0.035) {
+      cosA = vxM / spdM;
+      sinA = vyM / spdM;
+      const stretch = Math.min(1.44, 1.03 + spdM * 0.55);
+      const squash = 1.0 / Math.sqrt(stretch);
+      rx = r * stretch;
+      ry = r * squash;
+    }
+    const str = Math.min(1.0, d.alpha * (d.kind === 0 ? 0.78 : 0.98));
+    const o = count * 4;
+    posArr[o]     = d.u;
+    posArr[o + 1] = d.v;
+    posArr[o + 2] = rx;
+    posArr[o + 3] = ry;
+    styArr[o]     = cosA;
+    styArr[o + 1] = sinA;
+    styArr[o + 2] = str;
+    styArr[o + 3] = str * 0.24;
+    count++;
+  }
+  gpuLayer.geo.instanceCount = count;
+  if (count > 0) {
+    const upCnt = count * 4;
+    // V51-B：r187 删除 updateRange → clearUpdateRanges + addUpdateRange
+    gpuLayer.posAttr.clearUpdateRanges();
+    gpuLayer.posAttr.addUpdateRange(0, upCnt);
+    gpuLayer.styleAttr.clearUpdateRanges();
+    gpuLayer.styleAttr.addUpdateRange(0, upCnt);
+    gpuLayer.posAttr.needsUpdate = true;
+    gpuLayer.styleAttr.needsUpdate = true;
+  }
+}
+
+function renderGlassRainHeightmaps() {
+  if (PILOT_NODE) return; // V51B试点降级：跳过水珠高度图RT pass（CPU物理与STATE.glassWet*更新保留，登记）
+  if (!GLASS_GPU.ready || !renderer || STATE.contextLost) return;
+  const fNeed = GLASS_GPU.front.geo.instanceCount > 0 || !GLASS_GPU.front.wasCleared;
+  const sNeed = GLASS_GPU.side.geo.instanceCount > 0  || !GLASS_GPU.side.wasCleared;
+  if (!fNeed && !sNeed) return;
+  const prevTarget = renderer.getRenderTarget();
+  renderer.getClearColor(_savedClearCol);
+  const prevAlpha = renderer.getClearAlpha();
+  renderer.setClearColor(0x000000, 0);
+  if (fNeed) {
+    renderer.setRenderTarget(GLASS_GPU.front.rt);
+    renderer.clear();
+    if (GLASS_GPU.front.geo.instanceCount > 0) {
+      renderer.render(GLASS_GPU.front.scene, glassRainOrthoCam);
+      if (DIAG.passActive) {
+        const gc = renderer.info.render.drawCalls, gt = renderer.info.render.triangles;
+        DIAG.glassCalls += gc;
+        DIAG.glassTris  += gt;
+        DIAG.offCalls   += gc;
+        DIAG.offTris    += gt;
+        DIAG.glassPassesFrame++;
+      }
+      GLASS_GPU.front.wasCleared = false;
+    } else {
+      GLASS_GPU.front.wasCleared = true;
+    }
+  }
+  if (sNeed) {
+    renderer.setRenderTarget(GLASS_GPU.side.rt);
+    renderer.clear();
+    if (GLASS_GPU.side.geo.instanceCount > 0) {
+      renderer.render(GLASS_GPU.side.scene, glassRainOrthoCam);
+      if (DIAG.passActive) {
+        const gc = renderer.info.render.drawCalls, gt = renderer.info.render.triangles;
+        DIAG.glassCalls += gc;
+        DIAG.glassTris  += gt;
+        DIAG.offCalls   += gc;
+        DIAG.offTris    += gt;
+        DIAG.glassPassesFrame++;
+      }
+      GLASS_GPU.side.wasCleared = false;
+    } else {
+      GLASS_GPU.side.wasCleared = true;
+    }
+  }
+  renderer.setClearColor(_savedClearCol, prevAlpha);
+  renderer.setRenderTarget(prevTarget);
+}
+

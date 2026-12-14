@@ -1,0 +1,227 @@
+  // 11.5 完整主驾 + 副驾双人机曲面座椅
+  const makeErgonomicSeat = () => {
+    const sg = new THREE.Group();
+    // 坐垫曲面侧剖面（加厚圆润倒角）
+    const cShape = new THREE.Shape();
+    cShape.moveTo(-0.26, 0.11); cShape.quadraticCurveTo(-0.28, 0.22, -0.18, 0.245);
+    cShape.quadraticCurveTo(0.02, 0.225, 0.22, 0.175);
+    cShape.lineTo(0.22, 0.10); cShape.closePath();
+    const cGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.44, bevelEnabled: true, bevelThickness: 0.028, bevelSize: 0.022, bevelSegments: 3 });
+    cGeo.rotateY(-Math.PI / 2); cGeo.translate(0.22, 0, 0);
+    const cushion = new THREE.Mesh(cGeo, saddleLeather);
+    // 靠背人体工学 S 曲面侧剖面（柔和肩部弧线）
+    const bShape = new THREE.Shape();
+    bShape.moveTo(0.14, 0.18); bShape.quadraticCurveTo(0.10, 0.44, 0.22, 0.78);
+    bShape.quadraticCurveTo(0.25, 0.85, 0.31, 0.83);
+    bShape.quadraticCurveTo(0.36, 0.56, 0.26, 0.16); bShape.closePath();
+    const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.028, bevelSize: 0.022, bevelSegments: 3 });
+    bGeo.rotateY(-Math.PI / 2); bGeo.translate(0.21, 0, 0);
+    const backrest = new THREE.Mesh(bGeo, saddleLeather);
+    // 同色一体流线弧形包裹护翼
+    [-1, 1].forEach(s => {
+      const bolCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.215, 0.24, 0.15),
+        new THREE.Vector3(s * 0.232, 0.48, 0.18),
+        new THREE.Vector3(s * 0.215, 0.72, 0.24)
+      ]);
+      const bol = new THREE.Mesh(new THREE.TubeGeometry(bolCurve, 14, 0.042, 10, false), saddleLeather);
+      bol.scale.set(0.85, 1.0, 1.25);
+      sg.add(bol);
+    });
+    // 真实轿车风格「微弧梯形软包头枕」+ 导套底座 + 哑光暗铬短支杆
+    if (!SHARED.carHeadrestGeo) {
+      const hrShape = new THREE.Shape();
+      hrShape.moveTo(-0.095, -0.072);
+      hrShape.quadraticCurveTo(0, -0.078, 0.095, -0.072);
+      hrShape.quadraticCurveTo(0.112, -0.064, 0.104, 0.035);
+      hrShape.quadraticCurveTo(0.092, 0.078, 0.062, 0.082);
+      hrShape.quadraticCurveTo(0, 0.088, -0.062, 0.082);
+      hrShape.quadraticCurveTo(-0.092, 0.078, -0.104, 0.035);
+      hrShape.quadraticCurveTo(-0.112, -0.064, -0.095, -0.072);
+      const hrGeo = new THREE.ExtrudeGeometry(hrShape, {
+        depth: 0.056, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.014, bevelSegments: 3
+      });
+      hrGeo.translate(0, 0, -0.028);
+      SHARED.carHeadrestGeo = hrGeo;
+    }
+    [-0.062, 0.062].forEach(hx => {
+      const grommet = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.012, 10), pianoDark);
+      grommet.position.set(hx, 0.838, 0.275);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.048, 8), pianoDark);
+      post.position.set(hx, 0.862, 0.275);
+      sg.add(grommet, post);
+    });
+    const headrest = new THREE.Mesh(SHARED.carHeadrestGeo, saddleLeather);
+    headrest.position.set(0, 0.928, 0.282); headrest.rotation.x = 0.20;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, 0.38), carpetMat);
+    base.position.set(0, 0.06, -0.02);
+    sg.add(base, cushion, backrest, headrest);
+    return sg;
+  };
+  const driverSeatGroup = makeErgonomicSeat();
+  driverSeatGroup.position.set(-0.37, 0.27, 0.20);
+  const passengerSeatGroup = makeErgonomicSeat();
+  passengerSeatGroup.position.set(0.45, 0.27, 0.20);
+  carRig.add(driverSeatGroup, passengerSeatGroup);
+  // 11.6 宽大行政摩卡棕后排座舱（同步换装微弧梯形软包头枕）
+  const rearSeatGroup = new THREE.Group();
+  const rSeatBase = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.18, 0.62), carpetMat); rSeatBase.position.set(0, 0.35, 1.12);
+  const rCushion = new THREE.Mesh(makeSquircleGeo(1.52, 0.135, 0.032, 0.54, 0.012), saddleLeather);
+  rCushion.position.set(0, 0.49, 1.06); rCushion.rotation.x = -0.05;
+  const rBackrest = new THREE.Mesh(makeSquircleGeo(1.52, 0.56, 0.038, 0.125, 0.012), saddleLeather);
+  rBackrest.position.set(0, 0.78, 1.38); rBackrest.rotation.x = 0.22;
+  [-0.74, 0.74].forEach(bx => {
+    const rBol = new THREE.Mesh(makeSquircleGeo(0.10, 0.54, 0.032, 0.145, 0.010), dashLeather);
+    rBol.position.set(bx, 0.78, 1.36); rBol.rotation.x = 0.22;
+    rearSeatGroup.add(rBol);
+  });
+  const rCenterArm = new THREE.Mesh(makeSquircleGeo(0.28, 0.36, 0.026, 0.035, 0.005), dashLeather);
+  rCenterArm.position.set(0, 0.74, 1.30); rCenterArm.rotation.x = 0.22;
+  rearSeatGroup.add(rSeatBase, rCushion, rBackrest, rCenterArm);
+  [-0.45, 0.45].forEach(hx => {
+    [-0.058, 0.058].forEach(px => {
+      const grom = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.012, 10), pianoDark);
+      grom.position.set(hx + px, 1.055, 1.448);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.072, 8), satinChrome);
+      post.position.set(hx + px, 1.090, 1.452);
+      rearSeatGroup.add(grom, post);
+    });
+    const hr = new THREE.Mesh(SHARED.carHeadrestGeo, saddleLeather);
+    hr.scale.set(0.96, 0.92, 0.90);
+    hr.position.set(hx, 1.155, 1.462); hr.rotation.x = 0.18;
+    rearSeatGroup.add(hr);
+  });
+  const rearShelf = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.06, 0.52), dashLeather); rearShelf.position.set(0, 0.91, 1.70);
+  const rearThirdBrake = new THREE.Mesh(makeSquircleGeo(0.26, 0.044, 0.012, 0.07, 0.004), pianoDark); rearThirdBrake.position.set(0, 0.96, 1.84);
+  rearSeatGroup.add(rearShelf, rearThirdBrake);
+  const rwTex = mkTex(512, 256, rwg => {
+    rwg.fillStyle = 'rgba(12, 26, 38, 0.46)'; rwg.fillRect(0, 0, 512, 256);
+    rwg.strokeStyle = 'rgba(218, 142, 78, 0.24)'; rwg.lineWidth = 2;
+    for (let ry = 28; ry <= 228; ry += 18) { rwg.beginPath(); rwg.moveTo(26, ry); rwg.lineTo(486, ry); rwg.stroke(); }
+    rwg.strokeStyle = 'rgba(6, 10, 16, 0.72)'; rwg.lineWidth = 14; rwg.strokeRect(7, 7, 498, 242);
+  });
+  rearWindshieldMat = new THREE.MeshBasicMaterial({ map: rwTex, color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const rearWindshield = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 0.76), rearWindshieldMat);
+  rearWindshield.position.set(0, 1.22, 1.72); rearWindshield.rotation.x = -0.66;
+  rearWindshield.renderOrder = 8;
+  rearSeatGroup.add(rearWindshield);
+  carRig.add(rearSeatGroup);
+  // 11.7 后排乘客挂载点
+  rearPassengerAnchor = new THREE.Group();
+  rearPassengerAnchor.position.set(0.45, 0.54, 1.08);
+  carRig.add(rearPassengerAnchor);
+  seatedPassenger = createSeatedPassenger();
+  seatedPassenger.visible = false;
+  rearPassengerAnchor.add(seatedPassenger);
+  // 12. 燃油豪华轿车双光透镜前大灯
+  leftHeadlight = new THREE.SpotLight(0xfff3de, 3.3 * LIGHT_K, 92, Math.PI / 5.6, 0.68, 1.18); // V51-B：物理单位 ×π
+  rightHeadlight = new THREE.SpotLight(0xfff3de, 3.3 * LIGHT_K, 92, Math.PI / 5.6, 0.68, 1.18); // V51-B
+  leftHeadlight.position.set(-0.74, 0.74, -2.18);
+  rightHeadlight.position.set(0.74, 0.74, -2.18);
+  leftHeadlight.target.position.set(-0.45, 0, -34);
+  rightHeadlight.target.position.set(0.65, 0, -44);
+  carRig.add(leftHeadlight, leftHeadlight.target, rightHeadlight, rightHeadlight.target);
+  // 冻结驾驶舱内所有静态装饰件局部矩阵，并按前/后区无损合并静态同材质几何体
+  const dynCockpit = new Set([
+    camera, cabinSweepLight, cabinSweepLight.target, steeringWheelGroup, wiperLGroup, wiperRGroup,
+    gearStickGroup, hbGroup, gasPedalMesh, brakePedalMesh, lightSwitchKnob,
+    leftSideWindowGroup, rightSideWindowGroup, mirrorCharmGroup,
+    phoneGroupRef, phoneMountNeckMesh, rearPassengerAnchor, seatedPassenger,
+    leftHeadlight, leftHeadlight.target, rightHeadlight, rightHeadlight.target
+  ]);
+  const cockpitMergeSkip = new Set(dynCockpit);
+  for (let i = 0; i < interactiveMeshes.length; i++) cockpitMergeSkip.add(interactiveMeshes[i]);
+  if (mirrorGlassC) cockpitMergeSkip.add(mirrorGlassC);
+  if (mirrorGlassL) cockpitMergeSkip.add(mirrorGlassL);
+  if (mirrorGlassR) cockpitMergeSkip.add(mirrorGlassR);
+  if (windshieldMeshRef) cockpitMergeSkip.add(windshieldMeshRef);
+  if (hudMeshRef) cockpitMergeSkip.add(hudMeshRef);
+  if (radioFaceMesh) cockpitMergeSkip.add(radioFaceMesh);
+  // 单独排除有独立动画/颜色切换的单件材质（外后视镜转向灯、顶灯、防眩目灯）
+  carRig.traverse(o => {
+    if (o.isMesh && (o.material === sideSignalMatL || o.material === sideSignalMatR
+        || o.material === mirrorLedMat || o.material === domeLensMat
+        || o.material === hazardBtnMat || o.material === radioFaceMat)) {
+      cockpitMergeSkip.add(o);
+    }
+  });
+  const noCastParents = [mirrorCharmGroup, lsGroup, rearPassengerAnchor, ctrlPanel, ventPanel, overheadConsole, driverSeatGroup, rearSeatGroup];
+  const isInNoCastParent = (obj) => {
+    for (let p = obj; p && p !== carRig; p = p.parent) {
+      for (let k = 0; k < noCastParents.length; k++) if (p === noCastParents[k]) return true;
+    }
+    return false;
+  };
+  const rearDoorNoCastSet = new Set(rearDoorNoCast);
+  const mergedZones = optimizeStaticMeshesInGroup(carRig, cockpitMergeSkip, (box, obj) => {
+    // 严格区分前舱不可见区（处于三面后视镜相机视线之外）与侧/后舱可见区，并将小面板/主驾与后排座椅/后门分桶隔离免投阴影
+    const strictlyFront = (box.max.z < -0.62) || (box.max.z < -0.22 && box.min.x > -0.78 && box.max.x < 0.78);
+    if (isInNoCastParent(obj) || rearDoorNoCastSet.has(obj)) return strictlyFront ? 'front_nocast' : 'body_nocast';
+    return strictlyFront ? 'front' : 'body';
+  });
+  // 收集三面后视镜离屏渲染时 100% 处于视锥之外的前舱部件，跳过无谓绘制
+  MIRROR_RT.frontOnly = [
+    hoodGroup, podGroup, centerStackGroup, steeringWheelGroup,
+    colShroud, colBoot, beamStalkGroup, wiperStalkGroup, wiperLGroup, wiperRGroup, gasPedalMesh, brakePedalMesh,
+    phoneGroupRef, phoneMountNeckMesh, mountBase, lsGroup, mirrorCharmGroup
+  ];
+  if (mergedZones.front) {
+    for (let i = 0; i < mergedZones.front.length; i++) MIRROR_RT.frontOnly.push(mergedZones.front[i]);
+  }
+  if (mergedZones.front_nocast) {
+    for (let i = 0; i < mergedZones.front_nocast.length; i++) MIRROR_RT.frontOnly.push(mergedZones.front_nocast[i]);
+  }
+  // 内后视镜(camC)严格位于上方朝后视窗外，跳过其下方/背后不可见的前排高模家具，压降内镜面数
+  MIRROR_RT.centerSkip = [
+    driverSeatGroup, overheadConsole, gearStickGroup, hbGroup,
+    coffeeGroup, centerArmBox, centerArmLid, sunroofGlass
+  ];
+  // 外后视镜(camL/camR)位于车外，跳过车内全部座椅/顶置台/挡杆/手刹/杯架/雨珠透明层，大幅压降离屏 DC 与面数
+  MIRROR_RT.sideSkip = [
+    leftSideWindowGroup, rightSideWindowGroup, rearPassengerAnchor, sunroofGlass,
+    driverSeatGroup, rearSeatGroup, overheadConsole, gearStickGroup, hbGroup,
+    coffeeGroup, centerArmBox, centerArmLid
+  ];
+  if (mergedZones.body_nocast) {
+    for (let i = 0; i < mergedZones.body_nocast.length; i++) MIRROR_RT.sideSkip.push(mergedZones.body_nocast[i]);
+  }
+  // 精准分配座舱局部阴影：全部不透明 PBR 正常接影，但仅大尺寸结构与核心活动件投影
+  const wheelCoreCasters = new Set([wheelRim, spokeL, spokeR, spokeBL, spokeBR, hornBase]);
+  const keepInteractCasters = new Set([hornBase, hbArm, hbGrip, phoneFrameMesh]);
+  const noCastSet = new Set([
+    floor, firewall, rearBulkhead, gasPedalMesh, brakePedalMesh,
+    wiperLGroup, wiperRGroup,
+    lightSwitchKnob, phoneUsbMesh, phoneMountNeckMesh, cradleBack,
+    collar, knobRing, knobCap, bootBaseRing, hbBtn, mirrorCharmGroup,
+    ...rearDoorNoCast
+  ]);
+  if (mergedZones.front_nocast) for (let i = 0; i < mergedZones.front_nocast.length; i++) noCastSet.add(mergedZones.front_nocast[i]);
+  if (mergedZones.body_nocast)  for (let i = 0; i < mergedZones.body_nocast.length; i++)  noCastSet.add(mergedZones.body_nocast[i]);
+  for (let i = 0; i < interactiveMeshes.length; i++) {
+    const im = interactiveMeshes[i];
+    if (!keepInteractCasters.has(im)) noCastSet.add(im);
+  }
+  const isUnderNoCast = (obj) => {
+    if (obj.parent === steeringWheelGroup && !wheelCoreCasters.has(obj)) return true;
+    for (let p = obj; p && p !== carRig; p = p.parent) {
+      if (noCastSet.has(p)) return true;
+      for (let k = 0; k < noCastParents.length; k++) if (p === noCastParents[k]) return true;
+    }
+    return false;
+  };
+  carRig.traverse(obj => {
+    if (!obj.isMesh || !obj.material) return;
+    const mat0 = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    if (!mat0 || mat0.transparent || obj.renderOrder > 0) return;
+    const isPbr = !!(mat0.isMeshStandardMaterial || mat0.isMeshPhysicalMaterial);
+    if (!isPbr) return;
+    obj.receiveShadow = true;
+    if (mat0 !== carpetMat && !isUnderNoCast(obj)) {
+      obj.castShadow = true;
+    }
+  });
+  freezeStaticSubtree(carRig, dynCockpit, false);
+}
+
+//#endregion [MOD_08_COCKPIT_3D]
+

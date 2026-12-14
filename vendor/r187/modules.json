@@ -1,0 +1,17 @@
+{
+  "three.core.js": {
+    "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+    "size": 1474799,
+    "encoded_sha256": "84b57567350d53b84f24e26e14b51a7f7e8ec5fa2d5709ac36b07d5786cabcae"
+  },
+  "three.tsl.js": {
+    "sha256": "d8f3cdb8b85b799a5631bd9a8d77e185d88ce1eb1bb051f48b332728a5423e3f",
+    "size": 1065544,
+    "encoded_sha256": "6d9120e0c10369157682137b149de4b2e450d0937ad458d5b1e6c5b158bf6f69"
+  },
+  "three.webgpu.js": {
+    "sha256": "eafead3154ec06093f3108bddceab360f048a6fcebd7c085d5aae0ab5404bd25",
+    "size": 1350894,
+    "encoded_sha256": "9ee104f788e4f2dd0123dd6baec564079518cf70b24836447a9d3cf9d2396c1a"
+  }
+}

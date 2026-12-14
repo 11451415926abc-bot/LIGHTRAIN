@@ -1,0 +1,117 @@
+function pick3DActionAt(clientX, clientY) {
+  if (!raycaster || !pointerNDC || !camera) return null;
+  const rect = glCanvasEl.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (!hits.length) return null;
+  const h = hits[0];
+  if (h.object === radioFaceMesh && h.uv) {
+    const subAct = resolveRadioScreenAction(h.uv);
+    return subAct ? ('scr:' + subAct) : null;
+  }
+  return h.object.userData.action || null;
+}
+
+glCanvasEl.addEventListener('pointerdown', e => {
+  if (!STATE.started || STATE.paused || DIAG.frozen) return;
+  if (dragActive) return; // 严格隔离单指视角拖拽，避免多指操作油门/方向时视角乱跳
+  dragActive = true; dragPointerId = e.pointerId;
+  dragMoved = 0; lastX = e.clientX; lastY = e.clientY;
+  downAction = pick3DActionAt(e.clientX, e.clientY);
+  try { glCanvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+glCanvasEl.addEventListener('pointermove', e => {
+  if (!dragActive || e.pointerId !== dragPointerId) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  dragMoved += Math.hypot(dx, dy);
+  lastX = e.clientX; lastY = e.clientY;
+  STATE.targetLookYaw = Math.max(-1.25, Math.min(1.05, STATE.targetLookYaw + dx * 0.0024));
+  STATE.targetLookPitch = Math.max(-0.68, Math.min(0.52, STATE.targetLookPitch + dy * 0.0020));
+  STATE.lookIdleTimer = (STATE.inParkingBay && STATE.speed < 2.5) ? 45.0 : (STATE.speed < 2 ? 14.0 : 6.0);
+});
+const endCanvasDrag = (e, allowClick) => {
+  if (!dragActive || (e && e.pointerId !== dragPointerId)) return;
+  dragActive = false;
+  const pid = dragPointerId;
+  dragPointerId = null;
+  try { if (pid !== null && glCanvasEl.hasPointerCapture(pid)) glCanvasEl.releasePointerCapture(pid); } catch (err) {}
+  if (allowClick && e && dragMoved < 9 && downAction) {
+    const upAction = pick3DActionAt(e.clientX, e.clientY);
+    if (upAction === downAction) {
+      let realAct = upAction;
+      if (typeof realAct === 'string' && realAct.indexOf('scr:') === 0) {
+        realAct = realAct.slice(4);
+        SCREEN_SYNC.radioFlashAction = realAct;
+        SCREEN_SYNC.radioFlashTimer = 0.16;
+      }
+      handle3DAction(realAct);
+      if (SCREEN_SYNC.radioFlashTimer > 0) updateRadioTexture(performance.now() / 1000);
+      STATE.lookIdleTimer = (STATE.inParkingBay && STATE.speed < 2.5) ? 45.0 : (STATE.speed < 2 ? 14.0 : 5.5);
+    }
+  }
+  downAction = null;
+};
+glCanvasEl.addEventListener('pointerup', e => endCanvasDrag(e, true));
+glCanvasEl.addEventListener('pointercancel', e => endCanvasDrag(e, false));
+let _radioPausedByModal = false;
+function setGamePaused(paused) {
+  if (STATE.paused === paused) return;
+  STATE.paused = paused;
+  AUDIO.setPaused(paused);
+  if (paused) {
+    if (speedVigEl) { speedVigEl.style.opacity = '0'; _lastVigOp = 0; }
+    _radioPausedByModal = !!(RADIO_PLAYER.power && RADIO_PLAYER.playing);
+    if (RADIO_PLAYER.playing) RADIO_PLAYER.pause();
+  } else {
+    if (_radioPausedByModal && RADIO_PLAYER.power && RADIO_PLAYER.tracks.length > 0) RADIO_PLAYER.play();
+    _radioPausedByModal = false;
+  }
+}
+function releaseAllInputs() {
+  endCanvasDrag(null, false);
+  holdCleanups.forEach(fn => fn());
+  INPUT.left = false;
+  INPUT.right = false;
+  INPUT.gas = false;
+  INPUT.brake = false;
+}
+window.addEventListener('blur', releaseAllInputs);
+
+function bindHold(id, key) {
+  const el = document.getElementById(id);
+  let activePid = null;
+  const reset = () => {
+    activePid = null;
+    INPUT[key] = false;
+    el.classList.remove('active');
+  };
+  holdCleanups.push(reset);
+  const dn = (e) => {
+    e.preventDefault();
+    if (activePid !== null) return;
+    activePid = e.pointerId;
+    INPUT[key] = true;
+    el.classList.add('active');
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  const up = (e) => {
+    if (activePid === null || e.pointerId !== activePid) return;
+    e.preventDefault();
+    const pid = activePid;
+    reset();
+    try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch (err) {}
+  };
+  el.addEventListener('pointerdown', dn);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', () => { if (activePid !== null) reset(); });
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+bindHold('btn-left', 'left');
+bindHold('btn-right', 'right');
+bindHold('btn-gas', 'gas');
+bindHold('btn-brake', 'brake');
+

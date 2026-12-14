@@ -1,0 +1,76 @@
+<body>
+<div class="wrap">
+
+  <!-- SECTION: hero -->
+  <div class="hero">
+    <h1>灯雨 <span class="neon">LIGHTRAIN</span> · V51-A GPU探针</h1>
+    <p>一次性实测 WebGPU 升级的全部前置未知数：安全上下文 / adapter / 最小三角形 / 代理负载对照 / 系统版本旁证 / 可选 feature。测完一键复制报告发回。</p>
+    <div class="tagrow">
+      <span class="tag">目标机型 OPPO Find X9 Pro</span>
+      <span class="tag">天玑9500 · Mali-G1-Ultra MC12</span>
+      <span class="tag">口径 60Hz / DPR2.25</span>
+      <span class="tag">单文件 · 零依赖 · 可离线</span>
+      <span class="tag">零游戏源码改动</span>
+    </div>
+  </div>
+
+  <!-- SECTION: 生死判定 -->
+  <div class="card">
+    <h2>生死判定（一眼看懂）</h2>
+    <div class="bigrow">
+      <div class="big warn" id="bigSecure"><span class="bl">① 安全上下文 isSecureContext</span><span class="bv" id="bigSecureV">⏳ 检测中…</span></div>
+      <div class="big warn" id="bigAdapter"><span class="bl">② WebGPU adapter</span><span class="bv" id="bigAdapterV">⏳ 检测中…</span></div>
+    </div>
+    <div class="verdict" id="topVerdict">正在自动检测…（①②③④⑥⑦ 自动运行；⑤ 负载对照需点按钮）</div>
+    <div class="btnrow">
+      <button class="btn ghost" id="btnReload" type="button">重新检测（刷新页面）</button>
+    </div>
+  </div>
+
+  <!-- SECTION: usage -->
+  <div class="card">
+    <h2><span class="no">0</span>怎么用（3 步）</h2>
+    <p class="hint">① 把本 HTML 文件传到手机（任意目录），用手机浏览器打开：文件管理器里点选本文件 →「打开方式」选系统浏览器或 Chrome；或先开浏览器再从「下载内容/文件」里点开。打开后地址栏应为 content:// 开头——这正是本项目实机直开方式，本页所有功能不依赖任何 URL 参数。<br>
+    ② 页面会自动完成 ①②③④⑥⑦ 项检测（顶部两个徽章即生死判定）。然后点「开始负载对照测试」跑 ⑤ 项（约 20 秒，保持亮屏、页面在前台、勿切应用）。④ 项画布上若出现霓虹青三角形，可截图留证。<br>
+    ③ 点「复制完整报告」，粘贴发回即可。若复制受限，用「下载报告文件」备用，或长按报告文本手动全选复制。</p>
+    <p class="hint">重要：桌面/file:// 自测通过≠实机通过。生死判定（content:// 是否安全上下文、adapter 是否可得）以手机 content:// 直开下生成的报告为准。本页只做只读探测，不含游戏逻辑，不触碰 bug 盾牌与性能面板，不做任何自动跳转或外部加载。</p>
+  </div>
+
+  <!-- SECTION: env -->
+  <div class="card">
+    <h2>设备与浏览器（自动采集）</h2>
+    <div id="envBox"><p class="hint">正在采集…</p></div>
+  </div>
+
+  <!-- SECTION: ① secure context -->
+  <details class="card" open>
+    <summary><span class="no">①</span>安全上下文与打开方式（生死项）</summary>
+    <div class="detbody"><div id="secBox"><p class="hint">正在检测…</p></div></div>
+  </details>
+
+  <!-- SECTION: ② navigator.gpu / adapter -->
+  <details class="card" open>
+    <summary><span class="no">②</span>navigator.gpu 与 requestAdapter()（生死项）</summary>
+    <div class="detbody"><div id="gpuBox"><p class="hint">正在检测…</p></div></div>
+  </details>
+
+  <!-- SECTION: ③ adapter.info / features / limits -->
+  <details class="card" open>
+    <summary><span class="no">③</span>adapter.info ／ features ／ limits 摘要</summary>
+    <div class="detbody">
+      <div id="infoBox"><p class="hint">等待 adapter…</p></div>
+      <details class="sub"><summary>limits 全量（点击展开）</summary><pre class="report" id="limitsPre">⚠️暂未获取</pre></details>
+    </div>
+  </details>
+
+  <!-- SECTION: ④ minimal triangle -->
+  <details class="card" open>
+    <summary><span class="no">④</span>最小 WebGPU 三角形（端到端渲染）</summary>
+    <div class="detbody">
+      <p class="hint">成功标准：拿到 device ＋ configure context ＋ 提交一次 draw ＋ 无异常。画布上肉眼可见霓虹青三角形更佳（可截图留证）。像素回读为补充校验，不影响上述判定。</p>
+      <div id="triBox"><p class="hint">等待 adapter…</p></div>
+      <div class="trishot" id="triShot"></div>
+      <div class="verdict" id="triVerdict">等待检测…</div>
+    </div>
+  </details>
+

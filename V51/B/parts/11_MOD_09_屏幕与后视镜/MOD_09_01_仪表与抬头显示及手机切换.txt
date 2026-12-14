@@ -1,0 +1,278 @@
+//#region [MOD_09_SCREENS_MIRROR]
+/* 1024×512 高帧丝滑 POT 全液晶数字仪表盘 */
+function updateClusterTexture() {
+  const g = clusterCtx;
+  const isSport = STATE.sportMode;
+  const ambMode = STATE.ambientMode % AMBIENT_THEMES.length;
+  const accentHex = isSport ? '#f87171' : (ambMode === 1 ? '#60a5fa' : (ambMode === 2 ? '#34d399' : (ambMode === 3 ? '#fb7185' : '#f2d398')));
+  const accentRgba = isSport ? '248,113,113' : (ambMode === 1 ? '96,165,250' : (ambMode === 2 ? '52,211,153' : (ambMode === 3 ? '251,113,133' : '242,211,152')));
+  const accentSoft = isSport ? '239,68,68' : (ambMode === 1 ? '56,189,248' : (ambMode === 2 ? '16,185,129' : (ambMode === 3 ? '244,63,94' : '230,168,86')));
+  const bgKey = (isSport ? '1' : '0') + '_' + ambMode;
+  if (!clusterBgCanvas || clusterBgKey !== bgKey) {
+    if (!clusterBgCanvas) {
+      clusterBgCanvas = document.createElement('canvas');
+      clusterBgCanvas.width = 1024; clusterBgCanvas.height = 512;
+    }
+    clusterBgKey = bgKey;
+    const bgCtx = clusterBgCanvas.getContext('2d');
+    bgCtx.save();
+    bgCtx.scale(1.0, 512 / 384);
+    const bg = bgCtx.createLinearGradient(0, 0, 0, 384);
+    bg.addColorStop(0.0, '#060a12');
+    bg.addColorStop(0.5, '#0b1322');
+    bg.addColorStop(1.0, '#04070e');
+    bgCtx.fillStyle = bg; bgCtx.fillRect(0, 0, 1024, 384);
+    const glowBg = bgCtx.createRadialGradient(512, 195, 20, 512, 195, 360);
+    glowBg.addColorStop(0.0, `rgba(${accentSoft}, 0.16)`);
+    glowBg.addColorStop(1.0, 'rgba(0,0,0,0)');
+    bgCtx.fillStyle = glowBg; bgCtx.fillRect(0, 0, 1024, 384);
+    const topLine = bgCtx.createLinearGradient(60, 0, 964, 0);
+    topLine.addColorStop(0.0, 'rgba(255,255,255,0)');
+    topLine.addColorStop(0.5, `rgba(${accentRgba}, 0.65)`);
+    topLine.addColorStop(1.0, 'rgba(255,255,255,0)');
+    bgCtx.fillStyle = topLine; bgCtx.fillRect(60, 8, 904, 3);
+    bgCtx.restore();
+  }
+  g.drawImage(clusterBgCanvas, 0, 0);
+  g.save();
+  g.scale(1.0, 512 / 384);
+  const drawModernWingBar = (isRight, ratio, redStartFrac, mainValStr, mainSubStr, botLbl, botRatio, botCol) => {
+    const clamped = Math.min(1, Math.max(0, ratio));
+    const segs = 22;
+    const litSegs = Math.round(clamped * segs);
+    const cx = isRight ? 660 : 364;
+    const cy = 226;
+    const rx = 285, ry = 175;
+    for (let i = 0; i < segs; i++) {
+      const f = i / (segs - 1);
+      const a = isRight ? (0.68 - f * 1.38) : (Math.PI - 0.68 + f * 1.38);
+      const px = cx + Math.cos(a) * rx;
+      const py = cy + Math.sin(a) * ry;
+      const active = i < litSegs;
+      const isRedZone = redStartFrac > 0 && f >= redStartFrac;
+      g.save();
+      g.translate(px, py);
+      g.rotate(a + (isRight ? Math.PI * 0.5 : -Math.PI * 0.5));
+      const sw = active ? 23 : 16;
+      const sh = 8;
+      rRectPath(g, -sw * 0.5, -sh * 0.5, sw, sh, 3);
+      if (active) {
+        g.fillStyle = isRedZone ? '#ef4444' : (i === litSegs - 1 ? '#ffffff' : accentHex);
+      } else {
+        g.fillStyle = isRedZone ? 'rgba(239,68,68,0.22)' : 'rgba(180,200,228,0.14)';
+      }
+      g.fill();
+      g.restore();
+    }
+    g.strokeStyle = `rgba(${accentRgba}, 0.22)`;
+    g.lineWidth = 2;
+    g.beginPath();
+    if (isRight) g.ellipse(cx, cy, rx - 24, ry - 18, 0, -0.70, 0.68);
+    else g.ellipse(cx, cy, rx - 24, ry - 18, 0, Math.PI - 0.68, Math.PI + 0.70);
+    g.stroke();
+    const tx = isRight ? 830 : 194;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.font = 'bold 46px monospace';
+    g.fillText(mainValStr, tx, 174);
+    g.fillStyle = 'rgba(186,204,228,0.88)'; g.font = 'bold 17px monospace';
+    g.fillText(mainSubStr, tx, 214);
+    const bx = tx - 70, by = 262;
+    rRectPath(g, bx, by, 140, 9, 4.5);
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fill();
+    rRectPath(g, bx, by, 140 * Math.min(1, Math.max(0, botRatio)), 9, 4.5);
+    g.fillStyle = botCol; g.fill();
+    g.fillStyle = 'rgba(220,230,244,0.88)'; g.font = 'bold 16px monospace';
+    g.fillText(botLbl, tx, 294);
+  };
+  const fuelPct = Math.max(8, Math.round(STATE.fuelPct));
+  const estRange = Math.round(fuelPct * 6.4);
+  if (!STATE.nightPanelOn) {
+    drawModernWingBar(false, STATE.speed / 240, 0, `${estRange}`, 'RANGE · KM', `FUEL ${fuelPct}%`, fuelPct / 100, fuelPct < 20 ? '#ef4444' : accentHex);
+    drawModernWingBar(true, STATE.rpm / 8000, 0.78, (STATE.rpm / 1000).toFixed(1), 'x1000 RPM', `TEMP ${Math.round(STATE.coolantTemp)}°C`, Math.min(1, STATE.coolantTemp / 130), '#7dd3b0');
+  }
+  const leftOn = (STATE.turnSignal === -1 || STATE.turnSignal === 2) && STATE.blinkerOn;
+  const rightOn = (STATE.turnSignal === 1 || STATE.turnSignal === 2) && STATE.blinkerOn;
+  g.fillStyle = leftOn ? '#4ade80' : 'rgba(74,222,128,0.16)';
+  g.beginPath(); g.moveTo(348, 42); g.lineTo(376, 26); g.lineTo(376, 58); g.closePath(); g.fill();
+  g.fillStyle = rightOn ? '#4ade80' : 'rgba(74,222,128,0.16)';
+  g.beginPath(); g.moveTo(676, 42); g.lineTo(648, 26); g.lineTo(648, 58); g.closePath(); g.fill();
+  const totMin = Math.floor(STATE.clockMins) % 1440;
+  const hh = String(Math.floor(totMin / 60)).padStart(2, '0');
+  const mm = String(totMin % 60).padStart(2, '0');
+  const wpTag = ENV.weatherPreset || WEATHER_PRESETS.moderate;
+  const envTag = ENV.shelterFactor > 0.35 ? 'TUNNEL' : (ENV.bridgeFactor > 0.35 ? 'BRIDGE' : `${wpTag.name} · ${wpTag.tempC}°C`);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#f8fafc'; g.font = 'bold 26px monospace';
+  g.fillText(`${hh}:${mm}`, 454, 42);
+  rRectPath(g, 510, 25, 126, 32, 16);
+  g.fillStyle = `rgba(${accentRgba}, 0.16)`; g.fill();
+  g.fillStyle = accentHex; g.font = 'bold 15px sans-serif';
+  g.fillText(envTag, 573, 42);
+  const steerShift = STATE.steerInput * 28;
+  g.strokeStyle = `rgba(${accentRgba}, 0.24)`; g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(458 + steerShift * 0.4, 214); g.lineTo(392, 316);
+  g.moveTo(566 + steerShift * 0.4, 214); g.lineTo(632, 316);
+  g.stroke();
+  const lanePhase = ((STATE.carZ / 15.0) % 1 + 1) % 1;
+  g.strokeStyle = `rgba(${accentRgba}, 0.32)`; g.lineWidth = 2.2;
+  for (let k = 0; k < 3; k++) {
+    const t0 = (k + lanePhase) / 3;
+    const t1 = Math.min(1, t0 + 0.14);
+    const y0 = 220 + t0 * t0 * 94, y1 = 220 + t1 * t1 * 94;
+    const x0 = 512 + steerShift * 0.3 * (1 - t0), x1 = 512 + steerShift * 0.3 * (1 - t1);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  // 超清锐利巨幅车速数字
+  g.fillStyle = '#ffffff'; g.font = 'bold 116px monospace';
+  g.fillText(String(Math.round(STATE.speed)), 512, 140);
+  g.fillStyle = accentHex; g.font = 'bold 20px monospace';
+  g.fillText('KM / H', 512, 200);
+  // 手动挡 6MT 档位指示
+  const gearStr = STATE.speed < 1.2 ? 'N' : String(STATE.currentGear);
+  const mtSlots = ['R', 'N', '1', '2', '3', '4', '5', '6'];
+  for (let gi = 0; gi < mtSlots.length; gi++) {
+    const gx = 372 + gi * 40;
+    const activeG = (mtSlots[gi] === gearStr);
+    if (activeG) {
+      rRectPath(g, gx - 16, 224, 32, 34, 8);
+      g.fillStyle = `rgba(${accentRgba}, 0.28)`; g.fill();
+      g.strokeStyle = accentHex; g.lineWidth = 2.2; g.stroke();
+    }
+    g.fillStyle = activeG ? '#ffffff' : 'rgba(148,163,184,0.38)';
+    g.font = activeG ? 'bold 24px monospace' : 'bold 19px monospace';
+    g.fillText(mtSlots[gi], gx, 242);
+  }
+  if (STATE.handbrakeOn || (INPUT.brake && STATE.speed > 2)) {
+    rRectPath(g, 404, 276, 216, 36, 18);
+    g.fillStyle = 'rgba(229,77,77,0.95)'; g.fill();
+    g.fillStyle = '#ffffff'; g.font = 'bold 20px sans-serif';
+    g.fillText(STATE.handbrakeOn ? '(P) 机械手刹已拉起' : 'BRAKE 制动中', 512, 295);
+  } else if (STATE.autoHoldActive) {
+    rRectPath(g, 408, 276, 208, 36, 18);
+    g.fillStyle = 'rgba(16,185,129,0.92)'; g.fill();
+    g.fillStyle = '#04120c'; g.font = 'bold 20px sans-serif';
+    g.fillText('(A) HOLD 自动驻车', 512, 295);
+  } else {
+    g.font = 'bold 18px sans-serif';
+    g.fillStyle = STATE.cruiseOn ? '#38bdf8' : (STATE.autoHoldOn ? '#34d399' : 'rgba(148,163,184,0.38)');
+    g.fillText(STATE.cruiseOn ? `CC ${STATE.cruiseTarget}` : (STATE.autoHoldOn ? 'HOLD' : 'CC'), 410, 295);
+    if (STATE.lightMode === 2 && STATE.highBeam) { g.fillStyle = '#60a5fa'; g.fillText('远光', 512, 295); }
+    else if (STATE.lightMode === 2) { g.fillStyle = '#7dd3b0'; g.fillText('近光', 512, 295); }
+    else if (STATE.lightMode === 1) { g.fillStyle = '#f2d398'; g.fillText('示宽', 512, 295); }
+    else { g.fillStyle = '#64748b'; g.fillText('灯关', 512, 295); }
+    if (STATE.aebLevel === 0) {
+      g.fillStyle = '#f59e0b';
+      g.fillText('AEB关', 612, 295);
+    } else if (STATE.aebLevel < 3) {
+      g.fillStyle = '#7ab8f5';
+      g.fillText(AEB_DETECT_TIERS[STATE.aebLevel].clusterTag, 612, 295);
+    } else {
+      g.fillStyle = STATE.wiperMode > 0 ? '#7dd3b0' : 'rgba(148,163,184,0.38)';
+      g.fillText(STATE.wiperMode === 0 ? '刷关' : (STATE.wiperMode === 1 ? '刷1' : '刷2'), 612, 295);
+    }
+  }
+  const odoKm = ((STORAGE.data.totalMeters + (STATE.wheelOdoMeters - STATE.savedBaseZ)) / 1000).toFixed(1);
+  const tripKm = Math.max(0, (STATE.wheelOdoMeters - STATE.tripBaseZ) / 1000).toFixed(1);
+  g.fillStyle = 'rgba(186,202,224,0.82)'; g.font = 'bold 16px monospace';
+  g.fillText(`TRIP ${tripKm} km · ODO ${odoKm} km`, 512, 344);
+  g.restore();
+  clusterTex.needsUpdate = true;
+}
+
+/* 前挡风 HUD 抬头显示 */
+function updateHudTexture() {
+  if (!hudCtx) return;
+  const g = hudCtx;
+  g.clearRect(0, 0, 512, 192);
+  const isSport = STATE.sportMode;
+  const mainCol = isSport ? '#fca5a5' : '#e0f2fe';
+  const subCol = isSport ? '#f87171' : '#f2d398';
+  g.fillStyle = mainCol; g.font = 'bold 88px monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(String(Math.round(STATE.speed)).padStart(2, '0'), 20, 92);
+  const gStr = STATE.handbrakeOn ? '(P)' : (STATE.speed < 1.2 ? 'N' : (STATE.currentGear + '挡'));
+  g.fillStyle = 'rgba(224,242,254,0.80)'; g.font = 'bold 24px monospace';
+  g.fillText(`KM/H · ${gStr}`, 24, 152);
+  g.fillStyle = 'rgba(242,211,152,0.42)'; g.fillRect(216, 42, 3, 108);
+  const st = stationPool[STATE.activeStationIdx];
+  const distHud = ENV.district || DISTRICTS.oldtown;
+  const wpHud = ENV.weatherPreset || WEATHER_PRESETS.moderate;
+  const hudNavActive = (STATE.dispatchOn && STATE.mission === 'pickup') || (STATE.mission === 'carrying' && !!STATE.story);
+  let navTop = STATE.cruiseOn ? `CC ${STATE.cruiseTarget} · ${distHud.name}` : distHud.name;
+  let navSub = `${wpHud.name} · 自由巡航`;
+  if (ENV.shelterFactor > 0.35) {
+    navTop = tunnelObj ? tunnelObj.name : '隧道行驶中';
+    navSub = STATE.lightMode < 2 ? '请开启近光灯' : (STATE.highBeam ? '隧道请切近光' : '保持车道 · 近光');
+  }
+  else if (ENV.bridgeFactor > 0.35) { navTop = bridgeObj ? bridgeObj.name : '跨海大桥'; navSub = '注意跨海横风'; }
+  else if (hudNavActive && st) {
+    const d = Math.max(0, Math.round(st.worldZ - STATE.carZ));
+    navTop = STATE.mission === 'pickup' ? `↗ 候车亭 ${d}m` : `↗ ${STATE.story.stationName.slice(0, 6)} ${d}m`;
+    navSub = d < 35 ? '靠右白框停稳' : (STATE.mission === 'pickup' ? '前方接客' : '载客前往');
+  }
+  g.fillStyle = subCol; g.font = 'bold 31px sans-serif'; g.textAlign = 'left';
+  g.fillText(navTop, 238, 76, 264);
+  g.fillStyle = 'rgba(235,244,255,0.82)'; g.font = 'bold 25px sans-serif';
+  g.fillText(navSub, 238, 128, 264);
+  hudTex.needsUpdate = true;
+}
+
+/* 实时切换 3D 接单手机实机 */
+function getActivePhoneModel() {
+  for (let i = 0; i < PHONE_MODELS.length; i++) {
+    if (PHONE_MODELS[i].id === STATE.phoneModel) return PHONE_MODELS[i];
+  }
+  return PHONE_MODELS[3];
+}
+
+function applyPhoneModel(modelId, save = true) {
+  const m = PHONE_MODELS.find(x => x.id === modelId) || PHONE_MODELS[3];
+  STATE.phoneModel = m.id;
+  if (save) { STORAGE.data.phoneModel = m.id; STORAGE.save(); }
+  if (phoneGroupRef && phoneFrameMesh && phoneScreenMesh && makeSquircleGeoRef) {
+    const isTri = m.layout === 'trifold';
+    const isFold = m.layout === 'fold';
+    const visScale = isTri ? 1.02 : (isFold ? 1.02 : 1.03);
+    const mw = m.w * visScale, mh = m.h * visScale;
+    const px = isTri ? -0.638 : (isFold ? -0.630 : -0.636);
+    const py = isTri ? 1.032 : (isFold ? 1.042 : 1.044);
+    const pz = -0.502;
+    phoneGroupRef.position.set(px, py, pz);
+    phoneGroupRef.rotation.y = isTri ? 0.22 : (isFold ? 0.24 : 0.25);
+    phoneGroupRef.rotation.x = -0.05;
+    // 动态精准对接仪表台磁吸底座 (-0.635, 0.944, -0.575) 到手机背托中心，贴合紧凑零悬浮感
+    if (phoneMountNeckMesh) {
+      if (!SHARED._pmVecs) {
+        SHARED._pmVecs = { a: new THREE.Vector3(-0.635, 0.944, -0.575), b: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+      }
+      const pv = SHARED._pmVecs;
+      pv.b.set(px - 0.004, py - 0.005, pz - 0.012);
+      pv.d.subVectors(pv.b, pv.a);
+      const len = pv.d.length();
+      phoneMountNeckMesh.position.copy(pv.a).addScaledVector(pv.d, 0.5);
+      phoneMountNeckMesh.scale.set(1, len, 1);
+      phoneMountNeckMesh.quaternion.setFromUnitVectors(pv.up, pv.d.normalize());
+    }
+    phoneFrameMesh.geometry.dispose();
+    phoneFrameMesh.geometry = makeSquircleGeoRef(mw + 0.006, mh + 0.006, m.r * visScale, 0.007, 0.0020);
+    phoneFrameMesh.material.color.setHex(m.frameHex);
+    phoneFrameMesh.material.needsUpdate = true;
+    phoneScreenMesh.geometry.dispose();
+    phoneScreenMesh.geometry = new THREE.PlaneGeometry(mw, mh);
+    if (phoneUsbMesh) phoneUsbMesh.position.set(0, -(mh * 0.5 + 0.009), -0.0055);
+    shadowMapDirty = true;
+  }
+  if (phoneCanvas && (phoneCanvas.width !== m.cw || phoneCanvas.height !== m.ch)) {
+    phoneCanvas.width = m.cw;
+    phoneCanvas.height = m.ch;
+    if (phoneTex) phoneTex.dispose();
+    phoneTex = mkSharpScreenTex(phoneCanvas);
+    if (phoneScreenMesh) {
+      phoneScreenMesh.material.map = phoneTex;
+      phoneScreenMesh.material.needsUpdate = true;
+    }
+  }
+  if (phoneCtx) updatePhoneTexture();
+}
+
+const NAV_CROSS_ROADS = ['滨江大道', '老码头街', '星港中路', '南岸环路', '北街东路', '新桥大道', '红星西路', '江滨北路'];

@@ -1,0 +1,46 @@
+  <!-- SECTION: ⑤ proxy load comparison -->
+  <details class="card" open>
+    <summary><span class="no">⑤</span>代理负载对照：WebGL2 vs WebGPU（定性参考）</summary>
+    <div class="detbody">
+      <p class="hint">复用 V50.5 探针负载法：全屏三角形＋程序化雨夜路面 fbm 重着色器，逻辑尺寸 1159×729（＝验收画布 2607×1640 ÷ DPR2.25）。先测刷新率（约 2 秒），再按「原生 DPR」与「DPR≤2.25（验收口径）」各跑 4 秒（500ms 预热）；WebGPU 可用时同负载同尺寸对照跑两轮。全程保持亮屏前台，页面后台自动中止防节流污染。<b>本对照为定性参考，非正式基准</b>——代理负载不代表游戏真实场景开销，WebGPU 不保证更快（官方明示），最终结论以阶段 B 同路线实测为准。</p>
+      <div id="glBaseBox"></div>
+      <div class="btnrow">
+        <button class="btn primary" id="btnLoad" type="button">开始负载对照测试</button>
+      </div>
+      <div class="progress" id="prog"><i id="progBar"></i></div>
+      <div class="shotbox" id="shotbox"></div>
+      <div id="loadBox"></div>
+      <div class="verdict" id="loadVerdict">尚未运行。点击「开始负载对照测试」。</div>
+    </div>
+  </details>
+
+  <!-- SECTION: ⑥ system version -->
+  <details class="card" open>
+    <summary><span class="no">⑥</span>UA ／ 真实系统版本旁证</summary>
+    <div class="detbody"><div id="uaBox"><p class="hint">正在采集…</p></div></div>
+  </details>
+
+  <!-- SECTION: ⑦ optional features -->
+  <details class="card" open>
+    <summary><span class="no">⑦</span>可选 feature 探测（timestamp-query 等）</summary>
+    <div class="detbody">
+      <p class="hint">为阶段 B 性能测量预确认手段：timestamp-query 若 adapter/device 支持，则阶段 B 可用 GPU 时间戳精确测量；其余为移动端相关可选能力盘点。</p>
+      <div id="featBox"><p class="hint">等待 adapter…</p></div>
+    </div>
+  </details>
+
+  <!-- SECTION: report -->
+  <div class="card">
+    <h2>完整报告</h2>
+    <div class="btnrow">
+      <button class="btn primary" id="btnCopy" type="button">复制完整报告</button>
+      <button class="btn" id="btnDownload" type="button">下载报告文件（备用）</button>
+    </div>
+    <p class="hint" style="margin-top:10px">报告随检测进度实时更新；全部测完后复制发回。复制受限时可长按下方文本手动全选复制。</p>
+    <pre class="report" id="reportPre">正在生成报告…</pre>
+  </div>
+
+  <div class="foot">灯雨 LIGHTRAIN · V51-A GPU探针 · 2026-12-11 · 单文件离线可用 · 零游戏改动</div>
+</div>
+<div class="toast" id="toast"></div>
+

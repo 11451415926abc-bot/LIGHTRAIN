@@ -1,0 +1,228 @@
+//#region [MOD_10_WORLD_BUILDERS]
+function createTrapezoidBayObject() {
+  // 全新城市融景下沉式宽长港湾停靠区
+  const g = new THREE.Group();
+  const diagDx = 5.12, diagDz = 14.0;
+  const diagLen = Math.hypot(diagDz, diagDx), diagAng = Math.atan2(diagDx, diagDz);
+  if (!SHARED.bayRes) {
+    // 1. 齐平柏油路面的下沉港湾主体
+    const bayShape = new THREE.Shape();
+    bayShape.moveTo(-35.0, 0); bayShape.lineTo(-21.0, 5.22); bayShape.lineTo(21.0, 5.22); bayShape.lineTo(35.0, 0); bayShape.closePath();
+    const bTex = createBayConcreteTextures();
+    // 2. 出入口斜坡外侧人行道三角补丁
+    const makeApronGeo = (isEntry) => {
+      const s = new THREE.Shape();
+      if (isEntry) {
+        s.moveTo(21.0, 5.22); s.lineTo(35.0, 0.0); s.lineTo(47.2, 0.0); s.lineTo(47.2, 5.22);
+      } else {
+        s.moveTo(-47.2, 0.0); s.lineTo(-35.0, 0.0); s.lineTo(-21.0, 5.22); s.lineTo(-47.2, 5.22);
+      }
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: 0.218, bevelEnabled: false });
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        const u0 = uv.getX(i), v0 = uv.getY(i);
+        uv.setXY(i, v0 / 10.0, u0 / 12.0);
+      }
+      uv.needsUpdate = true;
+      return geo;
+    };
+    // 3. 道路与港湾交界白色虚线分隔带 + 入口柔和引导箭头贴图
+    const sepLineTex = mkTex(64, 512, (ctx, w, h) => {
+      ctx.fillStyle = 'rgba(214, 222, 234, 0.54)';
+      for (let y = 10; y < h; y += 64) ctx.fillRect(24, y, 16, 34);
+    }, true, true);
+    sepLineTex.wrapT = THREE.RepeatWrapping; sepLineTex.repeat.set(1, 3);
+    const guideArrowTex = mkTex(128, 256, (ctx, w, h) => {
+      ctx.fillStyle = 'rgba(210, 220, 234, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(64, 24); ctx.lineTo(104, 102); ctx.lineTo(78, 102);
+      ctx.lineTo(78, 228); ctx.lineTo(50, 228); ctx.lineTo(50, 102);
+      ctx.lineTo(24, 102); ctx.closePath(); ctx.fill();
+    }, false, true);
+    const drainTex = mkTex(64, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#090c12'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#252c38';
+      ctx.fillRect(0, 0, w, 6); ctx.fillRect(0, h - 6, w, 6);
+      ctx.fillRect(0, 0, 6, h); ctx.fillRect(w - 6, 0, 6, h);
+      for (let y = 14; y < h - 10; y += 12) ctx.fillRect(8, y, w - 16, 5);
+    }, false, true);
+    const studGlowMat = new THREE.MeshBasicMaterial({ color: 0xf5c469 });
+    const studHaloMat = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+      map: SHARED.pureWhiteGlowTex, color: 0xffc870, transparent: true, opacity: 0.24,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    const bollardBandMat = new THREE.MeshBasicMaterial({ color: 0xe6a84c });
+    registerNightFadeMat(studGlowMat, 'color');
+    registerNightFadeMat(studHaloMat, 'opacity');
+    registerNightFadeMat(bollardBandMat, 'color');
+    SHARED.bayRes = {
+      extrudeGeo: new THREE.ExtrudeGeometry(bayShape, { depth: 0.014, bevelEnabled: false }),
+      makeApronGeo,
+      asphaltMat: SHADER_HOOKS.installBayWetShader(new THREE.MeshStandardMaterial({
+        map: bTex.mapTex, normalMap: bTex.normalTex, normalScale: new THREE.Vector2(0.42, 0.42),
+        roughness: 0.80, metalness: 0.0, envMapIntensity: 0.72,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      })),
+      curbMat: SHARED.curbStaticMat || new THREE.MeshStandardMaterial({ color: 0x222834, roughness: 0.62 }),
+      swMat: SHARED.swMat || new THREE.MeshStandardMaterial({ color: 0x222834, roughness: 0.80 }),
+      railMat: new THREE.MeshStandardMaterial({ color: 0x3a4252, metalness: 0.72, roughness: 0.35 }),
+      darkSteelMat: new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.68, roughness: 0.40 }),
+      drainMat: new THREE.MeshStandardMaterial({ map: drainTex, roughness: 0.52, metalness: 0.48 }),
+      studGlowMat, studHaloMat, bollardBandMat,
+      sepLineGeo: new THREE.PlaneGeometry(0.28, 62.0),
+      sepLineMat: new THREE.MeshBasicMaterial({
+        map: sepLineTex, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+      }),
+      arrowMat: new THREE.MeshBasicMaterial({
+        map: guideArrowTex, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+      }),
+      slotMat: new THREE.MeshBasicMaterial({
+        map: SHARED.baySlotTex, transparent: true, opacity: 0.72, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+      }),
+      pPoleGeo: new THREE.CylinderGeometry(0.048, 0.055, 2.95, 8),
+      pSignGeo: collapseBoxFaceGroups(new THREE.BoxGeometry(0.88, 1.05, 0.08), [4]),
+      pSignMat: new THREE.MeshBasicMaterial({ map: SHARED.laybySignTex })
+    };
+  }
+  const B = SHARED.bayRes;
+  const bayTempGeos = new Set();
+  const btGeo = geo => { bayTempGeos.add(geo); return geo; };
+  const apronEntryGeo  = btGeo(B.makeApronGeo(true));
+  const apronExitGeo   = btGeo(B.makeApronGeo(false));
+  const backCurbGeo    = btGeo(new THREE.BoxGeometry(0.32, 0.25, 42.4));
+  const diagCurbGeo    = btGeo(new THREE.BoxGeometry(0.32, 0.25, diagLen + 0.16));
+  const fillerCurbGeo  = btGeo(new THREE.BoxGeometry(0.32, 0.238, 12.4));
+  const topRailGeo     = btGeo(new THREE.BoxGeometry(0.06, 0.05, 41.2));
+  const midRailGeo     = btGeo(new THREE.BoxGeometry(0.04, 0.04, 41.2));
+  const postGeo        = btGeo(new THREE.BoxGeometry(0.06, 0.86, 0.06));
+  const bollardGeo     = btGeo(new THREE.CylinderGeometry(0.085, 0.095, 0.72, 10));
+  const bollardBandGeo = btGeo(new THREE.CylinderGeometry(0.090, 0.090, 0.07, 10));
+  const drainGeo       = btGeo(new THREE.BoxGeometry(0.42, 0.02, 0.92));
+  const studGeo        = btGeo(new THREE.BoxGeometry(0.11, 0.028, 0.15));
+  const studHaloGeo    = btGeo(new THREE.PlaneGeometry(0.85, 0.85));
+  const arrowGeo       = btGeo(new THREE.PlaneGeometry(1.15, 2.5));
+  const slotGeo        = btGeo(new THREE.PlaneGeometry(3.4, 10.6));
+  // 1. 港湾主沥青泊车面
+  const bayMesh = new THREE.Mesh(B.extrudeGeo, B.asphaltMat);
+  bayMesh.rotation.x = -Math.PI / 2; bayMesh.rotation.z = -Math.PI / 2; bayMesh.position.set(7.58, 0.001, 0);
+  g.add(bayMesh);
+  // 2. 出入口斜角外侧花岗岩人行道补丁 + 衔接段道牙（零裂缝零高差）
+  const apronIn = new THREE.Mesh(apronEntryGeo, B.swMat);
+  apronIn.rotation.x = -Math.PI / 2; apronIn.rotation.z = -Math.PI / 2; apronIn.position.set(7.58, 0.001, 0);
+  const apronOut = new THREE.Mesh(apronExitGeo, B.swMat);
+  apronOut.rotation.x = -Math.PI / 2; apronOut.rotation.z = -Math.PI / 2; apronOut.position.set(7.58, 0.001, 0);
+  const fillerIn = new THREE.Mesh(fillerCurbGeo, B.curbMat); fillerIn.position.set(7.76, 0.119, 41.1);
+  const fillerOut = new THREE.Mesh(fillerCurbGeo, B.curbMat); fillerOut.position.set(7.76, 0.119, -41.1);
+  g.add(apronIn, apronOut, fillerIn, fillerOut);
+  // 3. 城市花岗岩后缘与斜坡道牙 + 与沿街同款的双横杆深炭金属护栏
+  const backCurb = new THREE.Mesh(backCurbGeo, B.curbMat); backCurb.position.set(12.88, 0.125, 0);
+  const entryCurb = new THREE.Mesh(diagCurbGeo, B.curbMat);
+  entryCurb.position.set(10.32, 0.125, 28.0); entryCurb.rotation.y = -diagAng;
+  const exitCurb = new THREE.Mesh(diagCurbGeo, B.curbMat);
+  exitCurb.position.set(10.32, 0.125, -28.0); exitCurb.rotation.y = diagAng;
+  const topRail = new THREE.Mesh(topRailGeo, B.railMat); topRail.position.set(13.12, 1.05, 0);
+  const midRail = new THREE.Mesh(midRailGeo, B.railMat); midRail.position.set(13.12, 0.72, 0);
+  g.add(backCurb, entryCurb, exitCurb, topRail, midRail);
+  for (let pz = -20.4; pz <= 20.5; pz += 5.1) {
+    const post = new THREE.Mesh(postGeo, B.railMat);
+    post.position.set(13.12, 0.64, pz);
+    g.add(post);
+  }
+  // 4. 出入口转角城市防撞石墩（带反光琥珀环）+ 路缘雨水篦子
+  [-21.4, 21.4].forEach(bz => {
+    const bol = new THREE.Mesh(bollardGeo, B.darkSteelMat); bol.position.set(13.06, 0.56, bz);
+    const band = new THREE.Mesh(bollardBandGeo, B.bollardBandMat); band.position.set(13.06, 0.78, bz);
+    g.add(bol, band);
+  });
+  [-14, 0, 14].forEach(dz => {
+    const drain = new THREE.Mesh(drainGeo, B.drainMat);
+    drain.position.set(12.48, 0.014, dz);
+    g.add(drain);
+  });
+  // 5. 道路交界白色虚线 + 3 个宽敞克制城市车位标线 + 出入口柔光箭头
+  const sepLine = new THREE.Mesh(B.sepLineGeo, B.sepLineMat);
+  sepLine.rotation.x = -Math.PI / 2; sepLine.position.set(7.66, 0.022, 0);
+  g.add(sepLine);
+  [-12.8, 0, 12.8].forEach(pz => {
+    const boxLine = new THREE.Mesh(slotGeo, B.slotMat);
+    boxLine.rotation.x = -Math.PI / 2; boxLine.position.set(10.25, 0.024, pz);
+    g.add(boxLine);
+  });
+  const arrIn = new THREE.Mesh(arrowGeo, B.arrowMat);
+  arrIn.rotation.set(-Math.PI / 2, 0, -0.28); arrIn.position.set(9.15, 0.023, 25.5);
+  const arrOut = new THREE.Mesh(arrowGeo, B.arrowMat);
+  arrOut.rotation.set(-Math.PI / 2, 0, 0.28); arrOut.position.set(9.15, 0.023, -25.5);
+  g.add(arrIn, arrOut);
+  // 6. 低调雨夜地埋反光轮廓道钉
+  const addStud = (sx, sz) => {
+    const st = new THREE.Mesh(studGeo, B.studGlowMat); st.position.set(sx, 0.024, sz);
+    const hl = new THREE.Mesh(studHaloGeo, B.studHaloMat); hl.rotation.x = -Math.PI / 2; hl.position.set(sx, 0.022, sz);
+    g.add(st, hl);
+  };
+  [23.5, 27.5, 31.5].forEach(sz => {
+    const frac = (35.0 - sz) / 14.0;
+    addStud(7.92 + frac * 4.66, sz);
+  });
+  [-18, -9, 0, 9, 18].forEach(sz => addStud(12.64, sz));
+  // 7. 精致市政深蓝港湾指引牌
+  const pPole = new THREE.Mesh(B.pPoleGeo, B.darkSteelMat); pPole.position.set(13.22, 1.66, 21.8);
+  const pSign = new THREE.Mesh(B.pSignGeo, [B.darkSteelMat, B.pSignMat]); pSign.position.set(13.22, 2.72, 21.8);
+  g.add(pPole, pSign);
+  // 8. 远距世界空间悬空停车轻提示标识
+  if (!B.beaconBadgeTex) {
+    B.beaconBadgeTex = mkTex(256, 160, (ctx, w, h) => {
+      rRectPath(ctx, 14, 10, w - 28, 106, 24);
+      ctx.fillStyle = 'rgba(8, 22, 42, 0.78)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(138, 202, 255, 0.88)'; ctx.lineWidth = 5; ctx.stroke();
+      // 柔和圆角 P 图标
+      rRectPath(ctx, 32, 28, 66, 70, 14);
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.88)'; ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('P', 65, 65);
+      // 清晰轻提示字样
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f0f8ff'; ctx.font = 'bold 31px sans-serif';
+      ctx.fillText('港湾停靠', 112, 54);
+      ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 18px monospace';
+      ctx.fillText('LAY-BY AREA', 112, 84);
+      // 底部向下轻量指引小折线 ⌄
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.92)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(w * 0.5 - 22, 130); ctx.lineTo(w * 0.5, 148); ctx.lineTo(w * 0.5 + 22, 130); ctx.stroke();
+    }, true, true);
+    B.beaconStemTex = mkTex(32, 128, (ctx, w, h) => {
+      const lg = ctx.createLinearGradient(0, 0, 0, h);
+      lg.addColorStop(0.0, 'rgba(147, 197, 253, 0.65)');
+      lg.addColorStop(0.6, 'rgba(147, 197, 253, 0.22)');
+      lg.addColorStop(1.0, 'rgba(147, 197, 253, 0.0)');
+      ctx.fillStyle = lg; ctx.fillRect(10, 0, 12, h);
+    }, false, true);
+    B.beaconBadgeGeo = new THREE.PlaneGeometry(3.1, 1.94);
+    B.beaconStemGeo  = new THREE.PlaneGeometry(0.14, 2.6);
+  }
+  const beaconMat = new THREE.MeshBasicMaterial({
+    map: B.beaconBadgeTex, transparent: true, opacity: 0.0,
+    depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide
+  });
+  const stemMat = new THREE.MeshBasicMaterial({
+    map: B.beaconStemTex, transparent: true, opacity: 0.0,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
+  });
+  const beaconGroup = new THREE.Group();
+  beaconGroup.position.set(10.2, 5.55, 22.0);
+  const beaconBadge = new THREE.Mesh(B.beaconBadgeGeo, beaconMat);
+  const beaconStem  = new THREE.Mesh(B.beaconStemGeo, stemMat);
+  beaconStem.position.y = -2.25;
+  beaconGroup.add(beaconBadge, beaconStem);
+  beaconGroup.visible = false;
+  g.add(beaconGroup);
+  const bayExclude = new Set([beaconGroup]);
+  optimizeStaticMeshesInGroup(g, bayExclude, null, true, bayTempGeos);
+  freezeStaticSubtree(g, bayExclude, false);
+  scene.add(g);
+  return { group: g, worldZ: 0, beaconGroup, beaconMat, stemMat };
+}
+

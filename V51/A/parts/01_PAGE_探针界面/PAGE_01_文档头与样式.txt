@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>灯雨V51-A GPU探针页</title>
+<style>
+/* SECTION: base（复用 V50.5 探针页骨架样式） */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#070b14;
+  background-image:radial-gradient(1200px 500px at 80% -10%,rgba(34,211,238,.10),transparent 60%),
+                   radial-gradient(900px 420px at 10% 0%,rgba(232,121,249,.08),transparent 55%);
+  color:#dbe4f3;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px;line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+/* SECTION: header */
+.hero{padding:18px 4px 6px}
+.hero h1{margin:0;font-size:24px;letter-spacing:.06em;color:#f2f7ff}
+.hero h1 .neon{color:#22d3ee;text-shadow:0 0 14px rgba(34,211,238,.55)}
+.hero p{margin:6px 0 0;color:#8fa2c0;font-size:14px}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tag{font-size:12px;padding:4px 10px;border:1px solid #24345a;border-radius:999px;color:#9fd8e8;background:rgba(34,211,238,.06)}
+/* SECTION: cards */
+.card{background:rgba(15,22,40,.88);border:1px solid #1d2b4d;border-radius:14px;padding:16px;margin-top:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:17px;color:#eaf2ff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .no,.no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(34,211,238,.14);color:#22d3ee;font-size:13px;flex:0 0 auto}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:17px;color:#eaf2ff;font-weight:600;flex-wrap:wrap}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:'▸';color:#22d3ee;font-size:13px;flex:0 0 auto}
+details.card[open]>summary::before{content:'▾'}
+.detbody{margin-top:10px}
+details.sub{margin-top:8px}
+details.sub>summary{cursor:pointer;color:#8fa2c0;font-size:13px}
+.hint{color:#8fa2c0;font-size:13px;margin:0 0 10px}
+.kv{display:flex;flex-wrap:wrap;gap:4px 12px;padding:7px 0;border-bottom:1px dashed #1c2947;font-size:14px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:#7f92b3;flex:0 0 42%;min-width:120px}
+.kv .v{color:#e8f0fc;flex:1 1 50%;min-width:0;word-break:break-all}
+.kv .v.good{color:#4ade80}.kv .v.warn{color:#facc15}.kv .v.bad{color:#f87171}
+/* SECTION: buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:11px;border:1px solid #2a3c66;background:#13203c;color:#e8f0fc;font-size:16px;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(135deg,#0e7490,#155e75);border-color:#22d3ee;color:#ecfeff;font-weight:600}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+/* SECTION: verdict */
+.verdict{margin-top:12px;padding:12px 14px;border-radius:11px;font-size:15px;border:1px solid #24345a;background:#0d1730;color:#9fb2d2}
+.verdict.good{border-color:#14532d;background:rgba(74,222,128,.08);color:#86efac}
+.verdict.warn{border-color:#713f12;background:rgba(250,204,21,.08);color:#fde68a}
+.verdict.bad{border-color:#7f1d1d;background:rgba(248,113,113,.08);color:#fca5a5}
+.bigrow{display:flex;gap:10px;flex-wrap:wrap}
+.big{flex:1 1 220px;border:1px solid #24345a;border-radius:12px;padding:12px;background:#0d1730;min-width:0}
+.big .bl{display:block;font-size:13px;color:#8fa2c0}
+.big .bv{display:block;font-size:19px;font-weight:700;margin-top:4px;color:#9fb2d2;word-break:break-all}
+.big.good{border-color:#14532d;background:rgba(74,222,128,.08)}.big.good .bv{color:#86efac}
+.big.bad{border-color:#7f1d1d;background:rgba(248,113,113,.08)}.big.bad .bv{color:#fca5a5}
+.big.warn{border-color:#713f12;background:rgba(250,204,21,.08)}.big.warn .bv{color:#fde68a}
+/* SECTION: canvas boxes */
+.trishot{margin-top:10px;border:1px solid #1d2b4d;border-radius:10px;background:#000;padding:8px;display:none;text-align:center}
+.trishot canvas{display:block;margin:0 auto;width:min(320px,100%);height:auto}
+.cap{color:#8fa2c0;font-size:12px;margin-top:6px}
+.shotbox{margin-top:10px;border:1px solid #1d2b4d;border-radius:10px;overflow:hidden;background:#000;display:none;padding:8px}
+.shotbox canvas{display:block;width:100%;height:auto}
+.progress{height:6px;border-radius:3px;background:#13203c;margin-top:10px;overflow:hidden;display:none}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#e879f9);transition:width .2s}
+/* SECTION: report */
+pre.report{white-space:pre-wrap;word-break:break-all;background:#060a13;border:1px solid #1c2947;border-radius:10px;padding:12px;font-size:12.5px;line-height:1.55;color:#b9c8e2;max-height:340px;overflow:auto;margin:10px 0 0;font-family:ui-monospace,Consolas,Menlo,monospace}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#13203c;border:1px solid #22d3ee;color:#ecfeff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:88vw;text-align:center;z-index:9}
+.toast.show{opacity:1}
+.foot{margin-top:18px;color:#5c6f92;font-size:12px;text-align:center}
+@media (max-width:420px){.kv .k{flex-basis:100%}}
+</style>
+</head>

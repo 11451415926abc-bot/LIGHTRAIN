@@ -1,0 +1,84 @@
+// V51C1 雾罩修复批#19：雨帘 TSL 节点材质构建器（原 GLSL 15206–15235 全语义等价移植；节点构建期一次创建，帧内只写 .value 零GC）。
+// 值源直引原 CURTAIN_SHADER_UNIFORMS 各 entry.value → 18263–18273 帧内同步与 19344 天气切换写入点全部保留不动。
+// 色彩登记：原 ShaderMaterial raw 输出无 ACES/sRGB；节点管线统一 renderer ACES+sRGB（r187 无材质级 toneMapped 开关，已核验两构建）→ 同数值移植偏亮＝预期校准项，同 seed A/B 对正本校准，不静默改数值。
+let CURTAIN_TSL_CACHE = null;
+function buildCurtainTSLNodes() {
+  if (CURTAIN_TSL_CACHE) return CURTAIN_TSL_CACHE;
+  const T = window.TSL;
+  const U = CURTAIN_SHADER_UNIFORMS;
+  if (!U.uLampCol.value) U.uLampCol.value = new THREE.Vector3(1.0, 0.76, 0.42);   // 共享 RAIN 表同守卫
+  const n = {
+    uTime: T.uniform(U.uTime.value), uCarZ: T.uniform(U.uCarZ.value), uWindX: T.uniform(U.uWindX.value),
+    uCurtainAlpha: T.uniform(U.uCurtainAlpha.value), uSkyCol: T.uniform(new THREE.Vector3(), 'vec3'),
+    uDawn: T.uniform(U.uDawn.value), uBridge: T.uniform(U.uBridge.value), uLightning: T.uniform(U.uLightning.value),
+    uTunStartRel: T.uniform(U.uTunStartRel.value), uTunEndRel: T.uniform(U.uTunEndRel.value),
+    uLampCol: T.uniform(U.uLampCol.value, 'vec3')
+  };
+  // cHash 等价：p=fract(p*vec2(127.1,311.7)); p+=dot(p,p+34.23); fract(p.x*p.y)
+  const cHash = T.Fn(([p]) => {
+    const q = T.fract(p.mul(T.vec2(127.1, 311.7))).toVar();
+    q.addAssign(T.dot(q, q.add(34.23)));
+    return T.fract(q.x.mul(q.y));
+  });
+  // cNoiseWrap 等价：x 方向 mod(period) 回绕（圆柱 uv.x∈[0,1] 接缝无缝），双线性 hash + smoothstep 插值
+  const cNoiseWrap = T.Fn(([p, periodX]) => {
+    const i = T.floor(p).toVar();
+    const f = T.fract(p).toVar();
+    f.assign(f.mul(f).mul(T.float(3.0).sub(f.mul(2.0))));
+    const x0 = T.mod(i.x, periodX);
+    const x1 = T.mod(i.x.add(1.0), periodX);
+    return T.mix(
+      T.mix(cHash(T.vec2(x0, i.y)), cHash(T.vec2(x1, i.y)), f.x),
+      T.mix(cHash(T.vec2(x0, i.y.add(1.0))), cHash(T.vec2(x1, i.y.add(1.0))), f.x),
+      f.y
+    );
+  });
+  const curtainFn = T.Fn(() => {
+    T.Discard(n.uCurtainAlpha.lessThan(RAIN_CURTAIN_MIN_ALPHA));
+    const wp = T.positionWorld;
+    const cuv = T.uv();
+    const vLayer = T.attribute('aLayer');
+    // 隧道内外严格裁切（红线4：洞内逐像素挖空语义不变）
+    const ahead = wp.z.negate();
+    const inLon = T.smoothstep(n.uTunStartRel.sub(3.5), n.uTunStartRel.add(1.0), ahead)
+      .mul(T.smoothstep(n.uTunEndRel.sub(1.0), n.uTunEndRel.add(3.5), ahead).oneMinus());
+    const inBox = T.smoothstep(10.8, 12.2, T.abs(wp.x)).oneMinus()
+      .mul(T.smoothstep(7.55, 8.15, wp.y).oneMinus());
+    const tunVis = T.float(1.0).sub(inLon.mul(inBox));
+    T.Discard(tunVis.lessThan(0.01));
+    // 斜向高速飘落的细密水汽条纹
+    const slant = T.clamp(n.uWindX.mul(-0.055), -0.35, 0.35);
+    const speed = T.float(1.85).add(vLayer.mul(0.55));
+    const p1 = T.vec2(cuv.x.mul(26.0).sub(cuv.y.mul(slant).mul(9.0)), cuv.y.mul(4.2).add(n.uTime.mul(speed)));
+    const p2 = T.vec2(cuv.x.mul(48.0).sub(cuv.y.mul(slant).mul(14.0)).add(7.3), cuv.y.mul(7.5).add(n.uTime.mul(speed.mul(1.45))));
+    const streaks = cNoiseWrap(p1, 26.0).mul(0.62).add(cNoiseWrap(p2, 48.0).mul(0.38));
+    const mist = T.smoothstep(0.32, 0.88, streaks);
+    const vertFade = T.smoothstep(0.02, 0.16, cuv.y).mul(T.smoothstep(0.58, 0.96, cuv.y).oneMinus());
+    // 随街区同步的路灯微染 + 跨海大桥银白海雾漫射 + 闪电瞬时照亮雨雾帘
+    const cityMask = n.uBridge.oneMinus().mul(n.uDawn.mul(0.65).oneMinus());
+    const wz = n.uCarZ.sub(wp.z);
+    const lampWave = T.float(0.5).add(T.cos(wz.mul(6.2831853 / 64.0)).mul(0.5)).pow(4.0).mul(cityMask);
+    const baseCol = T.mix(T.vec3(0.28, 0.36, 0.48), T.vec3(0.56, 0.64, 0.74), n.uDawn).add(n.uSkyCol.mul(1.2)).toVar();
+    baseCol.assign(T.mix(baseCol, n.uLampCol.mul(0.86), lampWave.mul(0.34)));
+    baseCol.assign(T.mix(baseCol, T.vec3(0.68, 0.78, 0.88), n.uBridge.mul(n.uDawn.mul(0.55).oneMinus()).mul(0.16)));
+    baseCol.addAssign(T.vec3(0.36, 0.46, 0.62).mul(n.uLightning));
+    const layerScale = T.mix(0.68, 1.0, vLayer);
+    const alpha = n.uCurtainAlpha.mul(T.float(0.28).add(mist.mul(0.72))).mul(vertFade).mul(tunVis).mul(layerScale);
+    T.Discard(alpha.lessThan(RAIN_CURTAIN_MIN_ALPHA));
+    return T.vec4(T.clamp(baseCol, 0.0, 1.0), T.clamp(alpha, 0.0, 0.34));
+  });
+  CURTAIN_TSL_CACHE = { n, curtainFn };
+  return CURTAIN_TSL_CACHE;
+}
+function syncCurtainTSLUniforms() {
+  if (!CURTAIN_TSL_CACHE) return;
+  const n = CURTAIN_TSL_CACHE.n, U = CURTAIN_SHADER_UNIFORMS;
+  n.uTime.value = U.uTime.value; n.uCarZ.value = U.uCarZ.value; n.uWindX.value = U.uWindX.value;
+  n.uCurtainAlpha.value = U.uCurtainAlpha.value; n.uDawn.value = U.uDawn.value; n.uBridge.value = U.uBridge.value;
+  n.uLightning.value = U.uLightning.value; n.uTunStartRel.value = U.uTunStartRel.value; n.uTunEndRel.value = U.uTunEndRel.value;
+  // 旧表用 Color。节点单独持有 Vector3，按通道复制给读取 x/y/z 的缓冲。
+  const color = U.uSkyCol.value;
+  n.uSkyCol.value.set(color.r, color.g, color.b);
+  n.uLampCol.value.copy(U.uLampCol.value);
+}
+

@@ -1,0 +1,103 @@
+  // ===== V49 调试/验收 API 挂载（全部显式调用才执行，主循环零介入）=====
+  window.LIGHTRAIN_SEED = {
+    get value() { return SEED_VAL; },
+    get active() { return SEED_ACTIVE; },
+    get calls() { return _seedCalls; },
+    // 重播种只影响此后的 VRAND 调用（世界已构建部分不变）；同 seed 对比请带 ?seed=N 重载
+    reseed(n) { if (!SEED_ACTIVE) return false; _seedState = (Number(n) >>> 0); _seedCalls = 0; return true; }
+  };
+  window.LIGHTRAIN_GRADE = {
+    set(o) {
+      if (o && typeof o === 'object') {
+        if ('neutral' in o) GRADE.neutral = !!o.neutral;
+        if ('expMul' in o) GRADE.expMul = Math.max(0.2, Math.min(3.0, Number(o.expMul) || 1.0));
+      }
+      return { neutral: GRADE.neutral, expMul: GRADE.expMul };
+    },
+    get() { return { neutral: GRADE.neutral, expMul: GRADE.expMul }; }
+  };
+  window.LIGHTRAIN_AB = {
+    lockWeather(id) { AB_LOCK.weather = (id && WEATHER_PRESETS[id]) ? id : null; if (AB_LOCK.weather) applyWeatherPreset(AB_LOCK.weather, false, false, true); return AB_LOCK.weather; },
+    lockDistrict(id) { AB_LOCK.district = (id && DISTRICTS[id]) ? id : null; if (AB_LOCK.district) DISTRICT_MGR.setDistrict(AB_LOCK.district); return AB_LOCK.district; },
+    lockClock(on) { AB_LOCK.clock = !!on; return AB_LOCK.clock; },
+    setClockMins(m) { STATE.clockMins = Math.max(0, Math.min(1790, Number(m))); AB_LOCK.clock = true; if (typeof markScreensDirty === 'function') markScreensDirty(true); return STATE.clockMins; },
+    freeze(on) { DIAG.setFrozen(!!on); return DIAG.frozen; },
+    neutral(on) { return window.LIGHTRAIN_GRADE.set({ neutral: !!on }); },
+    state() { return { weather: AB_LOCK.weather, district: AB_LOCK.district, clock: AB_LOCK.clock, clockMins: STATE.clockMins, neutral: GRADE.neutral, expMul: GRADE.expMul, frozen: DIAG.frozen }; }
+  };
+  // V49 定点截图：强制主座舱机位（环视/弯心引导/侧倾/偏移全清零），隐藏诊断线框，导出 PNG。
+  // 验收一票否决项：所有对比截图必须走此 API，禁止自由机位。截图后立即恢复原视角并重渲染。
+  // V51B：r187 画布无 preserveDrawingBuffer，toDataURL 不可靠 → 改离屏 RT 渲染＋异步像素回读（两后端均支持）。
+  // capture 返回 Promise<string|null>，调用方需 await。shotRT samples=0：截图无 MSAA（口径差异，登记在案）。
+  let _shotRT = null;
+  window.LIGHTRAIN_SHOT = {
+    async capture(download) {
+      if (!renderer || !scene || !camera) return null;
+      const sv = { ly: STATE.lookYaw, lp: STATE.lookPitch, tly: STATE.targetLookYaw, tlp: STATE.targetLookPitch,
+        yl: STATE.camYawLead, rl: STATE.camRollLean, lo: STATE.camLatOffset, zo: STATE.camZOffset,
+        ry: camera.rotation.y, rx: camera.rotation.x, rz: camera.rotation.z, px: camera.position.x, pz: camera.position.z,
+        wire: DIAG._wireGroup ? DIAG._wireGroup.visible : false };
+      STATE.lookYaw = 0; STATE.lookPitch = 0; STATE.targetLookYaw = 0; STATE.targetLookPitch = 0;
+      STATE.camYawLead = 0; STATE.camRollLean = 0; STATE.camLatOffset = 0; STATE.camZOffset = 0;
+      camera.rotation.y = 0; camera.rotation.x = 0; camera.rotation.z = 0;
+      camera.position.x = -0.37; camera.position.z = 0.16;
+      if (DIAG._wireGroup) DIAG._wireGroup.visible = false;
+      let url = null;
+      try {
+        const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+        const w = size.x, h = size.y;
+        if (!_shotRT || _shotRT.width !== w || _shotRT.height !== h) {
+          if (_shotRT) _shotRT.dispose();
+          _shotRT = new THREE.WebGLRenderTarget(w, h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true, samples: 0 });
+          _shotRT.texture.colorSpace = THREE.SRGBColorSpace; // r187 输出色彩空间取自目标 RT 纹理
+        }
+        const prevTarget = renderer.getRenderTarget();
+        renderer.setRenderTarget(_shotRT);
+        renderer.render(scene, camera);
+        const buf = await renderer.readRenderTargetPixelsAsync(_shotRT, 0, 0, w, h, 0);
+        renderer.setRenderTarget(prevTarget);
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        const rowBytes = w * 4;
+        if (renderer.backend && renderer.backend.isWebGLBackend) {
+          // WebGL readPixels 自底向上 → 翻行
+          for (let y = 0; y < h; y++) {
+            img.data.set(buf.subarray((h - 1 - y) * rowBytes, (h - y) * rowBytes), y * rowBytes);
+          }
+        } else {
+          // WebGPU copyTextureToBuffer 自顶向下，行 padding 已在后端去除
+          img.data.set(buf);
+        }
+        ctx.putImageData(img, 0, 0);
+        url = cv.toDataURL('image/png');
+      } catch (e) { DIAG.reportError('Shot', '截图导出失败: ' + (e && e.message)); }
+      STATE.lookYaw = sv.ly; STATE.lookPitch = sv.lp; STATE.targetLookYaw = sv.tly; STATE.targetLookPitch = sv.tlp;
+      STATE.camYawLead = sv.yl; STATE.camRollLean = sv.rl; STATE.camLatOffset = sv.lo; STATE.camZOffset = sv.zo;
+      camera.rotation.y = sv.ry; camera.rotation.x = sv.rx; camera.rotation.z = sv.rz;
+      camera.position.x = sv.px; camera.position.z = sv.pz;
+      if (DIAG._wireGroup) DIAG._wireGroup.visible = sv.wire;
+      renderer.render(scene, camera); // 恢复原视角画面
+      if (url && download) {
+        const a = document.createElement('a');
+        a.href = url; a.download = 'lightrain_v49_shot_' + Date.now() + '.png'; a.click();
+      }
+      return url;
+    }
+  };
+  window.LIGHTRAIN_PERF_GATE = PERF_GATE;   // V50 效果注册入口：register(name, degrade, restore)
+  window.LIGHTRAIN_RESTORE = RESTORE_HOOKS; // V50 上下文恢复钩子注册入口：register(fn)
+  window.LIGHTRAIN_PLANAR = PLANAR_HIDE;    // V50 Hero Planar 隐藏表入口：register(obj) / setHidden(flag)
+  // V50 视觉升级状态入口（只读快照 + Planar 就绪态；开关为构建期常量，回滚需带 ?legacyPn=1 重载）
+  window.LIGHTRAIN_V50 = {
+    p0: P0_ON, p1: P1_ON, p2: P2_ON, p3: P3_ON, p4: P4_ON, p5: P5_ON, p6: P6_REQ, p7: P7_ON,
+    noiseAlign: NOISE_ALIGN,
+    planarReady() { return HERO_PLANAR.ready; },
+    planarActive() { return HERO_PLANAR.active; }
+  };
+  if (BLOOM_REQ && typeof UI !== 'undefined' && UI.toast) UI.toast('bloom 开关位已置位：V51 评估实现，本版不生效', 2600);
+})();
+loadThree(0);
+//#endregion [MOD_14_DIAG_SHIELD]
+

@@ -1,0 +1,139 @@
+//#region [MOD_14_DIAG_SHIELD]
+/* =========================================================
+ * 14. 轻量级 Debug 诊断系统 v2 (LIGHTRAIN_DIAG + DIAG_REGISTRY)
+ * 规范：未展开面板/迷你条且未开启线框时 0 GC、0 遍历、0 DOM 写入；
+ *       增删光源/路段/物理字段/NPC池时，仅需在 DIAG_REGISTRY 对应模块同步 1 行即可。
+ * ========================================================= */
+(function initDiagSystem() {
+  const RAD2DEG = 57.2957795;
+  const f1 = v => (Number.isFinite(v) ? v.toFixed(1) : String(v));
+  const f2 = v => (Number.isFinite(v) ? v.toFixed(2) : String(v));
+  const f3 = v => (Number.isFinite(v) ? v.toFixed(3) : String(v));
+
+  function scanDynamicLights() {
+    const counts = { total: 0, active: 0, Hemisphere: 0, Spot: 0, Point: 0, Directional: 0, Other: 0 };
+    if (!scene) return counts;
+    scene.traverse(obj => {
+      if (!obj || !obj.isLight) return;
+      counts.total++;
+      if (obj.visible && obj.intensity > 0.001) counts.active++;
+      if (obj.isHemisphereLight) counts.Hemisphere++;
+      else if (obj.isSpotLight) counts.Spot++;
+      else if (obj.isPointLight) counts.Point++;
+      else if (obj.isDirectionalLight) counts.Directional++;
+      else counts.Other++;
+    });
+    return counts;
+  }
+
+  function describeRoadSegment() {
+    const cz = STATE.carZ;
+    let seg = `普通街区(${ENV.district ? ENV.district.name : ENV.districtId})`;
+    let shortSeg = ENV.district ? ENV.district.name : '街区';
+    let tunInfo = '无';
+    let brInfo = '无';
+    if (tunnelObj && tunnelObj.zone) {
+      const dIn = tunnelObj.zone.startZ - cz;
+      const dOut = tunnelObj.zone.endZ - cz;
+      const stId = tunnelObj.style ? tunnelObj.style.id : '-';
+      tunInfo = `${tunnelObj.name}[${stId}] 入:${Math.round(dIn)}m 出:${Math.round(dOut)}m`;
+      if (dIn <= 0 && dOut >= 0) { seg = `隧道内(${tunnelObj.name}/${stId})`; shortSeg = `隧道:${stId}`; }
+    }
+    if (bridgeObj && bridgeObj.zone) {
+      const dIn = bridgeObj.zone.startZ - cz;
+      const dOut = bridgeObj.zone.endZ - cz;
+      if (bridgeObj.zone.startZ > -50000) {
+        brInfo = `${bridgeObj.name} 入:${Math.round(dIn)}m 出:${Math.round(dOut)}m`;
+        if (dIn <= 0 && dOut >= 0) { seg = `跨海大桥(${bridgeObj.name})`; shortSeg = '跨海大桥'; }
+      }
+    }
+    return { seg, shortSeg, tunInfo, brInfo };
+  }
+  // 按需遍历一次 scene 拆细主视角各大类物体可见 Draw Calls
+  function scanCategoryDrawCalls() {
+    const cat = { cockpit: 0, building: 0, npc: 0, pedStation: 0, roadInfra: 0, tunBridge: 0, skyRain: 0, other: 0 };
+    if (!scene) return cat;
+    const bSet = new Set(buildingPool);
+    const nSet = new Set();
+    for (let i = 0; i < sameDirPool.length; i++) nSet.add(sameDirPool[i]);
+    for (let i = 0; i < oncomingPool.length; i++) nSet.add(oncomingPool[i]);
+    const psSet = new Set(pedPool);
+    for (let i = 0; i < stationPool.length; i++) if (stationPool[i] && stationPool[i].group) psSet.add(stationPool[i].group);
+    for (let i = 0; i < crosswalkPool.length; i++) if (crosswalkPool[i] && crosswalkPool[i].group) psSet.add(crosswalkPool[i].group);
+    const infraSet = new Set([walkInst, curbRInst, grTopInst, grMidInst, grPostInst, skylineInst, skylineCrownInst, treePitInst, treeTrunkInst, treeFoliageInst, treeBlobInst, lampPoleInst, lampBulbInst, lampBlobInst, lampSpriteInst]);
+    for (let i = 0; i < bayPool.length; i++) if (bayPool[i] && bayPool[i].group) infraSet.add(bayPool[i].group);
+    if (gantryObj && gantryObj.group) infraSet.add(gantryObj.group);
+    const bInstSet = new Set([bldgCoreInst, bldgParapetInst, bldgAwningInst, bldgAoInst]);
+    const tbSet = new Set();
+    if (tunnelObj && tunnelObj.group) tbSet.add(tunnelObj.group);
+    if (bridgeObj && bridgeObj.group) tbSet.add(bridgeObj.group);
+    const skySet = new Set([skyCloudDome, rainPoints, rainCurtainMesh]);
+
+    function walk(obj, tag) {
+      if (!obj || !obj.visible) return;
+      let curTag = tag;
+      if (!curTag) {
+        if (obj === carRig) curTag = 'cockpit';
+        else if (bSet.has(obj) || bInstSet.has(obj)) curTag = 'building';
+        else if (nSet.has(obj)) curTag = 'npc';
+        else if (psSet.has(obj)) curTag = 'pedStation';
+        else if (tbSet.has(obj)) curTag = 'tunBridge';
+        else if (skySet.has(obj)) curTag = 'skyRain';
+        else if (infraSet.has(obj) || obj.name === 'LIGHTRAIN_ROAD_MESH') curTag = 'roadInfra';
+        else if (obj === DIAG._wireGroup) return;
+      }
+      if (obj.isMesh || obj.isSprite || obj.isLine || obj.isPoints) {
+        const calls = (Array.isArray(obj.material) && obj.geometry && obj.geometry.groups && obj.geometry.groups.length)
+          ? obj.geometry.groups.length
+          : 1;
+        cat[curTag || 'other'] += calls;
+      }
+      const ch = obj.children;
+      for (let i = 0; i < ch.length; i++) walk(ch[i], curTag);
+    }
+    walk(scene, '');
+    return cat;
+  }
+
+  function scanTrafficSnapshot() {
+    let sameAct = 0, oppAct = 0, lcCount = 0;
+    let nearAheadD = 9999, nearAheadV = 0, nearSideD = 9999;
+    for (let i = 0; i < sameDirPool.length; i++) {
+      const sc = sameDirPool[i];
+      if (!sc || !sc.visible) continue;
+      const rz = sc.position.z;
+      if (rz > -220 && rz < 100) sameAct++;
+      const ud = sc.userData || {};
+      if (ud.lcActive || (ud.overtakeTimer > 0)) lcCount++;
+      const dx = Math.abs(sc.position.x - STATE.carX);
+      if (rz < 0 && dx < 2.2 && (-rz) < nearAheadD) {
+        nearAheadD = -rz;
+        nearAheadV = (ud.curSpeed || 0) * 3.6;
+      }
+      const dist2 = Math.hypot(dx, rz);
+      if (dist2 < nearSideD) nearSideD = dist2;
+    }
+    for (let i = 0; i < oncomingPool.length; i++) {
+      const oc = oncomingPool[i];
+      if (!oc || !oc.visible) continue;
+      if (oc.position.z > -220 && oc.position.z < 100) oppAct++;
+    }
+    let nearCw = null, nearCwD = 9999;
+    for (let i = 0; i < crosswalkPool.length; i++) {
+      const cw = crosswalkPool[i];
+      if (!cw) continue;
+      const d = cw.worldZ - STATE.carZ;
+      if (d > -15 && d < nearCwD) { nearCwD = d; nearCw = cw; }
+    }
+    const cwStr = nearCw
+      ? `${Math.round(nearCwD)}m (${nearCw.phase || nearCw.sig} ${Math.ceil(nearCw.countdown || 0)}s)`
+      : '无近距路口';
+    const aebTier = AEB_DETECT_TIERS[STATE.aebLevel] || AEB_DETECT_TIERS[3];
+    return {
+      sameAct, oppAct, lcCount,
+      aheadStr: nearAheadD < 9000 ? `${f1(nearAheadD)}m @${Math.round(nearAheadV)}km/h` : '畅通(>220m)',
+      nearAnyStr: nearSideD < 9000 ? `${f1(nearSideD)}m` : '-',
+      cwStr,
+      aebStr: `L${aebTier.id}:${aebTier.name} (制动${Math.round((STATE.aebBrakePedal || 0) * 100)}%)`
+    };
+  }

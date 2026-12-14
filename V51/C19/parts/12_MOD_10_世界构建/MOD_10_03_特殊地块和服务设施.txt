@@ -1,0 +1,367 @@
+function _bldgMat4(x, y, z, sx = 1, sy = 1, sz = 1, rotY = 0) {
+  const q = rotY ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY) : new THREE.Quaternion();
+  return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+}
+
+function _addMergedStatic(parent, entries, mat) {
+  if (!entries || !entries.length) return null;
+  const geo = mergeStaticGeos(entries);
+  if (!geo) return null;
+  const mesh = new THREE.Mesh(geo, mat);
+  parent.add(mesh);
+  return mesh;
+}
+
+/* 档位 A 旗舰地标：跨双槽路边观赏型加油站（规范 +X 朝向，全主体直挂 Group） */
+function _buildGasStation(g, spec, bw, bh, bd, faceX) {
+  const uBox = SHARED.unitBoxGeo;
+  const uPlane = SHARED.unitPlaneGeo;
+  const uCyl = SHARED.cylUnitGeo;
+  const padTop = 0.23;
+
+  // 1. 湿润混凝土地坪（高出路缘 0.22，防 Z-fighting）
+  const pad = new THREE.Mesh(uBox, SHARED.gasPadMat);
+  pad.scale.set(bw, padTop, bd);
+  pad.position.set(0, padTop * 0.5, 0);
+  g.add(pad);
+
+  // 2. 高挑悬空大顶棚（纵深 9.8m × 沿街 23.8m，净高 6.1m）
+  const cW = 9.8, cD = bd - 3.4, cH = 1.18;
+  const cX = faceX - cW * 0.5 - 0.35;
+  const cY = bh - cH * 0.5;
+  const roofCap = new THREE.Mesh(uBox, SHARED.gasRoofDarkMat);
+  roofCap.scale.set(cW, cH, cD);
+  roofCap.position.set(cX, cY, 0);
+  g.add(roofCap);
+
+  // 顶棚三面发光红白檐口横幅（+X 正面端正标语 + ±Z 迎车侧面红白蓝条纹无缝包边）
+  const fasciaFront = new THREE.Mesh(uPlane, SHARED.gasCanopyFasciaMat);
+  fasciaFront.scale.set(cD, cH, 1);
+  fasciaFront.rotation.y = Math.PI / 2;
+  fasciaFront.position.set(cX + cW * 0.5 + 0.025, cY, 0);
+  const fasciaPosZ = new THREE.Mesh(uPlane, SHARED.gasCanopySideMat);
+  fasciaPosZ.scale.set(cW, cH, 1);
+  fasciaPosZ.position.set(cX, cY, cD * 0.5 + 0.025);
+  const fasciaNegZ = new THREE.Mesh(uPlane, SHARED.gasCanopySideMat);
+  fasciaNegZ.scale.set(cW, cH, 1);
+  fasciaNegZ.rotation.y = Math.PI;
+  fasciaNegZ.position.set(cX, cY, -cD * 0.5 - 0.025);
+  g.add(fasciaFront, fasciaPosZ, fasciaNegZ);
+
+  // 顶棚底部冷白自发光照明天幕（远距与后视镜皆明亮清晰，零 PointLight）
+  const ceilGlow = new THREE.Mesh(uPlane, SHARED.gasCanopyCeilMat);
+  ceilGlow.scale.set(cW - 0.8, cD - 0.8, 1);
+  ceilGlow.rotation.x = Math.PI / 2;
+  ceilGlow.position.set(cX, cY - cH * 0.5 - 0.02, 0);
+  g.add(ceilGlow);
+
+  // 3. 4 根粗钢立柱 + 2 座加油岛台座（静态合批）
+  const colH = cY - cH * 0.5 - padTop;
+  const colY = padTop + colH * 0.5;
+  const colEntries = [];
+  const islandZs = [-5.8, 5.8];
+  for (let i = 0; i < islandZs.length; i++) {
+    const iz = islandZs[i];
+    colEntries.push(
+      { geo: uBox, matrix: _bldgMat4(cX - 2.2, colY, iz, 0.56, colH, 0.56) },
+      { geo: uBox, matrix: _bldgMat4(cX + 2.2, colY, iz, 0.56, colH, 0.56) },
+      { geo: uBox, matrix: _bldgMat4(cX, padTop + 0.14, iz, 6.2, 0.28, 1.35) }
+    );
+  }
+  _addMergedStatic(g, colEntries, SHARED.gasColumnMat);
+
+  // 4. 4 台双枪加油机机身 + 顶部白色灯箱（静态合批）
+  const pumpBodyEntries = [];
+  const pumpScreenEntries = [];
+  for (let i = 0; i < islandZs.length; i++) {
+    const iz = islandZs[i];
+    const pxs = [cX - 1.15, cX + 1.15];
+    for (let j = 0; j < pxs.length; j++) {
+      pumpBodyEntries.push({ geo: uBox, matrix: _bldgMat4(pxs[j], padTop + 1.18, iz, 0.92, 1.80, 0.58) });
+      pumpScreenEntries.push({ geo: uBox, matrix: _bldgMat4(pxs[j], padTop + 1.56, iz, 0.72, 0.42, 0.62) });
+    }
+  }
+  _addMergedStatic(g, pumpBodyEntries, SHARED.gasPumpMat);
+  _addMergedStatic(g, pumpScreenEntries, SHARED.gasCanopyCeilMat);
+
+  // 5. 后置小便利店（便捷驿站）
+  const kW = 4.2, kH = 4.1, kD = 14.2;
+  const kX = -bw * 0.5 + kW * 0.5 + 0.2;
+  const kioskShell = new THREE.Mesh(uBox, SHARED.gasRoofDarkMat);
+  kioskShell.scale.set(kW, kH, kD);
+  kioskShell.position.set(kX, padTop + kH * 0.5, 0);
+  const kioskFront = new THREE.Mesh(uPlane, SHARED.gasKioskMat);
+  kioskFront.scale.set(kD - 0.2, kH - 0.1, 1);
+  kioskFront.rotation.y = Math.PI / 2;
+  kioskFront.position.set(kX + kW * 0.5 + 0.02, padTop + kH * 0.5, 0);
+  g.add(kioskShell, kioskFront);
+
+  // 6. 前缘双面发光油价立牌（92#/95#/98#/0#，前后向皆正向可读）
+  const pX = faceX - 0.65, pZ = bd * 0.44;
+  const pylonPole = new THREE.Mesh(uCyl, SHARED.bldgMetalMat);
+  pylonPole.scale.set(0.28, 3.0, 0.28);
+  pylonPole.position.set(pX, padTop + 1.5, pZ);
+  const priceBox = new THREE.Mesh(SHARED.unitBoxSignGeo, [SHARED.bldgMetalMat, SHARED.gasPriceMat]);
+  priceBox.scale.set(1.75, 2.75, 0.26);
+  priceBox.position.set(pX, padTop + 4.35, pZ);
+  g.add(pylonPole, priceBox);
+
+  // 7. 加油区宽幅湿地假泛光片（无动态点光源，后视镜自动剔除）
+  const spillPlane = new THREE.Mesh(SHARED.gasSpillGeo, SHARED.spillMats.gas_station);
+  spillPlane.rotation.x = -Math.PI / 2;
+  spillPlane.position.set(cX + 0.5, padTop + 0.015, 0);
+  g.add(spillPlane);
+
+  // 8. 细部挂件 propGroup（岛头警示锥，中距与后视镜剔除）
+  const propGroup = new THREE.Group();
+  const coneEntries = [
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(cX + 3.25, padTop + 0.29, -5.8, 1, 1, 1) },
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(cX + 3.25, padTop + 0.29,  5.8, 1, 1, 1) },
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(cX - 3.25, padTop + 0.29, -5.8, 1, 1, 1) },
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(cX - 3.25, padTop + 0.29,  5.8, 1, 1, 1) }
+  ];
+  _addMergedStatic(propGroup, coneEntries, SHARED.coneMat);
+  g.add(propGroup);
+
+  return { groundMesh: kioskFront, upperMesh: null, crownMesh: null, underStrip: null, spillPlane, propGroup };
+}
+
+/* 档位 A：广东新能源液冷超充站（单槽 16.5m，悬挑青白发光顶棚 + 4 台直流快充桩） */
+function _buildEvSupercharger(g, spec, bw, bh, bd, faceX) {
+  const uBox = SHARED.unitBoxGeo;
+  const uPlane = SHARED.unitPlaneGeo;
+  const padTop = 0.23;
+
+  // 1. 充电场坪与车位底板
+  const pad = new THREE.Mesh(uBox, SHARED.gasPadMat);
+  pad.scale.set(bw, padTop, bd);
+  pad.position.set(0, padTop * 0.5, 0);
+  g.add(pad);
+
+  // 2. 悬挑青蓝/白色发光充电雨棚
+  const cW = 6.6, cD = bd - 1.2, cH = 0.64;
+  const cX = 0.2, cY = bh - cH * 0.5;
+  const roof = new THREE.Mesh(uBox, SHARED.bldgMetalMat);
+  roof.scale.set(cW, cH, cD);
+  roof.position.set(cX, cY, 0);
+  const fascia = new THREE.Mesh(uPlane, SHARED.evCanopyFasciaMat);
+  fascia.scale.set(cD, cH, 1);
+  fascia.rotation.y = Math.PI / 2;
+  fascia.position.set(cX + cW * 0.5 + 0.02, cY, 0);
+  const ceilGlow = new THREE.Mesh(uPlane, SHARED.evCanopyCeilMat);
+  ceilGlow.scale.set(cW - 0.5, cD - 0.6, 1);
+  ceilGlow.rotation.x = Math.PI / 2;
+  ceilGlow.position.set(cX, cY - cH * 0.5 - 0.015, 0);
+  g.add(roof, fascia, ceilGlow);
+
+  // 3. 后排立柱 + 配电箱变（静态合批）
+  const colH = cY - cH * 0.5 - padTop;
+  const colY = padTop + colH * 0.5;
+  const structEntries = [
+    { geo: uBox, matrix: _bldgMat4(cX - 2.35, colY, -cD * 0.36, 0.36, colH, 0.36) },
+    { geo: uBox, matrix: _bldgMat4(cX - 2.35, colY,  0,        0.36, colH, 0.36) },
+    { geo: uBox, matrix: _bldgMat4(cX - 2.35, colY,  cD * 0.36, 0.36, colH, 0.36) },
+    { geo: uBox, matrix: _bldgMat4(-bw * 0.5 + 1.3, padTop + 1.15, -bd * 0.24, 2.0, 2.3, 3.6) }
+  ];
+  _addMergedStatic(g, structEntries, SHARED.bldgMetalMat);
+
+  // 4. 4 台 600kW 液冷超充桩机身 + 发光屏幕 + 顶部青蓝状态灯带（3 次合批）
+  const bodyEntries = [], screenEntries = [], ledEntries = [];
+  const chargerZs = [-4.2, -1.4, 1.4, 4.2];
+  for (let i = 0; i < chargerZs.length; i++) {
+    const cz = chargerZs[i];
+    bodyEntries.push({ geo: uBox, matrix: _bldgMat4(cX - 1.55, padTop + 1.05, cz, 0.68, 2.10, 0.82) });
+    screenEntries.push({ geo: uPlane, matrix: _bldgMat4(cX - 1.19, padTop + 1.12, cz, 0.72, 1.58, 1, Math.PI / 2) });
+    ledEntries.push({ geo: uBox, matrix: _bldgMat4(cX - 1.55, padTop + 2.16, cz, 0.72, 0.12, 0.86) });
+  }
+  ledEntries.push({ geo: uBox, matrix: _bldgMat4(cX + cW * 0.5 + 0.04, cY - cH * 0.44, 0, 0.08, 0.10, cD) });
+  _addMergedStatic(g, bodyEntries, SHARED.gasColumnMat);
+  _addMergedStatic(g, screenEntries, SHARED.evChargerMat);
+  _addMergedStatic(g, ledEntries, SHARED.evAccentMat);
+
+  // 5. 青白地面假泛光片
+  const spillPlane = new THREE.Mesh(SHARED.evSpillGeo, SHARED.spillMats.ev_supercharger);
+  spillPlane.rotation.x = -Math.PI / 2;
+  spillPlane.position.set(cX + 0.8, padTop + 0.015, 0);
+  g.add(spillPlane);
+
+  // 6. 细部挂件 propGroup（车位防撞警示锥）
+  const propGroup = new THREE.Group();
+  const coneEntries = [
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(faceX - 0.6, padTop + 0.29, -bd * 0.44, 1, 1, 1) },
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(faceX - 0.6, padTop + 0.29,  bd * 0.44, 1, 1, 1) }
+  ];
+  _addMergedStatic(propGroup, coneEntries, SHARED.coneMat);
+  g.add(propGroup);
+
+  return { groundMesh: null, upperMesh: null, crownMesh: null, underStrip: null, spillPlane, propGroup };
+}
+
+/* 档位 D：露天社会停车场（场坪标线 + P牌 + 停放车廓 + 高杆灯） */
+function _buildOpenParking(g, spec, bw, bh, bd, faceX) {
+  const uBox = SHARED.unitBoxGeo;
+  const uPlane = SHARED.unitPlaneGeo;
+  const uCyl = SHARED.cylUnitGeo;
+  const padTop = 0.23;
+
+  // 1. 湿润沥青停车场标线地坪
+  const ground = new THREE.Mesh(uPlane, SHARED.parkingGroundMat);
+  ground.scale.set(bw, bd, 1);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, padTop, 0);
+  g.add(ground);
+
+  // 2. 低矮边界护栏 + 高杆灯柱 + 入口岗亭柱（合批）
+  const metalEntries = [
+    { geo: uBox, matrix: _bldgMat4(-bw * 0.5 + 0.15, padTop + 0.45, 0, 0.22, 0.9, bd) },
+    { geo: uCyl, matrix: _bldgMat4(-bw * 0.28, padTop + bh * 0.5, -bd * 0.34, 0.16, bh, 0.16) },
+    { geo: uCyl, matrix: _bldgMat4(faceX - 0.55, padTop + 1.45, bd * 0.42, 0.14, 2.9, 0.14) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 0.75, padTop + 0.55, -bd * 0.36, 0.46, 1.1, 0.42) }
+  ];
+  _addMergedStatic(g, metalEntries, SHARED.bldgMetalMat);
+
+  // 3. 蓝底白字 P 牌（双面可读）+ 顶部冷白高杆灯头
+  const pSign = new THREE.Mesh(SHARED.unitBoxSignGeo, [SHARED.bldgMetalMat, SHARED.parkingSignMat]);
+  pSign.scale.set(1.05, 1.85, 0.16);
+  pSign.position.set(faceX - 0.55, padTop + 3.0, bd * 0.42);
+  const lampHead = new THREE.Mesh(uBox, SHARED.lotLampMat);
+  lampHead.scale.set(0.95, 0.18, 0.55);
+  lampHead.position.set(-bw * 0.28 + 0.35, padTop + bh, -bd * 0.34);
+  g.add(pSign, lampHead);
+
+  // 4. 2~3 辆极简深色停放车廓（单次静态合批，归属主体确保后视镜可见）
+  const carEntries = [];
+  const slots = [-4.2, -0.4, 3.6];
+  for (let i = 0; i < slots.length; i++) {
+    if (i === 1 && VRAND() < 0.45) continue;
+    const cz = slots[i] + (VRAND() - 0.5) * 0.4;
+    const cx = -1.2 + (VRAND() - 0.5) * 1.4;
+    carEntries.push(
+      { geo: uBox, matrix: _bldgMat4(cx,        padTop + 0.48, cz, 4.35, 0.72, 1.82) },
+      { geo: uBox, matrix: _bldgMat4(cx - 0.25, padTop + 1.04, cz, 2.25, 0.54, 1.56) }
+    );
+  }
+  _addMergedStatic(g, carEntries, SHARED.parkedCarMat);
+
+  // 5. 细部挂件 propGroup（入口道闸杆 + 微弱高杆灯光晕）
+  const propGroup = new THREE.Group();
+  const boom = new THREE.Mesh(uBox, SHARED.warnAmberMat);
+  boom.scale.set(0.10, 0.10, 3.4);
+  boom.position.set(faceX - 0.75, padTop + 0.96, -bd * 0.36 + 1.8);
+  const glow = new THREE.Mesh(SHARED.vertGlowGeo, SHARED.lotLampGlowMat);
+  glow.rotation.y = Math.PI / 2;
+  glow.scale.set(2.4, 2.4, 1);
+  glow.position.set(-bw * 0.28 + 0.65, padTop + bh - 0.15, -bd * 0.34);
+  propGroup.add(boom, glow);
+  g.add(propGroup);
+
+  return { groundMesh: null, upperMesh: null, crownMesh: null, underStrip: null, spillPlane: null, propGroup };
+}
+
+/* 档位 D：市政施工蓝白/绿白围挡地块（高辨识度广东城建风貌） */
+function _buildConstructionLot(g, spec, bw, bh, bd, faceX, variantIdx) {
+  const uBox = SHARED.unitBoxGeo;
+  const uPlane = SHARED.unitPlaneGeo;
+  const padTop = 0.22;
+  const fenceH = bh;
+
+  // 1. 临街文明施工围挡正面（带黄黑反光条）
+  const hMat = SHARED.hoardingMats[variantIdx % SHARED.hoardingMats.length];
+  const frontFence = new THREE.Mesh(uPlane, hMat);
+  frontFence.scale.set(bd, fenceH, 1);
+  frontFence.rotation.y = Math.PI / 2;
+  frontFence.position.set(faceX, padTop + fenceH * 0.5, 0);
+  g.add(frontFence);
+
+  // 2. 围挡背板/侧围合金属框 + 支撑立柱（合批，防斜视角穿帮）
+  const frameEntries = [
+    { geo: uBox, matrix: _bldgMat4(faceX - 0.14, padTop + fenceH * 0.5, 0, 0.22, fenceH, bd) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 3.6,  padTop + fenceH * 0.5, -bd * 0.5 + 0.1, 7.0, fenceH, 0.18) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 3.6,  padTop + fenceH * 0.5,  bd * 0.5 - 0.1, 7.0, fenceH, 0.18) }
+  ];
+  _addMergedStatic(g, frameEntries, SHARED.bldgMetalMat);
+
+  // 3. 深退低矮二层活动板房工棚轮廓（直挂主体）
+  const cabin = new THREE.Mesh(uBox, SHARED.siteCabinMat);
+  cabin.scale.set(4.6, 5.0, 9.6);
+  cabin.position.set(-bw * 0.5 + 2.8, padTop + 2.5, -1.0);
+  const cabinWin = new THREE.Mesh(uBox, SHARED.lotLampMat);
+  cabinWin.scale.set(0.08, 0.72, 2.2);
+  cabinWin.position.set(-bw * 0.5 + 5.14, padTop + 3.65, -2.2);
+  g.add(cabin, cabinWin);
+
+  // 4. 细部挂件 propGroup（围挡顶沿暗橙警示灯 + 反光锥）
+  const propGroup = new THREE.Group();
+  const warnEntries = [];
+  for (let z = -bd * 0.42; z <= bd * 0.42 + 0.1; z += bd * 0.28) {
+    warnEntries.push({ geo: uBox, matrix: _bldgMat4(faceX - 0.08, padTop + fenceH + 0.14, z, 0.18, 0.24, 0.18) });
+  }
+  _addMergedStatic(propGroup, warnEntries, SHARED.warnAmberMat);
+  const coneEntries = [
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(faceX + 0.28, padTop + 0.29, -bd * 0.46, 1, 1, 1) },
+    { geo: SHARED.coneGeo, matrix: _bldgMat4(faceX + 0.28, padTop + 0.29,  bd * 0.46, 1, 1, 1) }
+  ];
+  _addMergedStatic(propGroup, coneEntries, SHARED.coneMat);
+  g.add(propGroup);
+
+  return { groundMesh: frontFence, upperMesh: null, crownMesh: null, underStrip: null, spillPlane: null, propGroup };
+}
+
+/* 档位 D：街角绿化小广场 / 灌木树池 */
+function _buildPocketPark(g, spec, bw, bh, bd, faceX) {
+  const uBox = SHARED.unitBoxGeo;
+  const uPlane = SHARED.unitPlaneGeo;
+  const uCyl = SHARED.cylUnitGeo;
+  const padTop = 0.23;
+
+  // 1. 湿润透水砖小广场地坪
+  const ground = new THREE.Mesh(uPlane, SHARED.parkGroundMat);
+  ground.scale.set(bw, bd, 1);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, padTop, 0);
+  g.add(ground);
+
+  // 2. 石材花坛树池与石凳（合批）
+  const planterEntries = [
+    { geo: uBox, matrix: _bldgMat4(0.6,  padTop + 0.28, -3.8, 4.4, 0.56, 3.8) },
+    { geo: uBox, matrix: _bldgMat4(-0.4, padTop + 0.28,  3.6, 5.0, 0.56, 4.2) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 2.1, padTop + 0.24, 0.0, 0.85, 0.48, 2.8) }
+  ];
+  _addMergedStatic(g, planterEntries, SHARED.parkPlanterMat);
+
+  // 3. 小乔木树干 + 深绿灌木球与树冠簇（各 1 次静态合批，直挂主体）
+  const trunkEntries = [
+    { geo: uCyl, matrix: _bldgMat4(0.4,  padTop + 1.55, -3.8, 0.24, 2.2, 0.24) },
+    { geo: uCyl, matrix: _bldgMat4(-0.6, padTop + 1.75,  3.5, 0.28, 2.5, 0.28) },
+    { geo: uCyl, matrix: _bldgMat4(-3.8, padTop + 1.20, -0.5, 0.26, 2.4, 0.26) }
+  ];
+  _addMergedStatic(g, trunkEntries, SHARED.parkTrunkMat);
+
+  const shrubEntries = [
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(0.4,  padTop + 3.05, -3.8, 1.55, 1.35, 1.55) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(-0.6, padTop + 3.35,  3.5, 1.75, 1.45, 1.75) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(-3.8, padTop + 2.70, -0.5, 1.65, 1.40, 1.65) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(1.5,  padTop + 0.95, -4.6, 1.10, 0.72, 1.05) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(1.2,  padTop + 0.92, -2.8, 0.95, 0.66, 0.95) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(0.8,  padTop + 0.95,  4.4, 1.20, 0.76, 1.15) },
+    { geo: SHARED.shrubGeo, matrix: _bldgMat4(-1.6, padTop + 0.92,  2.4, 1.05, 0.68, 1.05) }
+  ];
+  _addMergedStatic(g, shrubEntries, SHARED.parkShrubMat);
+
+  // 4. 细部挂件 propGroup（2 盏微暖矮草坪灯柱）
+  const propGroup = new THREE.Group();
+  const postEntries = [
+    { geo: uBox, matrix: _bldgMat4(faceX - 1.1, padTop + 0.42, -1.6, 0.16, 0.84, 0.16) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 1.1, padTop + 0.42,  1.6, 0.16, 0.84, 0.16) }
+  ];
+  const headEntries = [
+    { geo: uBox, matrix: _bldgMat4(faceX - 1.1, padTop + 0.88, -1.6, 0.18, 0.18, 0.18) },
+    { geo: uBox, matrix: _bldgMat4(faceX - 1.1, padTop + 0.88,  1.6, 0.18, 0.18, 0.18) }
+  ];
+  _addMergedStatic(propGroup, postEntries, SHARED.bldgMetalMat);
+  _addMergedStatic(propGroup, headEntries, SHARED.bollardGlowMat);
+  g.add(propGroup);
+
+  return { groundMesh: null, upperMesh: null, crownMesh: null, underStrip: null, spillPlane: null, propGroup };
+}
+

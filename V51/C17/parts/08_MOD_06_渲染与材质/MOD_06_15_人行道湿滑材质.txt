@@ -1,0 +1,118 @@
+  // 人行道防滑石砖分级遮挡湿润着色器
+  installSidewalkWetShader(mat) {
+    // V51C1 批1（#14）：人行道湿滑 TSL 节点材质（原 GLSL 3626–3717 全语义等价；分级遮挡/滴水线/树荫/公交遮蔽/水坑涟漪/霓虹车灯倒影恢复）
+    if (PILOT_NODE) {
+      if (!window.TSL || !RENDER_PIPELINE.enableWetShader) return mat;
+      const sw = buildSidewalkTSLNodes();
+      const nm = new THREE.MeshStandardNodeMaterial({
+        map: mat.map, normalMap: mat.normalMap, normalScale: mat.normalScale,
+        roughness: 0.80, metalness: 0.0, envMapIntensity: 0.74
+      });
+      nm.name = 'lightrain_sidewalk_tsl_c1';
+      nm.customProgramCacheKey = () => 'lightrain_sidewalk_tsl_c1';
+      nm.colorNode = sw.swDiffuseFn();
+      nm.roughnessNode = sw.swRoughFn();
+      nm.normalNode = sw.swNormalFn();
+      nm.emissiveNode = sw.swEmissiveFn();
+      syncRoadTSLUniforms(); // uniform 复用 ROAD 表；帧内同步已挂 syncRoadShaderUniforms 尾
+      return nm;
+    }
+    if (!mat || !RENDER_PIPELINE.enableWetShader) return mat;
+    mat.name = 'lightrain_wet_sidewalk_v3';
+    mat.customProgramCacheKey = () => 'lightrain_wet_sidewalk_v3';
+    mat.onBeforeCompile = shader => {
+      const swKeys = ['uTime','uRain','uWetness','uCarZ','uCarZRaw','uP4','uCarX','uCarCos','uCarSin','uAfsX','uHeadlightOn','uHighBeam','uTunStartRel','uTunEndRel','uStationRelZ','uDawn'];
+      for (let i = 0; i < swKeys.length; i++) shader.uniforms[swKeys[i]] = ROAD_SHADER_UNIFORMS[swKeys[i]];
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSwWorldPos;')
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+vec4 lrSwW = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  lrSwW = instanceMatrix * lrSwW;
+#endif
+vSwWorldPos = (modelMatrix * lrSwW).xyz;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vSwWorldPos;
+uniform float uTime;
+uniform float uRain;
+uniform float uWetness;
+uniform float uCarZ;
+uniform float uCarZRaw;
+uniform float uP4;
+uniform float uCarX;
+uniform float uCarCos;
+uniform float uCarSin;
+uniform float uAfsX;
+uniform float uHeadlightOn;
+uniform float uHighBeam;
+uniform float uTunStartRel;
+uniform float uTunEndRel;
+uniform float uStationRelZ;
+uniform float uDawn;
+${GROUND_COMMON_GLSL}`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+float lrSwAhead = -vSwWorldPos.z;
+float lrSwX = vSwWorldPos.x;
+float lrSwAbsX = abs(lrSwX);
+float lrSwWZ = uCarZRaw + lrSwAhead; // V50 噪声对齐（对齐关时=回绕值=旧行为）
+float lrSwTunOcc = smoothstep(-2.0, 5.0, lrSwAhead - uTunStartRel) * smoothstep(-2.0, 5.0, uTunEndRel - lrSwAhead);
+float lrSwAwningOcc = smoothstep(15.55, 16.25, lrSwAbsX) * 0.90;
+float lrSwDripLine = exp(-lrSq((lrSwAbsX - 15.48) / 0.28)) * (1.0 - lrSwTunOcc);
+float lrSwTreeWave = pow(0.5 + 0.5 * cos((lrSwWZ + 10.0) * (6.2831853 / 32.0)), 4.0);
+float lrSwTreeOcc = exp(-lrSq((lrSwAbsX - 13.0) / 2.2)) * lrSwTreeWave * 0.58;
+float lrSwBusOcc = smoothstep(7.8, 8.4, lrSwX) * (1.0 - smoothstep(10.8, 11.4, lrSwX))
+                 * (1.0 - smoothstep(4.8, 6.4, abs(lrSwAhead - uStationRelZ))) * 0.88;
+float lrSwOcc = clamp(max(lrSwTunOcc, max(lrSwAwningOcc, max(lrSwTreeOcc, lrSwBusOcc))), 0.0, 1.0);
+float lrSwWet = clamp(uWetness * (1.0 - lrSwOcc * 0.88) + lrSwDripLine * 0.45 * uWetness, 0.0, 1.0);
+float lrSwFbm = lrNoise2(vec2(lrSwX * 0.24, lrSwWZ * 0.14));
+float lrSwPuddle = clamp(smoothstep(0.64, 0.80, lrSwFbm) * lrSwWet * (1.0 - lrSwAwningOcc) + lrSwDripLine * 0.68 * uWetness, 0.0, 1.0);
+diffuseColor.rgb *= mix(1.0, 0.66, lrSwWet * 0.7 + lrSwPuddle * 0.3);
+diffuseColor.rgb *= (1.0 - lrSwTreeOcc * 0.22);
+roughnessFactor = mix(0.86, 0.44, lrSwWet);
+roughnessFactor = mix(roughnessFactor, 0.04, lrSwPuddle * 0.92);`
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+float lrSwCamDist = length(cameraPosition - vSwWorldPos);
+float lrSwRipFade = (1.0 - smoothstep(10.0, 38.0, lrSwCamDist)) * clamp(uRain, 0.0, 1.2) * (1.0 - lrSwOcc * 0.92) * max(lrSwPuddle, lrSwDripLine * 0.85);
+vec3 lrSwUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+float lrSwRipCrest = 0.0;
+if (lrSwRipFade > 0.02) {
+  vec4 swRip = lrSampleRipples(vec2(lrSwX, lrSwWZ), uTime, lrSwCamDist);
+  lrSwRipCrest = (swRip.z * 0.45 + swRip.w * 0.75) * lrSwRipFade;
+  vec3 swRipViewN = (viewMatrix * vec4(swRip.x * 0.42 * lrSwRipFade, 0.0, swRip.y * 0.42 * lrSwRipFade, 0.0)).xyz;
+  normal = normalize(mix(normal, lrSwUpView, lrSwPuddle * 0.88) + swRipViewN);
+} else if (lrSwPuddle > 0.05) {
+  normal = normalize(mix(normal, lrSwUpView, lrSwPuddle * 0.88));
+}`
+        )
+        .replace(
+          '#include <tonemapping_fragment>',
+          `{
+  vec3 lrSwV = normalize(cameraPosition - vSwWorldPos);
+  float lrSwFr = pow(1.0 - clamp(lrSwV.y, 0.0, 1.0), 3.6);
+  float lrSwFar = 1.0 - smoothstep(40.0, 145.0, abs(vSwWorldPos.z));
+  float lrSwShopWave = 0.5 + 0.5 * sin(lrSwWZ * (6.2831853 / 20.0));
+  vec3 lrSwReflCol = mix(vec3(0.95, 0.66, 0.34), vec3(0.32, 0.66, 0.98), lrSwShopWave) * (1.0 - uDawn * 0.65);
+  vec3 lrSwHl = lrEvalHeadlightBeam(vSwWorldPos.xz);
+  float lrSwHlEdge = (1.0 - smoothstep(10.5, 13.8, lrSwAbsX)) * (1.0 - lrSwAwningOcc * 0.85) * (0.55 + 0.45 * (1.0 - uDawn * 0.72));
+  vec3 lrSwHlCol = diffuseColor.rgb * vec3(1.0, 0.92, 0.78) * (lrSwHl.x * 1.15 * lrSwHlEdge)
+                 + vec3(1.0, 0.92, 0.78) * (lrSwHl.y * (0.05 + 0.12 * lrSwPuddle) * (0.30 + 0.70 * lrSwFr) * lrSwHlEdge);
+  gl_FragColor.rgb += lrSwReflCol * (lrSwPuddle * (0.14 + 0.45 * lrSwFr) * 0.30 + lrSwRipCrest * 0.45) * lrSwFar + lrSwHlCol;
+}
+#include <tonemapping_fragment>`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },

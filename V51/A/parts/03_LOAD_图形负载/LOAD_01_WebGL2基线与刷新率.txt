@@ -1,0 +1,40 @@
+/* SECTION: WebGL2 baseline（⑤ 对照上下文） */
+function probeGLite(){
+  var box=$('glBaseBox');box.textContent='';
+  var g=state.gl,cv=document.createElement('canvas'),gl=null;
+  try{gl=cv.getContext('webgl2');if(gl){g.version='WebGL 2';}}catch(e){}
+  if(!gl){try{gl=cv.getContext('webgl')||cv.getContext('experimental-webgl');if(gl){g.version='WebGL 1';}}catch(e){}}
+  if(!gl){g.ok=false;kv(box,'WebGL 基线','不可用（对照负载将无法运行）','bad');return;}
+  g.ok=true;
+  try{
+    var dbg=gl.getExtension('WEBGL_debug_renderer_info');
+    if(dbg){
+      g.renderer=gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'未暴露';
+      g.vendor=gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL)||'未暴露';
+    }
+    g.maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  }catch(e){}
+  kv(box,'WebGL 版本',g.version,'good');
+  kv(box,'GPU 渲染器',g.renderer);
+  kv(box,'GPU 厂商',g.vendor);
+  kv(box,'最大纹理尺寸',g.maxTex+' px');
+  try{var lose=gl.getExtension('WEBGL_lose_context');if(lose){lose.loseContext();}}catch(e){}
+}
+
+/* SECTION: hz（复用 V50.5） */
+function measureHz(){
+  return new Promise(function(resolve){
+    var deltas=[],last=0,start=0,count=0;
+    function frame(t){
+      if(!start){start=t;last=t;requestAnimationFrame(frame);return;}
+      deltas.push(t-last);last=t;count++;
+      if(t-start<2000){requestAnimationFrame(frame);return;}
+      deltas.sort(function(a,b){return a-b;});
+      var med=deltas[Math.floor(deltas.length/2)]||16.7;
+      var hz=Math.round(1000/med*10)/10;
+      resolve({hz:hz,frames:count,medianMs:Math.round(med*100)/100});
+    }
+    requestAnimationFrame(frame);
+  });
+}
+

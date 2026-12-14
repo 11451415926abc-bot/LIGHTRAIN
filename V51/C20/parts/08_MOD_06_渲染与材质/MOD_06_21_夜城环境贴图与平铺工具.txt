@@ -1,0 +1,92 @@
+async function buildNightCityEnvMap() { // V51-B：compileEquirectangularShader 在 r187 为 async
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  await pmrem.compileEquirectangularShader();
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x02040a);
+  // 关键约束：pmrem.fromScene() 渲染目标为 RGBE/RGBM 编码，envScene 内必须全部为不透明材质，绝不使用透明叠加混合
+  // 将柔滑雨夜天穹、地平线云雾、两侧路灯暖金光晕与沿街冷暖霓虹全部绘制到单一不透明 domeTex 上，彻底杜绝全场景泛白
+  const domeTex = mkTex(512, 256, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.00, '#02050c');
+    bg.addColorStop(0.28, '#060d1c');
+    bg.addColorStop(0.44, '#0f1c32');
+    bg.addColorStop(0.50, '#162236');
+    bg.addColorStop(0.56, '#05080f');
+    bg.addColorStop(1.00, '#020306');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    // 柔和的雨夜沿街路灯高光点（仰角 32%..42%）——为湿润车漆、金属饰条与水洼提供细腻流畅的暗夜反射
+    // V50 P1：路灯点 10→14、冷色比例提高（i%3 一暖两冷）；?legacyP1=1 回滚原 10 点一暖一冷
+    const lampN = P1_ON ? 14 : 10;
+    for (let i = 0; i < lampN; i++) {
+      const cx = (i + 0.5) / lampN * w;
+      const warm = P1_ON ? (i % 3 === 0) : (i % 2 === 0);
+      const cy = h * (warm ? 0.36 : 0.42);
+      const rad = warm ? 26 : 30;
+      const rg = g.createRadialGradient(cx, cy, 2, cx, cy, rad);
+      rg.addColorStop(0.00, warm ? 'rgba(255,196,112,0.78)' : 'rgba(92,162,238,0.46)');
+      rg.addColorStop(0.35, warm ? 'rgba(225,148,72,0.30)'  : 'rgba(58,116,192,0.18)');
+      rg.addColorStop(1.00, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
+    }
+    // 地平线沿街商铺暖橙/青蓝微光带（低仰角 46%..50%，柔和不抢戏）；V50 P1：16→24 加密
+    const shopN = P1_ON ? 24 : 16;
+    for (let i = 0; i < shopN; i++) {
+      const cx = (i + 0.3) / shopN * w;
+      const col = i % 3 === 0 ? '235,146,74' : (i % 3 === 1 ? '76,164,228' : '216,172,96');
+      const sg = g.createRadialGradient(cx, h * 0.48, 1, cx, h * 0.48, 18);
+      sg.addColorStop(0.0, `rgba(${col},0.42)`);
+      sg.addColorStop(1.0, 'rgba(0,0,0,0)');
+      g.fillStyle = sg;
+      g.beginPath(); g.arc(cx, h * 0.48, 18, 0, Math.PI * 2); g.fill();
+    }
+    // V50 P1：第二排高仰角霓虹竖条（程序化预生成一次，无每帧CubeCamera）——竖向渐变胶囊，冷色为主
+    if (P1_ON) {
+      for (let i = 0; i < 12; i++) {
+        const cx = (i + 0.62) / 12 * w;
+        const col = i % 4 === 0 ? '238,120,86' : (i % 4 === 1 ? '86,178,244' : (i % 4 === 2 ? '150,110,238' : '64,206,214'));
+        const topY = h * 0.16, botY = h * 0.30, halfW = 2.6;
+        const vg = g.createLinearGradient(0, topY, 0, botY);
+        vg.addColorStop(0.00, 'rgba(0,0,0,0)');
+        vg.addColorStop(0.30, `rgba(${col},0.40)`);
+        vg.addColorStop(0.72, `rgba(${col},0.34)`);
+        vg.addColorStop(1.00, 'rgba(0,0,0,0)');
+        g.fillStyle = vg;
+        g.fillRect(cx - halfW, topY, halfW * 2, botY - topY);
+        const halo = g.createRadialGradient(cx, h * 0.23, 1, cx, h * 0.23, 12);
+        halo.addColorStop(0.0, `rgba(${col},0.20)`);
+        halo.addColorStop(1.0, 'rgba(0,0,0,0)');
+        g.fillStyle = halo;
+        g.beginPath(); g.arc(cx, h * 0.23, 12, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }, false, true);
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(22, 32, 20),
+    new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide })
+  );
+  envScene.add(sky);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  domeTex.dispose();
+  envScene.traverse(obj => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) obj.material.dispose();
+  });
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function mkRepeatTex(size, repX, repY, drawFn, aniso = false, isColor = true) {
+  const t = mkTex(size, size, drawFn, aniso, isColor);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  return t;
+}
+function wrapRepeatCanvasTex(canvas, repX = 1, repY = 1, isColor = true) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  t.anisotropy = maxAniso;
+  return isColor ? markColorTex(t) : t;
+}
+

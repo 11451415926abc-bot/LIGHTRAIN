@@ -1,0 +1,281 @@
+function getHumanShared() {
+  if (SHARED.human) return SHARED.human;
+  SHARED.human = {
+    pantMat: new THREE.MeshStandardMaterial({ color: 0x12151d, roughness: 0.84 }),
+    shoeMat: new THREE.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.48, metalness: 0.18 }),
+    skinMat: new THREE.MeshStandardMaterial({ color: 0xc9a389, roughness: 0.62 }),
+    hairMats: [
+      new THREE.MeshStandardMaterial({ color: 0x141318, roughness: 0.88 }),
+      new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.88 })
+    ],
+    scarfMats: [0x475062, 0x5c3a3a, 0x3b4d46, 0x52463a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.90 })),
+    metalMat: new THREE.MeshStandardMaterial({ color: 0x8690a0, metalness: 0.78, roughness: 0.30 }),
+    woodHandleMat: new THREE.MeshStandardMaterial({ color: 0x4a2f1e, roughness: 0.45 }),
+    bagMat: new THREE.MeshStandardMaterial({ color: 0x3b2c23, roughness: 0.65 }),
+    packMat: new THREE.MeshStandardMaterial({ color: 0x222834, roughness: 0.75 }),
+    coatCache: {},
+    umbCache: {}
+  };
+  return SHARED.human;
+}
+
+/* 方案 A：后排独立坐姿 3D 实体乘客 */
+function createSeatedPassenger(coatColor = 0x2a3140, umbColor = 0x1b202b) {
+  const root = new THREE.Group();
+  const seatTempGeos = new Set();
+  const sgGeo = geo => { seatTempGeos.add(geo); return geo; };
+  // 后排乘客独立接入车内暗舱着色器，避免户外天空光与路灯直接穿顶照亮后排人物
+  const cWrap = m => SHADER_HOOKS.installCabinInteriorShader(m);
+  const coatMat = cWrap(new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.84, metalness: 0.0, envMapIntensity: 0.35 }));
+  const umbMat  = cWrap(new THREE.MeshStandardMaterial({ color: umbColor, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.45 }));
+  const pantMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x12151d, roughness: 0.88, envMapIntensity: 0.30 }));
+  const shoeMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.56, metalness: 0.10, envMapIntensity: 0.40 }));
+  const skinMat = cWrap(new THREE.MeshStandardMaterial({ color: 0xc9a389, roughness: 0.72, envMapIntensity: 0.35 }));
+  const metalMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x8690a0, metalness: 0.75, roughness: 0.34, envMapIntensity: 0.65 }));
+  const woodHandleMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x4a2f1e, roughness: 0.52, envMapIntensity: 0.40 }));
+  const hairMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x141318, roughness: 0.90, envMapIntensity: 0.28 }));
+  const scarfMat = cWrap(new THREE.MeshStandardMaterial({ color: 0x475062, roughness: 0.92, envMapIntensity: 0.28 }));
+  // 1. 臀部与风衣下摆
+  const pelvis = new THREE.Mesh(sgGeo(new THREE.BoxGeometry(0.32, 0.12, 0.24)), coatMat);
+  pelvis.position.set(0, 0.06, 0.04);
+  root.add(pelvis);
+  // 2. 双腿坐姿
+  [-0.095, 0.095].forEach(lx => {
+    const thigh = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.064, 0.056, 0.36, 10)), pantMat);
+    thigh.rotation.x = Math.PI / 2;
+    thigh.position.set(lx, 0.065, -0.13);
+    const knee = new THREE.Mesh(sgGeo(new THREE.SphereGeometry(0.056, 10, 8)), pantMat);
+    knee.position.set(lx, 0.055, -0.31);
+    const calf = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.052, 0.042, 0.28, 10)), pantMat);
+    calf.rotation.x = 0.18;
+    calf.position.set(lx, -0.085, -0.335);
+    const shoe = new THREE.Mesh(sgGeo(new THREE.BoxGeometry(0.092, 0.078, 0.19)), shoeMat);
+    shoe.position.set(lx, -0.23, -0.40);
+    root.add(thigh, knee, calf, shoe);
+  });
+  // 3. 上半身
+  const torsoPivot = new THREE.Group();
+  torsoPivot.position.set(0, 0.10, 0.08);
+  torsoPivot.rotation.x = 0.20;
+  root.add(torsoPivot);
+  const torso = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.175, 0.155, 0.42, 14)), coatMat);
+  torso.scale.set(1.12, 1.0, 0.72);
+  torso.position.set(0, 0.22, 0);
+  const lapel = new THREE.Mesh(sgGeo(new THREE.BoxGeometry(0.13, 0.30, 0.032)), coatMat);
+  lapel.position.set(0, 0.24, -0.12);
+  const belt = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.164, 0.166, 0.044, 14)), shoeMat);
+  belt.scale.set(1.08, 1.0, 0.74);
+  belt.position.set(0, 0.06, 0);
+  const shCapL = new THREE.Mesh(SHARED.shCapGeo, coatMat); shCapL.position.set(-0.19, 0.39, 0);
+  const shCapR = new THREE.Mesh(SHARED.shCapGeo, coatMat); shCapR.position.set(0.19, 0.39, 0);
+  const neck = new THREE.Mesh(SHARED.neckGeo, skinMat); neck.position.set(0, 0.45, 0);
+  const scarf = new THREE.Mesh(SHARED.collarGeo, scarfMat); scarf.position.set(0, 0.43, 0);
+  torsoPivot.add(torso, lapel, belt, shCapL, shCapR, neck, scarf);
+  // 4. 头部枢轴
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.49, 0);
+  headPivot.rotation.x = -0.14;
+  torsoPivot.add(headPivot);
+  const head = new THREE.Mesh(sgGeo(new THREE.SphereGeometry(0.115, 14, 12)), skinMat);
+  head.scale.set(0.92, 1.06, 0.96);
+  head.position.set(0, 0.11, 0);
+  const hair = new THREE.Mesh(sgGeo(new THREE.SphereGeometry(0.122, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62)), hairMat);
+  hair.scale.set(0.95, 1.04, 1.0);
+  hair.position.set(0, 0.132, 0.012);
+  const backHair = new THREE.Mesh(sgGeo(new THREE.BoxGeometry(0.17, 0.15, 0.08)), hairMat);
+  backHair.position.set(0, 0.06, 0.085);
+  headPivot.add(head, hair, backHair);
+  // 5. 双臂自然垂落并将前臂轻搭膝上
+  [-1, 1].forEach(side => {
+    const armG = new THREE.Group();
+    armG.position.set(side * 0.20, 0.38, 0);
+    const upArm = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.052, 0.044, 0.27, 10)), coatMat);
+    upArm.rotation.x = 0.34;
+    upArm.position.set(0, -0.127, -0.045);
+    const loArm = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.043, 0.036, 0.25, 10)), coatMat);
+    loArm.rotation.x = 1.32;
+    loArm.position.set(-side * 0.02, -0.285, -0.211);
+    const hand = new THREE.Mesh(SHARED.handGeo, skinMat);
+    hand.position.set(-side * 0.02, -0.318, -0.345);
+    armG.add(upArm, loArm, hand);
+    torsoPivot.add(armG);
+  });
+  // 6. 收拢状态的长柄雨伞
+  const foldedUmb = new THREE.Group();
+  foldedUmb.position.set(-0.21, -0.255, -0.29);
+  foldedUmb.rotation.x = 0.24;
+  foldedUmb.rotation.z = -0.06;
+  const uFerrule = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.006, 0.004, 0.09, 8)), metalMat);
+  uFerrule.position.y = 0.045;
+  const uFabric = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.034, 0.015, 0.56, 10)), umbMat);
+  uFabric.position.y = 0.36;
+  const uStrap = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.037, 0.037, 0.022, 10)), shoeMat);
+  uStrap.position.y = 0.42;
+  const uShaft = new THREE.Mesh(sgGeo(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8)), metalMat);
+  uShaft.position.y = 0.70;
+  const uHandle = new THREE.Mesh(sgGeo(new THREE.TorusGeometry(0.028, 0.010, 8, 12, Math.PI)), woodHandleMat);
+  uHandle.position.set(0, 0.78, -0.028);
+  uHandle.rotation.y = Math.PI / 2;
+  foldedUmb.add(uFerrule, uFabric, uStrap, uShaft, uHandle);
+  root.add(foldedUmb);
+  // 分三层动态枢轴无损合批后排乘客
+  optimizeStaticMeshesInGroup(root, new Set([torsoPivot]), null, false, seatTempGeos);
+  optimizeStaticMeshesInGroup(torsoPivot, new Set([headPivot]), null, false, seatTempGeos);
+  optimizeStaticMeshesInGroup(headPivot, null, null, false, seatTempGeos);
+  root.userData = {
+    torsoPivot,
+    headPivot,
+    coatMat,
+    umbMat,
+    baseTorsoY: 0.10,
+    baseHeadX: -0.14
+  };
+  return root;
+}
+
+/* 精良版 3D 人物模型 */
+function createHumanWithUmbrella(coatColor = 0x262c38, umbColor = 0x1d2330, withBag = true, styleIdx = 0, shareMats = false) {
+  const group = new THREE.Group();
+  const bodyRoot = new THREE.Group(); // 用于承载走路时的微幅上下起伏
+  group.add(bodyRoot);
+  const H = getHumanShared();
+  const coatMat = shareMats
+    ? (H.coatCache[coatColor] || (H.coatCache[coatColor] = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.72, metalness: 0.06, envMapIntensity: 0.48 })))
+    : new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.72, metalness: 0.06, envMapIntensity: 0.48 });
+  const umbMat = shareMats
+    ? (H.umbCache[umbColor] || (H.umbCache[umbColor] = SHADER_HOOKS.installWetUmbrellaShader(new THREE.MeshStandardMaterial({
+        color: umbColor, roughness: 0.24, metalness: 0.12, envMapIntensity: 1.15, side: THREE.DoubleSide
+      }))))
+    : SHADER_HOOKS.installWetUmbrellaShader(new THREE.MeshStandardMaterial({
+        color: umbColor, roughness: 0.24, metalness: 0.12, envMapIntensity: 1.15, side: THREE.DoubleSide
+      }));
+  const { pantMat, shoeMat, skinMat, metalMat, woodHandleMat } = H;
+  const hairMat = H.hairMats[styleIdx % 2], scarfMat = H.scarfMats[styleIdx % 4];
+  // 1. 铰接双腿
+  const buildLeg = (sideX) => {
+    const hip = new THREE.Group();
+    hip.position.set(sideX, 0.84, 0);
+    const thigh = new THREE.Mesh(SHARED.thighGeo, pantMat);
+    thigh.position.y = -0.20;
+    hip.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -0.40;
+    const calf = new THREE.Mesh(SHARED.calfGeo, pantMat);
+    calf.position.y = -0.185;
+    const shoe = new THREE.Mesh(SHARED.shoeGeo, shoeMat);
+    shoe.position.set(0, -0.39, 0.045);
+    const toe = new THREE.Mesh(SHARED.shoeToeGeo, shoeMat);
+    toe.position.set(0, -0.395, 0.145);
+    knee.add(calf, shoe, toe);
+    hip.add(knee);
+    return { hip, knee };
+  };
+  const legL = buildLeg(-0.095);
+  const legR = buildLeg(0.095);
+  bodyRoot.add(legL.hip, legR.hip);
+  // 2. 立体剪裁风衣/大衣
+  const coatHem = new THREE.Mesh(SHARED.skirtGeo, coatMat);
+  coatHem.scale.set(1.06, 1.0, 0.82);
+  coatHem.position.y = 0.78;
+  const torso = new THREE.Mesh(SHARED.torsoGeo, coatMat);
+  torso.scale.set(1.14, 1.0, 0.74);
+  torso.position.y = 1.21;
+  // 风衣前襟立面与翻领
+  const lapel = new THREE.Mesh(SHARED.lapelGeo, coatMat);
+  lapel.position.set(0, 1.24, 0.135);
+  const belt = new THREE.Mesh(SHARED.beltGeo, shoeMat);
+  belt.scale.set(1.08, 1.0, 0.78);
+  belt.position.y = 1.01;
+  const buckle = new THREE.Mesh(SHARED.buckleGeo, metalMat);
+  buckle.position.set(0, 1.01, 0.148);
+  // 圆润双肩 + 围巾 + 颈部
+  const shCapL = new THREE.Mesh(SHARED.shCapGeo, coatMat); shCapL.position.set(-0.21, 1.39, 0);
+  const shCapR = new THREE.Mesh(SHARED.shCapGeo, coatMat); shCapR.position.set(0.21, 1.39, 0);
+  const neck = new THREE.Mesh(SHARED.neckGeo, skinMat); neck.position.y = 1.46;
+  const scarf = new THREE.Mesh(SHARED.collarGeo, scarfMat); scarf.position.y = 1.44;
+  const scarfTail = new THREE.Mesh(SHARED.scarfTailGeo, scarfMat); scarfTail.position.set(-0.07, 1.33, 0.14); scarfTail.rotation.z = 0.08;
+  bodyRoot.add(coatHem, torso, lapel, belt, buckle, shCapL, shCapR, neck, scarf, scarfTail);
+  // 3. 头部 + 层次发型
+  const head = new THREE.Mesh(SHARED.headGeo, skinMat);
+  head.scale.set(0.92, 1.08, 0.96);
+  head.position.y = 1.59;
+  const hair = new THREE.Mesh(SHARED.hairGeo, hairMat);
+  hair.scale.set(0.95, 1.04, 1.0);
+  hair.position.set(0, 1.615, -0.015);
+  bodyRoot.add(head, hair);
+  if (styleIdx % 2 === 1) {
+    // 中长发/发尾层次
+    const backHair = new THREE.Mesh(SHARED.backHairGeo, hairMat);
+    backHair.position.set(0, 1.53, -0.095);
+    bodyRoot.add(backHair);
+  }
+  // 4. 左臂（肩关节铰接 + 上臂 + 前臂 + 手掌 + 手提包/双肩包）
+  const armLGroup = new THREE.Group();
+  armLGroup.position.set(-0.23, 1.39, 0);
+  const upArmL = new THREE.Mesh(SHARED.upArmGeo, coatMat); upArmL.position.y = -0.15;
+  const loArmL = new THREE.Mesh(SHARED.loArmGeo, coatMat); loArmL.position.set(0, -0.40, 0.04); loArmL.rotation.x = -0.22;
+  const handL = new THREE.Mesh(SHARED.handGeo, skinMat); handL.position.set(0, -0.53, 0.07);
+  armLGroup.add(upArmL, loArmL, handL);
+  armLGroup.rotation.z = 0.08;
+  if (withBag && styleIdx % 2 === 0) {
+    const bag = new THREE.Mesh(SHARED.bagGeo, H.bagMat); bag.position.set(-0.04, -0.68, 0.08);
+    const strap = new THREE.Mesh(SHARED.bagStrapGeo, shoeMat); strap.position.set(-0.04, -0.56, 0.08);
+    armLGroup.add(bag, strap);
+  } else if (withBag) {
+    const backpack = new THREE.Mesh(SHARED.backpackGeo, H.packMat); backpack.position.set(0, 1.19, -0.20);
+    bodyRoot.add(backpack);
+  }
+  bodyRoot.add(armLGroup);
+  // 5. 右臂（自然屈肘向前握住雨伞木柄）
+  const armRGroup = new THREE.Group();
+  armRGroup.position.set(0.23, 1.39, 0);
+  const upArmR = new THREE.Mesh(SHARED.upArmGeo, coatMat);
+  upArmR.position.set(0, -0.13, 0.05); upArmR.rotation.x = -0.35;
+  const loArmR = new THREE.Mesh(SHARED.loArmGeo, coatMat);
+  loArmR.position.set(0, -0.21, 0.21); loArmR.rotation.x = -1.25;
+  const handR = new THREE.Mesh(SHARED.handGeo, skinMat);
+  handR.position.set(0, -0.19, 0.31);
+  armRGroup.add(upArmR, loArmR, handR);
+  bodyRoot.add(armRGroup);
+  // 6. 精良十面雨伞
+  const umbGroup = new THREE.Group();
+  umbGroup.position.set(0.23, 1.20, 0.31); // 支点精准落在右手掌心里
+  umbGroup.rotation.z = -0.07;
+  umbGroup.rotation.x = 0.08;
+  if (!SHARED.umbFrameGeo) {
+    const uEntries = [
+      { geo: SHARED.shaftGeo,  matrix: new THREE.Matrix4().makeTranslation(0, 0.44, 0) },
+      { geo: SHARED.umbTipGeo, matrix: new THREE.Matrix4().makeTranslation(0, 1.00, 0) }
+    ];
+    for (let r = 0; r < 8; r++) {
+      const mRotY = new THREE.Matrix4().makeRotationY((r / 8) * Math.PI * 2);
+      const mLoc  = new THREE.Matrix4().makeTranslation(0.305, 0.822, 0).multiply(new THREE.Matrix4().makeRotationZ(-1.918));
+      uEntries.push({ geo: SHARED.umbRibGeo, matrix: mRotY.multiply(mLoc) });
+    }
+    SHARED.umbFrameGeo = mergeStaticGeos(uEntries);
+  }
+  const umbFrame = new THREE.Mesh(SHARED.umbFrameGeo, metalMat);
+  const jHandle = new THREE.Mesh(SHARED.jHandleGeo, woodHandleMat);
+  jHandle.position.set(0, -0.04, -0.032); jHandle.rotation.y = Math.PI / 2; jHandle.rotation.z = Math.PI;
+  const canopy = new THREE.Mesh(SHARED.umbDomeGeo, umbMat); canopy.position.y = 0.84;
+  umbGroup.add(umbFrame, jHandle, canopy);
+  bodyRoot.add(umbGroup);
+  addBlobShadow(group, 0.92, 0.92, 0.012, 0.52);
+  // 分层级无损合批行人静止子件
+  optimizeStaticMeshesInGroup(legL.knee, null,null,false,null,C20_DRAW.personCache);
+  optimizeStaticMeshesInGroup(legR.knee, null,null,false,null,C20_DRAW.personCache);
+  optimizeStaticMeshesInGroup(armLGroup, null,null,false,null,C20_DRAW.personCache);
+  optimizeStaticMeshesInGroup(bodyRoot, new Set([legL.hip, legR.hip, armLGroup, umbGroup]),null,false,null,C20_DRAW.personCache);
+  group.userData = {
+    bodyRoot,
+    hipL: legL.hip, kneeL: legL.knee,
+    hipR: legR.hip, kneeR: legR.knee,
+    armL: armLGroup,
+    umbGroup,
+    coatMat,
+    umbMat,
+    phase: VRAND() * 6.28
+  };
+  return group;
+}
+

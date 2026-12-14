@@ -1,0 +1,246 @@
+  // 4. 现代超窄边全景全液晶数字仪表盘
+  const podGroup = new THREE.Group();
+  podGroup.position.set(-0.37, 0.922, -0.585);
+  podGroup.rotation.x = -0.14;
+  carRig.add(podGroup);
+  const clOuterFrame = new THREE.Mesh(makeSquircleGeo(0.382, 0.130, 0.014, 0.010, 0.0025), brushedSilver);
+  clOuterFrame.position.z = -0.010;
+  const clInnerBezel = new THREE.Mesh(makeSquircleGeo(0.376, 0.124, 0.012, 0.008, 0.002), pianoDark);
+  clInnerBezel.position.z = -0.006;
+  clusterCanvas = document.createElement('canvas'); clusterCanvas.width = 1024; clusterCanvas.height = 512;
+  clusterCtx = clusterCanvas.getContext('2d');
+  clusterTex = mkSharpScreenTex(clusterCanvas);
+  const clusterScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.368, 0.118),
+    mkSharpScreenMat(clusterTex, -0.75)
+  );
+  clusterScreen.position.z = 0.002;
+  podGroup.add(clOuterFrame, clInnerBezel, clusterScreen);
+  // 前挡风光学投影 HUD
+  hudCanvas = document.createElement('canvas'); hudCanvas.width = 512; hudCanvas.height = 192;
+  hudCtx = hudCanvas.getContext('2d');
+  hudTex = mkDynTex(hudCanvas, true);
+  const hudMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.190, 0.060),
+    new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  );
+  hudMesh.position.set(-0.37, 1.115, -0.820);
+  hudMesh.rotation.x = 0.12;
+  hudMesh.renderOrder = 9;
+  hudMeshRef = hudMesh;
+  carRig.add(hudMesh);
+  // 5. 同轴平直一体式中控台
+  const centerStackGroup = new THREE.Group();
+  centerStackGroup.position.set(0.04, 0.775, -0.495);
+  centerStackGroup.rotation.y = 0;
+  carRig.add(centerStackGroup);
+  // 瀑布中控主骨架
+  const wfProfile = new THREE.Shape();
+  wfProfile.moveTo(-0.155, -0.280);
+  wfProfile.lineTo(-0.155,  0.065);
+  wfProfile.lineTo(-0.012,  0.065);
+  wfProfile.lineTo(-0.002,  0.015);
+  wfProfile.lineTo( 0.025, -0.140);
+  wfProfile.lineTo( 0.080, -0.258);
+  wfProfile.lineTo( 0.080, -0.280);
+  wfProfile.closePath();
+  const wfGeo = new THREE.ExtrudeGeometry(wfProfile, {
+    depth: 0.270, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3
+  });
+  wfGeo.rotateY(-Math.PI / 2);
+  wfGeo.translate(0.135, 0, 0);
+  centerStackGroup.add(new THREE.Mesh(wfGeo, dashLeather));
+  // 5.1 顶部悬浮微倾环抱宽屏车机
+  const scrMount = new THREE.Mesh(new THREE.BoxGeometry(0.142, 0.056, 0.058), pianoDark);
+  scrMount.position.set(0, 0.088, -0.042);
+  centerStackGroup.add(scrMount);
+  const scrGroup = new THREE.Group();
+  scrGroup.position.set(-0.004, 0.162, 0.010);
+  scrGroup.rotation.y = -0.16;
+  scrGroup.rotation.x = -0.06;
+  centerStackGroup.add(scrGroup);
+  const scrBezel = new THREE.Mesh(makeSquircleGeo(0.358, 0.172, 0.014, 0.010, 0.0025), brushedSilver);
+  scrBezel.position.z = -0.010;
+  const scrBody = new THREE.Mesh(makeSquircleGeo(0.352, 0.166, 0.012, 0.008, 0.0018), pianoDark);
+  scrBody.position.z = -0.006;
+  radioCanvas = document.createElement('canvas'); radioCanvas.width = 1024; radioCanvas.height = 512;
+  radioCtx = radioCanvas.getContext('2d');
+  radioTex = mkSharpScreenTex(radioCanvas);
+  radioFaceMat = mkSharpScreenMat(radioTex, -0.90);
+  const radioFace = new THREE.Mesh(new THREE.PlaneGeometry(0.346, 0.160), radioFaceMat);
+  radioFace.position.z = 0.0012;
+  radioFace.userData.action = 'radioScreen';
+  radioFaceMesh = radioFace;
+  scrGroup.add(scrBezel, scrBody, radioFace);
+  interactiveMeshes.push(radioFace);
+  // 5.2 屏幕下方：左右双 3D 叶片出风口 + 正中央红色实体双闪按钮
+  const ventPanel = new THREE.Group();
+  ventPanel.position.set(0, 0.040, 0.006);
+  ventPanel.rotation.x = -0.18;
+  centerStackGroup.add(ventPanel);
+  buildAirVent(ventPanel, -0.086, 0, 0, 0.108, 0.044);
+  buildAirVent(ventPanel,  0.086, 0, 0, 0.108, 0.044);
+  // 高锐度 256×128 POT 双闪警示按钮
+  const mkSharpBtnTex = (drawFn) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    drawFn(c.getContext('2d'), 256, 128);
+    return mkSharpScreenTex(c);
+  };
+  const hazardTex = mkSharpBtnTex((hg, w, h) => {
+    hg.fillStyle = '#06080d'; hg.fillRect(0, 0, w, h);
+    rRectPath(hg, 8, 8, w - 16, h - 16, 16);
+    hg.fillStyle = '#140c10'; hg.fill();
+    hg.strokeStyle = 'rgba(235, 86, 86, 0.35)'; hg.lineWidth = 3; hg.stroke();
+    // ISO 标准双层嵌套红色双闪三角形
+    hg.lineJoin = 'round'; hg.lineCap = 'round';
+    hg.shadowColor = 'rgba(255, 72, 72, 0.65)'; hg.shadowBlur = 10;
+    hg.strokeStyle = '#ff5c5c'; hg.lineWidth = 7;
+    hg.beginPath(); hg.moveTo(128, 22); hg.lineTo(84, 100); hg.lineTo(172, 100); hg.closePath(); hg.stroke();
+    hg.lineWidth = 5;
+    hg.beginPath(); hg.moveTo(128, 44); hg.lineTo(103, 88); hg.lineTo(153, 88); hg.closePath(); hg.stroke();
+  });
+  hazardBtnMat = new THREE.MeshBasicMaterial({ map: hazardTex, color: 0xc8c8c8, toneMapped: false, fog: false });
+  const hazardBtn = new THREE.Mesh(
+    new THREE.BoxGeometry(0.042, 0.028, 0.016),
+    [pianoDark, pianoDark, pianoDark, pianoDark, hazardBtnMat, pianoDark]
+  );
+  hazardBtn.position.set(0, 0, 0.004);
+  hazardBtn.userData.action = 'hazard';
+  ventPanel.add(hazardBtn);
+  interactiveMeshes.push(hazardBtn);
+  // 5.3 出风口下方：纯汽车标准符号高锐度 POT 微背光实体按键 + 双温区金属旋钮
+  const ctrlPanel = new THREE.Group();
+  ctrlPanel.position.set(0, -0.066, 0.026);
+  ctrlPanel.rotation.x = -0.18;
+  centerStackGroup.add(ctrlPanel);
+  const ctrlBack = new THREE.Mesh(makeSquircleGeo(0.296, 0.142, 0.014, 0.010, 0.003), pianoDark);
+  ctrlBack.position.z = -0.004;
+  ctrlPanel.add(ctrlBack);
+  const drawAutoSymbol = (ctx, sym, col) => {
+    ctx.save();
+    ctx.translate(128, 64);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 7;
+    if (sym === 'frontDefog') {
+      // ISO 实车前挡风玻璃强力除雾标准符号（扇形风挡 + 三条热浪箭头）
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-36, -16); ctx.quadraticCurveTo(0, -32, 36, -16);
+      ctx.lineTo(24, 16); ctx.quadraticCurveTo(0, 6, -24, 16); ctx.closePath(); ctx.stroke();
+      ctx.lineWidth = 4.5;
+      [-15, 0, 15].forEach(wx => {
+        ctx.beginPath(); ctx.moveTo(wx, 28); ctx.quadraticCurveTo(wx - 6, 12, wx, -2); ctx.quadraticCurveTo(wx + 6, -10, wx, -18); ctx.stroke();
+      });
+    } else if (sym === 'rearDefog') {
+      // ISO 实车后挡风电热丝除霜标准符号（矩形后窗 + 三条上升热浪）
+      ctx.lineWidth = 5.5;
+      rRectPath(ctx, -34, -20, 68, 36, 6); ctx.stroke();
+      ctx.lineWidth = 4.5;
+      [-16, 0, 16].forEach(wx => {
+        ctx.beginPath(); ctx.moveTo(wx, 28); ctx.quadraticCurveTo(wx - 6, 12, wx, -2); ctx.quadraticCurveTo(wx + 6, -10, wx, -22); ctx.stroke();
+      });
+    } else if (sym === 'recirc') {
+      // ISO 实车空调内/外循环标准符号（轿车轮廓 + 车内回流循环箭头）
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-40, 16); ctx.lineTo(-34, -2); ctx.lineTo(-14, -18); ctx.lineTo(18, -18); ctx.lineTo(36, 0); ctx.lineTo(42, 16);
+      ctx.stroke();
+      ctx.lineWidth = 4.8;
+      ctx.beginPath(); ctx.arc(2, 4, 11, -0.4, Math.PI * 1.15); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-12, 4); ctx.lineTo(-4, -3); ctx.lineTo(-3, 8); ctx.closePath(); ctx.fill();
+    } else if (sym === 'ac') {
+      // ISO 实车空调鼓风机标准四叶风扇符号
+      for (let k = 0; k < 4; k++) {
+        ctx.save();
+        ctx.rotate(k * Math.PI * 0.5 + 0.25);
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.bezierCurveTo(18, -28, 34, -18, 28, -4);
+        ctx.bezierCurveTo(22, 6, 8, 4, 0, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#0d1017';
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (sym === 'seatHeat') {
+      // ISO 实车座椅加热标准符号（侧面座椅轮廓 + 三条升温热浪）
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-24, -20); ctx.lineTo(-12, 16); ctx.lineTo(22, 16); ctx.stroke();
+      ctx.lineWidth = 4.2;
+      [-4, 10, 24].forEach(wx => {
+        ctx.beginPath(); ctx.moveTo(wx, 4); ctx.quadraticCurveTo(wx - 5, -6, wx, -14); ctx.quadraticCurveTo(wx + 5, -20, wx, -26); ctx.stroke();
+      });
+    } else if (sym === 'lock') {
+      // ISO 实车中控门锁挂锁标准符号
+      ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.arc(0, -10, 14, Math.PI, 0, false); ctx.lineTo(14, 0); ctx.moveTo(-14, -10); ctx.lineTo(-14, 0); ctx.stroke();
+      rRectPath(ctx, -23, -1, 46, 32, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 12, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, 23); ctx.stroke();
+    } else if (sym === 'autoHold') {
+      // ISO 实车 AUTO HOLD 自动驻车标准符号 ( A )
+      ctx.lineWidth = 5.8;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 31, -0.68, 0.68); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 31, Math.PI - 0.68, Math.PI + 0.68); ctx.stroke();
+      ctx.font = 'bold 31px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('A', 0, 2);
+    } else if (sym === 'aeb') {
+      // ISO 实车 AEB 主动防碰撞辅助标准符号
+      ctx.lineWidth = 5;
+      rRectPath(ctx, -34, -8, 42, 24, 6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-22, 18, 5, 0, Math.PI * 2); ctx.arc(-4, 18, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.arc(16, 4, 12, -0.7, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(18, 4, 21, -0.65, 0.65); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const mkFaceBtn = (bx, by, bz, bw, bh, bd, sym, action, accent = false) => {
+    const tex = mkSharpBtnTex((ctx, w, h) => {
+      ctx.fillStyle = '#06080d'; ctx.fillRect(0, 0, w, h);
+      rRectPath(ctx, 7, 7, w - 14, h - 14, 15);
+      ctx.fillStyle = '#0e1118'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.11)'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(w - 22, 10); ctx.stroke();
+      drawAutoSymbol(ctx, sym, accent ? '#7dd3b0' : '#ebd5ab');
+    });
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false });
+    SHARED.cabinBacklightMats.push(faceMat);
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(bw, bh, bd),
+      [pianoDark, pianoDark, pianoDark, pianoDark, faceMat, pianoDark]
+    );
+    m.position.set(bx, by, bz); m.userData.action = action;
+    ctrlPanel.add(m); interactiveMeshes.push(m);
+  };
+  // 第 1 行（匀称 3 键实车气候实体键，与第 3 行严格等宽对齐）：前挡除雾 / 后窗加热 / 内外循环
+  mkFaceBtn(-0.090,  0.048, 0.005, 0.082, 0.024, 0.012, 'frontDefog', 'frontDefog', false);
+  mkFaceBtn( 0.000,  0.048, 0.005, 0.082, 0.024, 0.012, 'rearDefog',  'rearDefog',  false);
+  mkFaceBtn( 0.090,  0.048, 0.005, 0.082, 0.024, 0.012, 'recirc',     'recirc',     false);
+  // 第 2 行：左金属旋钮=空调温度调节，右金属旋钮=音乐音量调节，中间=空调风量 + 座椅加热
+  [[-0.104, 'acTemp'], [0.104, 'musicVol']].forEach(([kx, kAct]) => {
+    const kRing = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0022, 8, 22), ambientWarmMat);
+    kRing.position.set(kx, 0.002, 0.006);
+    const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.018, 18), brushedSilver);
+    kBody.rotation.x = Math.PI / 2; kBody.position.set(kx, 0.002, 0.012);
+    kBody.userData.action = kAct;
+    ctrlPanel.add(kRing, kBody);
+    interactiveMeshes.push(kBody);
+  });
+  mkFaceBtn(-0.035, 0.002, 0.005, 0.060, 0.026, 0.012, 'ac',       'ac',       false);
+  mkFaceBtn( 0.035, 0.002, 0.005, 0.060, 0.026, 0.012, 'seatHeat', 'seatHeat', false);
+  // 第 3 行（全车唯一底盘/安防实体键）：全车门锁 / AUTO HOLD 自动驻车 / AEB 主动防碰撞
+  mkFaceBtn(-0.090, -0.044, 0.005, 0.082, 0.025, 0.012, 'lock',     'lock',      false);
+  mkFaceBtn( 0.000, -0.044, 0.005, 0.082, 0.025, 0.012, 'autoHold', 'autoHold',  false);
+  mkFaceBtn( 0.090, -0.044, 0.005, 0.082, 0.025, 0.012, 'aeb',      'aebToggle', false);

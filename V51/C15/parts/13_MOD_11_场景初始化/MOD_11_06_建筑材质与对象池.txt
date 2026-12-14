@@ -1,0 +1,154 @@
+  // 16 原型广东城市建筑：按需构建共享底商/上墙材质池 + 自发光 emissiveMap（保留 2B 已注册材质）
+  const shopMatPool = {};
+  const upperWallMatPool = {};
+  SHARED.shopMatPool = shopMatPool;
+  SHARED.upperWallMatPool = upperWallMatPool;
+  SHARED.bldgSpecMap = {};
+  SHARED.bldgTypeIdxMap = {};
+  if (!SHARED.emissiveMats) SHARED.emissiveMats = [];
+  BUILDING_TYPES.forEach((spec, idx) => {
+    SHARED.bldgSpecMap[spec.id] = spec;
+    SHARED.bldgTypeIdxMap[spec.id] = idx;
+    if (spec.shopVariants > 0) {
+      shopMatPool[spec.id] = [];
+      for (let v = 0; v < spec.shopVariants; v++) {
+        const stex = createShopfrontTexture(spec, v);
+        const emInt = spec.emitShopLight ? 0.62 : 0.24;
+        const m = SHADER_HOOKS.installBuildingWetShader(new THREE.MeshStandardMaterial({
+          map: stex,
+          emissive: 0xffe4be,
+          emissiveMap: stex,
+          emissiveIntensity: emInt,
+          roughness: 0.66,
+          metalness: 0.0,
+          envMapIntensity: P3_ON ? 0.80 : 0.68 // V50 P3 近景商铺立面精修（构建期三元）
+        }), 'shop', spec.shopMode || 0.0);
+        m.userData.baseEmissive = emInt;
+        SHARED.emissiveMats.push(m);
+        shopMatPool[spec.id].push(m);
+      }
+    }
+    if (spec.wallVariants > 0) {
+      upperWallMatPool[spec.id] = [];
+      for (let v = 0; v < spec.wallVariants; v++) {
+        const utex = createUpperTowerTexture(spec, v);
+        const isGlassTower = !!spec.isGlassTower;
+        const isCinemaPoster = (spec.id === 'old_cinema_clinic' && v === 0);
+        const wMode = isCinemaPoster ? 2.0 : (spec.wallMode || 0.0);
+        const emInt = (spec.id === 'shopping_mall') ? 0.66 : 0.50;
+        const m = SHADER_HOOKS.installBuildingWetShader(new THREE.MeshStandardMaterial({
+          map: utex,
+          emissive: isGlassTower ? 0xdbeafe : 0xffddb4,
+          emissiveMap: utex,
+          emissiveIntensity: emInt,
+          normalMap: isGlassTower ? null : wallNormalTex,
+          normalScale: new THREE.Vector2(0.16, 0.16),
+          roughness: isGlassTower ? 0.24 : 0.88,
+          metalness: isGlassTower ? 0.12 : 0.0,
+          envMapIntensity: isGlassTower ? 1.08 : 0.46
+        }), isGlassTower ? 'office' : 'wall', wMode);
+        m.userData.baseEmissive = emInt;
+        SHARED.emissiveMats.push(m);
+        upperWallMatPool[spec.id].push(m);
+      }
+    }
+    if (spec.emitShopLight) {
+      SHARED.underStripMats[spec.id] = new THREE.MeshBasicMaterial({ color: spec.glowHex });
+      SHARED.spillMats[spec.id] = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+        map: SHARED.shopSpillTex,
+        color: spec.glowHex,
+        transparent: true,
+        opacity: spec.id === 'gas_station' ? 0.28 : Math.min(0.26, 0.14 * (spec.shopInt || 1.5)),
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      }));
+      registerNightFadeMat(SHARED.underStripMats[spec.id], 'color');
+      registerNightFadeMat(SHARED.spillMats[spec.id], 'opacity');
+    }
+  });
+
+  // 广东特色外挂竖向灯箱招牌材质池
+  const vertSignMatPool = {};
+  const vertGlowMatPool = {};
+  const cinemaVertSignMat = new THREE.MeshBasicMaterial({
+    map: createVerticalSignTex('岭南影城', '#341022', '#fde68a', '#f43f5e')
+  });
+  registerNightFadeMat(cinemaVertSignMat, 'color');
+  const cinemaVertGlowMat = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+    map: SHARED.whiteGlowTex, color: 0xff9e7d, transparent: true, opacity: 0.09,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  }));
+  registerNightFadeMat(cinemaVertGlowMat, 'opacity');
+  BUILDING_TYPES.forEach(spec => {
+    if (spec.vertSign) {
+      const vs = spec.vertSign;
+      vertSignMatPool[spec.id] = new THREE.MeshBasicMaterial({
+        map: createVerticalSignTex(vs.text, vs.bg, vs.fg, vs.border)
+      });
+      registerNightFadeMat(vertSignMatPool[spec.id], 'color');
+      vertGlowMatPool[spec.id] = SHADER_HOOKS.installAdditiveFogFix(new THREE.MeshBasicMaterial({
+        map: SHARED.whiteGlowTex,
+        color: spec.glowHex,
+        transparent: true,
+        opacity: 0.085,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      }));
+      registerNightFadeMat(vertGlowMatPool[spec.id], 'opacity');
+    }
+  });
+
+  // 123 栋真实体型预建对象池（左右双侧绕 Y 旋转共享，未上场零 Draw Call）
+  const BLDG_TYPE_CNT = BUILDING_TYPES.length;
+  const BLDG_SLOT = 16.5;
+  const BLDG_SLOTS_PER_SIDE = 30;
+  const TIER_CODE_MAP = { A: 0, B: 1, C: 2, D: 3 };
+  const freeStacks = new Array(BLDG_TYPE_CNT);
+  const freeTop = new Int16Array(BLDG_TYPE_CNT);
+  const sampleIdx = new Int16Array(BLDG_TYPE_CNT);
+  const typeTierCode = new Int8Array(BLDG_TYPE_CNT);
+  const typeCooldown = new Int8Array(BLDG_TYPE_CNT);
+  const gasTypeIdx = SHARED.bldgTypeIdxMap.gas_station;
+
+  for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+    const spec = BUILDING_TYPES[t];
+    const cnt = spec.poolCount;
+    freeStacks[t] = new Int16Array(cnt);
+    freeTop[t] = 0;
+    sampleIdx[t] = -1;
+    typeTierCode[t] = TIER_CODE_MAP[spec.tier] | 0;
+    typeCooldown[t] = spec.cooldown | 0;
+    const sPool = shopMatPool[spec.id] || null;
+    const uPool = upperWallMatPool[spec.id] || null;
+    for (let k = 0; k < cnt; k++) {
+      let vIdx = k;
+      let sMat = null, wMat = null;
+      let vsMat = vertSignMatPool[spec.id] || null;
+      let vgMat = vertGlowMatPool[spec.id] || null;
+      if (spec.id === 'old_cinema_clinic') {
+        const isCin = (k < 3);
+        vIdx = isCin ? 0 : (1 + ((k - 3) % 2));
+        sMat = sPool[vIdx];
+        wMat = uPool[isCin ? 0 : 1];
+        if (isCin) { vsMat = cinemaVertSignMat; vgMat = cinemaVertGlowMat; }
+      } else {
+        if (sPool) sMat = sPool[k % sPool.length];
+        if (uPool) wMat = uPool[k % uPool.length];
+      }
+      const bg = createDetailedBuilding(sMat, wMat, spec, vsMat, vgMat, vIdx);
+      const poolIdx = buildingPool.length;
+      bg.userData.typeIdx = t;
+      bg.userData.poolIdx = poolIdx;
+      bg.userData.active = false;
+      bg.visible = false;
+      scene.add(bg);
+      buildingPool.push(bg);
+      if (k === 0) sampleIdx[t] = poolIdx;
+      freeStacks[t][freeTop[t]++] = poolIdx;
+    }
+  }
+

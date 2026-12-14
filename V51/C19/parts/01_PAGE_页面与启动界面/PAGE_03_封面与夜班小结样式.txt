@@ -1,0 +1,96 @@
+    /* 封面 & 夜班小结 */
+    .overlay {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(14, 18, 26, 0.72) 0%, rgba(5, 6, 9, 0.94) 100%);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px max(28px, env(safe-area-inset-right)) 20px max(28px, env(safe-area-inset-left));
+      text-align: center; transition: opacity 0.6s ease;
+    }
+    .overlay.hidden, #phone-picker-overlay.hidden { opacity: 0; pointer-events: none; }
+    .start-card {
+      position: relative; padding: 26px 42px 24px; border-radius: 18px;
+      background: linear-gradient(180deg, rgba(16, 19, 26, 0.78) 0%, rgba(9, 11, 16, 0.88) 100%);
+      border: 1px solid rgba(242, 211, 152, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex; flex-direction: column; align-items: center; max-width: 460px; width: 88vw;
+    }
+    .studio-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 9.5px; letter-spacing: 0.34em; color: var(--dim); margin-bottom: 12px; padding-left: 0.34em; }
+    .studio-tag { font-size: 10px; letter-spacing: 0.38em; color: var(--dim); margin-bottom: 8px; }
+    .title-main {
+      font-size: 42px; font-weight: 700; letter-spacing: 0.34em; padding-left: 0.34em; margin: 0;
+      background: linear-gradient(180deg, #ffffff 15%, #cfd6e3 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-shadow: 0 6px 26px rgba(242, 211, 152, 0.16);
+    }
+    .title-divider { width: 64px; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 211, 152, 0.55), transparent); margin: 12px 0 10px; }
+    .title-sub { font-size: 10.5px; letter-spacing: 0.42em; color: var(--warm); margin: 0 0 16px 0; padding-left: 0.42em; }
+    .poem-line { font-size: 12px; line-height: 1.85; color: rgba(236, 238, 242, 0.68); letter-spacing: 0.08em; margin-bottom: 20px; }
+    .btn-primary {
+      background: linear-gradient(180deg, #f5e6c8 0%, #e4c387 100%); color: #0b0d12;
+      border: none; border-radius: 10px; padding: 11px 38px; padding-left: calc(38px + 0.22em);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.22em;
+      box-shadow: 0 8px 24px rgba(242, 211, 152, 0.22); cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-primary:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.96); }
+    .load-bar-wrap { width: 240px; height: 4px; border-radius: 99px; background: rgba(236, 238, 242, 0.12); overflow: hidden; margin-top: 14px; transition: opacity 0.4s ease; }
+    .load-bar-wrap.done { opacity: 0; }
+    .load-bar-fill { width: 4%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e4c387 0%, #7dd3b0 100%); transition: width 0.25s ease; }
+
+
+    /* 启动页方案B · 深夜摆渡人（V35, 2026-12-09）全部限定 #start-overlay，不影响夜班小结 */
+    #start-overlay { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; text-align: left; }
+    #start-overlay::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: linear-gradient(to top, rgba(3,7,14,0.88) 0%, rgba(3,7,14,0.68) 22%, rgba(3,7,14,0.30) 48%, rgba(3,7,14,0) 68%),
+                  linear-gradient(to bottom, rgba(3,7,14,0.42) 0%, rgba(3,7,14,0) 18%); }
+    #start-overlay .start-card { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: auto 1fr; box-sizing: border-box;
+      width: auto; max-width: none; margin: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+      padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 26px)
+               calc(env(safe-area-inset-bottom, 0px) + 22px) calc(env(safe-area-inset-left, 0px) + 26px); }
+    #start-overlay .start-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #start-overlay .studio-badge { margin: 0; padding: 0; font-size: 11px; letter-spacing: 0.32em; color: rgba(238,228,206,0.78); white-space: nowrap; }
+    #start-overlay .start-clock { font-size: 13px; letter-spacing: 0.18em; color: var(--warm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #start-overlay .start-bottom { align-self: end; display: flex; align-items: flex-end; justify-content: space-between; gap: clamp(16px, 4vw, 48px); min-height: 0; }
+    #start-overlay .start-left { flex: 1 1 auto; min-width: 0; }
+    #start-overlay .start-right { flex: 0 0 auto; display: flex; flex-direction: column; gap: 9px; width: min(44vw, 300px); }
+    #start-overlay .title-main { font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif; font-weight: 700;
+      font-size: clamp(52px, min(15vw, 27vh), 132px); line-height: 0.98; letter-spacing: 0.06em; padding-left: 0; margin: 0;
+      background: linear-gradient(180deg, #ffffff 20%, #d8dee9 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 30px rgba(0,0,0,0.55)); }
+    #start-overlay .title-divider { width: 72px; height: 2px; margin: 14px 0 11px;
+      background: linear-gradient(90deg, #f2d398 0%, rgba(242,211,152,0.25) 70%, transparent 100%); box-shadow: 0 0 10px rgba(242,211,152,0.35); }
+    #start-overlay .title-sub { font-size: clamp(10px, 1.7vh, 13px); letter-spacing: 0.34em; padding-left: 0; margin: 0 0 10px; color: var(--warm); }
+    #start-overlay .poem-line { font-size: clamp(11px, 1.7vh, 13.5px); line-height: 1.8; letter-spacing: 0.06em; margin: 0; color: rgba(236,238,242,0.82); text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+    #start-overlay #btn-start { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 14px 18px; border-radius: 999px; font-size: clamp(13px, 2vh, 15.5px); letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #f7e0ab 0%, #e6b862 55%, #cf9a3c 100%); color: #241a09;
+      box-shadow: 0 12px 30px rgba(207,154,60,0.32), inset 0 1px 0 rgba(255,255,255,0.55);
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
+    #start-overlay #btn-start:disabled { filter: saturate(0.35) brightness(0.8); opacity: 0.62; box-shadow: none; }
+    #start-overlay #btn-start:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+    #start-overlay .load-bar-wrap { width: 100%; height: 4px; margin-top: 0; background: rgba(240,230,208,0.16); }
+    #start-overlay #load-hint { text-align: right; }
+    @media (max-height: 430px) {
+      #start-overlay .start-card { padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 18px)
+        calc(env(safe-area-inset-bottom, 0px) + 14px) calc(env(safe-area-inset-left, 0px) + 18px); }
+      #start-overlay .title-main { font-size: clamp(42px, min(13vw, 24vh), 88px); }
+      #start-overlay .title-divider { width: 54px; margin: 9px 0 8px; }
+      #start-overlay .title-sub { margin-bottom: 6px; letter-spacing: 0.26em; }
+      #start-overlay .poem-line { font-size: 11px; line-height: 1.6; }
+      #start-overlay .start-right { width: min(46vw, 260px); gap: 7px; }
+      #start-overlay #btn-start { padding: 11px 14px; }
+    }
+    @media (orientation: portrait) {
+      #start-overlay .start-bottom { flex-direction: column; align-items: stretch; gap: 20px; }
+      #start-overlay .start-right { width: 100%; }
+    }
+
+    .shift-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin: 14px 0 20px; }
+    .shift-stat { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+    .shift-stat .k { font-size: 9.5px; letter-spacing: 0.12em; color: var(--dim); }
+    .shift-stat .v { font-size: 16px; font-weight: 700; color: var(--warm); font-variant-numeric: tabular-nums; }
+    .shift-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 11px 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; cursor: pointer; }
+    .btn-ghost:active { transform: scale(0.96); background: rgba(255,255,255,0.14); }
+

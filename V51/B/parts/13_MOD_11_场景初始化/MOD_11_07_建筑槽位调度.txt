@@ -1,0 +1,265 @@
+  // 零 GC 有序槽位队列 + 分层冷却 + 双槽加油站两步预约调度器
+  const schedSlots = [new Array(BLDG_SLOTS_PER_SIDE), new Array(BLDG_SLOTS_PER_SIDE)];
+  for (let s = 0; s < 2; s++) {
+    for (let i = 0; i < BLDG_SLOTS_PER_SIDE; i++) {
+      schedSlots[s][i] = { z: 0, state: 0, bldgIdx: -1 };
+    }
+  }
+  const bldgSched = {
+    slotLen: BLDG_SLOT,
+    slotsPerSide: BLDG_SLOTS_PER_SIDE,
+    slots: schedSlots,
+    headIdx: new Int8Array(2),
+    tailZ: new Float64Array(2),
+    freeStacks,
+    freeTop,
+    sampleIdx,
+    recent: [new Int8Array(5).fill(-1), new Int8Array(5).fill(-1)],
+    recentTier: [new Int8Array(3).fill(-1), new Int8Array(3).fill(-1)],
+    pendingGas: new Int8Array(2),
+    forceLowOrOpen: new Int8Array(2),
+    candWeights: new Float32Array(BLDG_TYPE_CNT),
+    gasCd: 6,
+
+    popFree(t) {
+      const top = this.freeTop[t];
+      if (top <= 0) return -1;
+      const pickPos = Math.floor(VRAND() * top);
+      const stack = this.freeStacks[t];
+      const bi = stack[pickPos];
+      stack[pickPos] = stack[top - 1];
+      this.freeTop[t] = top - 1;
+      return bi;
+    },
+
+    pushFree(bi) {
+      const b = buildingPool[bi];
+      const t = b.userData.typeIdx;
+      b.visible = false;
+      b.userData.active = false;
+      this.freeStacks[t][this.freeTop[t]++] = bi;
+    },
+
+    pushRecent(s, tIdx, tierCode) {
+      const rec = this.recent[s];
+      rec[4] = rec[3]; rec[3] = rec[2]; rec[2] = rec[1]; rec[1] = rec[0]; rec[0] = tIdx;
+      const rt = this.recentTier[s];
+      rt[2] = rt[1]; rt[1] = rt[0]; rt[0] = tierCode;
+    },
+
+    isOnCooldown(s, tIdx, cd) {
+      if (cd <= 0) return false;
+      const rec = this.recent[s];
+      const lim = cd > 5 ? 5 : cd;
+      for (let i = 0; i < lim; i++) if (rec[i] === tIdx) return true;
+      return false;
+    },
+
+    refreshSameTypeVariant(b) {
+      const ud = b.userData;
+      if (ud.fixedCinema) return;
+      const id = ud.typeId;
+      if (ud.groundMesh && shopMatPool[id] && shopMatPool[id].length > 1) {
+        const sp = shopMatPool[id];
+        if (id === 'old_cinema_clinic') {
+          ud.groundMesh.material = sp[1 + ((VRAND() * (sp.length - 1)) | 0)];
+        } else {
+          ud.groundMesh.material = sp[(VRAND() * sp.length) | 0];
+        }
+      }
+      if (ud.upperMesh && upperWallMatPool[id] && upperWallMatPool[id].length > 1 && id !== 'old_cinema_clinic') {
+        const up = upperWallMatPool[id];
+        const newMat = up[(VRAND() * up.length) | 0];
+        ud.upperMesh.material = newMat;
+        if (ud.crownMesh) ud.crownMesh.material[1] = newMat;
+      }
+    },
+
+    placeBuilding(bi, side, centerZ) {
+      const b = buildingPool[bi];
+      const ud = b.userData;
+      ud.side = side;
+      b.rotation.y = side === 1 ? Math.PI : 0; // 刚体绕 Y 旋转复用，严禁负缩放翻转中文招牌
+      const frontEdge = Math.max(18.1, (ud.baseFrontEdge || 18.4) + ENV.distSetback);
+      b.position.set(side * (frontEdge + ud.bw * 0.5), 0, centerZ);
+      ud.active = true;
+      const baseFarCut = ENV.fogDensity >= 0.0040 ? -255 : -305;
+      const isDouble = ud.spanSlots > 1;
+      const bFarCut = isDouble ? (baseFarCut - 14) : baseFarCut;
+      const spanMargin = isDouble ? 18 : 0;
+      const bWz = STATE.carZ - centerZ;
+      b.visible = (centerZ > bFarCut) && !isInShelterZone(bWz, 22 + spanMargin) && !isInBridgeZone(bWz, 40 + spanMargin);
+    },
+
+    retireSlot(slotObj) {
+      if (slotObj.bldgIdx >= 0) {
+        this.pushFree(slotObj.bldgIdx);
+        slotObj.bldgIdx = -1;
+      }
+      slotObj.state = 0;
+    },
+
+    assignSlot(s, slotObj, allowGasStart) {
+      const side = s === 0 ? -1 : 1;
+      const dWeights = (ENV.district && ENV.district.bldgWeights) ? ENV.district.bldgWeights : DISTRICTS.oldtown.bldgWeights;
+      const rt = this.recentTier[s];
+      const lastTier = rt[0], prevTier = rt[1];
+
+      // 两步预约第 2 步：落地跨双槽加油站，精准居中跨越前一留空槽与当前远端槽
+      if (this.pendingGas[s] === 1) {
+        this.pendingGas[s] = 0;
+        const gIdx = this.popFree(gasTypeIdx);
+        if (gIdx >= 0) {
+          slotObj.state = 2;
+          slotObj.bldgIdx = gIdx;
+          this.placeBuilding(gIdx, side, slotObj.z + BLDG_SLOT * 0.5);
+          this.forceLowOrOpen[s] = 1; // 强制下一远端槽衔接低矮或留白，严禁夹在高层之间
+          this.gasCd = 14;
+          this.pushRecent(s, gasTypeIdx, 0);
+          return;
+        }
+      }
+
+      // 两步预约第 1 步：满足开阔街区权重 + 全局冷却 + 上一槽为低矮/留白时预约跨双槽加油站
+      const gasW = dWeights.gas_station || 0;
+      if (allowGasStart && gasW > 0 && this.gasCd <= 0 && this.freeTop[gasTypeIdx] > 0 &&
+          (lastTier === 0 || lastTier === 3)) {
+        if (VRAND() < Math.min(0.28, gasW * 0.028)) {
+          slotObj.state = 3; // 前置留空槽，等待下一槽合体落地
+          slotObj.bldgIdx = -1;
+          this.pendingGas[s] = 1;
+          this.gasCd = 14; // 预约瞬间锁定全局冷却，杜绝左右两侧交替回收时同时预约面对面加油站
+          return;
+        }
+      }
+
+      // 常规单槽加权抽签（零 GC 复用预分配 Float32Array）
+      const cw = this.candWeights;
+      const needLow = this.forceLowOrOpen[s] === 1;
+      let totalW = 0;
+      for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+        cw[t] = 0;
+        if (t === gasTypeIdx || this.freeTop[t] <= 0) continue;
+        const spec = BUILDING_TYPES[t];
+        let w = dWeights[spec.id] || 0;
+        if (w <= 0) continue;
+        const tc = typeTierCode[t];
+        if (needLow && tc !== 0 && tc !== 3) continue;
+        if (lastTier === 3 && tc === 3) continue; // 禁止连续两块留白紧邻
+        if (this.isOnCooldown(s, t, typeCooldown[t])) continue;
+        if (lastTier === 2 && prevTier === 2) {
+          if (tc === 0 || tc === 3) w *= 2.5;
+          else if (tc === 2) w *= 0.45;
+        }
+        cw[t] = w;
+        totalW += w;
+      }
+
+      // 池紧一级回退：放宽冷却至仅排除最近 1 栋同类
+      if (totalW <= 0) {
+        for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+          cw[t] = 0;
+          if (t === gasTypeIdx || this.freeTop[t] <= 0) continue;
+          const spec = BUILDING_TYPES[t];
+          let w = dWeights[spec.id] || 0;
+          if (w <= 0) continue;
+          const tc = typeTierCode[t];
+          if (needLow && tc !== 0 && tc !== 3) continue;
+          if (this.isOnCooldown(s, t, 1)) continue;
+          cw[t] = w;
+          totalW += w;
+        }
+      }
+
+      // 终极兜底：任意非加油站可用空闲建筑，100% 杜绝空槽
+      let chosenT = -1;
+      if (totalW > 0) {
+        let r = VRAND() * totalW;
+        for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+          if (cw[t] <= 0) continue;
+          r -= cw[t];
+          if (r <= 0) { chosenT = t; break; }
+        }
+        if (chosenT < 0) {
+          for (let t = BLDG_TYPE_CNT - 1; t >= 0; t--) if (cw[t] > 0) { chosenT = t; break; }
+        }
+      } else {
+        for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+          if (t !== gasTypeIdx && this.freeTop[t] > 0 && (dWeights[BUILDING_TYPES[t].id] || 0) > 0) {
+            chosenT = t; break;
+          }
+        }
+        if (chosenT < 0) {
+          for (let t = 0; t < BLDG_TYPE_CNT; t++) {
+            if (t !== gasTypeIdx && this.freeTop[t] > 0) { chosenT = t; break; }
+          }
+        }
+      }
+
+      if (chosenT >= 0) {
+        const bi = this.popFree(chosenT);
+        if (bi >= 0) {
+          const b = buildingPool[bi];
+          this.refreshSameTypeVariant(b);
+          slotObj.state = 1;
+          slotObj.bldgIdx = bi;
+          this.placeBuilding(bi, side, slotObj.z);
+          this.forceLowOrOpen[s] = 0;
+          if (this.gasCd > 0) this.gasCd--;
+          this.pushRecent(s, chosenT, typeTierCode[chosenT]);
+          return;
+        }
+      }
+      slotObj.state = 0;
+      slotObj.bldgIdx = -1;
+    },
+
+    initAll() {
+      for (let s = 0; s < 2; s++) {
+        const zOffset = s === 1 ? -8.0 : 0.0;
+        const arr = this.slots[s];
+        this.headIdx[s] = 0;
+        this.pendingGas[s] = 0;
+        this.forceLowOrOpen[s] = 0;
+        for (let i = 0; i < BLDG_SLOTS_PER_SIDE; i++) {
+          arr[i].z = 94.5 + zOffset - i * BLDG_SLOT;
+          arr[i].state = 0;
+          arr[i].bldgIdx = -1;
+          const allowGas = (i >= 2 && i < BLDG_SLOTS_PER_SIDE - 1);
+          this.assignSlot(s, arr[i], allowGas);
+        }
+        this.tailZ[s] = arr[BLDG_SLOTS_PER_SIDE - 1].z;
+      }
+    },
+
+    step(dz) {
+      for (let s = 0; s < 2; s++) {
+        const arr = this.slots[s];
+        this.tailZ[s] += dz;
+        for (let i = 0; i < BLDG_SLOTS_PER_SIDE; i++) {
+          const slot = arr[i];
+          slot.z += dz;
+          if (slot.bldgIdx >= 0) {
+            buildingPool[slot.bldgIdx].position.z += dz;
+          }
+        }
+        // 队头有序循环退役与远端补充（支持高速多槽连续跨步，零漂移零重叠）
+        let guard = 0;
+        while (guard < BLDG_SLOTS_PER_SIDE) {
+          const h = this.headIdx[s];
+          const headSlot = arr[h];
+          if (headSlot.z <= 102.0) break;
+          this.retireSlot(headSlot);
+          const newZ = this.tailZ[s] - BLDG_SLOT;
+          this.tailZ[s] = newZ;
+          headSlot.z = newZ;
+          this.assignSlot(s, headSlot, true);
+          this.headIdx[s] = (h + 1) % BLDG_SLOTS_PER_SIDE;
+          guard++;
+        }
+      }
+    }
+  };
+  SHARED.bldgSched = bldgSched;
+  bldgSched.initAll();
+

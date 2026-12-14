@@ -1,0 +1,212 @@
+/* 中控宽屏多区域触控映射 */
+function resolveRadioScreenAction(uv) {
+  if (!uv) return 'radio';
+  const x = uv.x * 768;
+  const y = (1.0 - uv.y) * 340;
+  // 1. 顶栏交互区：雨天天气快切 & HUD 抬头显示开关
+  if (y < 52) {
+    if (x >= 384 && x <= 516) return 'weatherCycle';
+    if (x >= 522 && x <= 654) return 'hudToggle';
+    return null;
+  }
+  // 2. 左半屏：数字座舱设定
+  if (x >= 12 && x <= 384) {
+    if (y >= 64 && y <= 156) return x < 200 ? 'ambient' : 'ambBright';
+    // y 158-250 保留布局空白，不再响应 mirrorDim 点击
+    if (y >= 252 && y <= 328) {
+      if (x < 138) return 'screenDim';
+      if (x < 258) return 'nightPanel';
+      return 'tripReset';
+    }
+    return null;
+  }
+  // 3. 右半屏：全车唯一车载音乐中心
+  if (x >= 392 && x <= 756) {
+    if (y >= 112 && y <= 158 && x >= 626 && x <= 748) return 'radioLoop';
+    if (y >= 252 && y <= 328) {
+      if (x < 482) return 'radioPrev';
+      if (x < 598) return 'radio';
+      if (x < 678) return 'radioNext';
+      return 'radioNext';
+    }
+    return 'radio';
+  }
+  return null;
+}
+
+/* 1024×512 高对比纯黑 OLED 零重复数字座舱中控大屏 */
+function updateRadioTexture(timeSec = 0) {
+  if (!radioCtx) return;
+  const g = radioCtx;
+  g.save();
+  g.scale(1024 / 768, 512 / 340);
+  const ambMode = STATE.ambientMode % AMBIENT_THEMES.length;
+  const isSport = STATE.sportMode;
+  const accent = isSport ? '#f87171' : (ambMode === 1 ? '#60a5fa' : (ambMode === 2 ? '#34d399' : (ambMode === 3 ? '#fb7185' : '#f5d08a')));
+  const flashAct = SCREEN_SYNC.radioFlashTimer > 0 ? SCREEN_SYNC.radioFlashAction : '';
+  const drawTileBox = (x, y, w, h, rad, active, actName, fillOn = '#152238', fillOff = '#0a1220') => {
+    const isHit = flashAct === actName;
+    rRectPath(g, x, y, w, h, rad);
+    g.fillStyle = isHit ? '#283d5e' : (active ? fillOn : fillOff);
+    g.fill();
+    g.strokeStyle = isHit ? '#ffffff' : (active ? 'rgba(220,236,255,0.44)' : 'rgba(255,255,255,0.14)');
+    g.lineWidth = isHit ? 3.0 : 2.0;
+    g.stroke();
+  };
+  g.fillStyle = '#03060c'; g.fillRect(0, 0, 768, 340);
+  // 1. 顶栏
+  g.fillStyle = '#0b1220'; g.fillRect(0, 0, 768, 52);
+  g.fillStyle = 'rgba(148,197,255,0.22)'; g.fillRect(0, 51, 768, 2);
+  const totMin = Math.floor(STATE.clockMins) % 1440;
+  const hh = String(Math.floor(totMin / 60)).padStart(2, '0');
+  const mm = String(totMin % 60).padStart(2, '0');
+  const wpRad = ENV.weatherPreset || WEATHER_PRESETS.moderate;
+  g.fillStyle = '#ffffff'; g.font = 'bold 22px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('LIGHTRAIN', 16, 26);
+  const acSummary = STATE.frontDefogOn ? '除雾强风' : (STATE.acMode === 0 ? '空调关' : `${STATE.acTemp}°C · ${STATE.acMode}挡`);
+  const heatStr = STATE.seatHeat > 0 ? ` · 暖座${STATE.seatHeat}` : '';
+  g.fillStyle = accent; g.font = 'bold 18px sans-serif';
+  g.fillText(`${acSummary}${heatStr}`, 144, 26);
+  // 顶栏可点胶囊 1：雨天天气快切
+  drawTileBox(388, 9, 126, 34, 17, true, 'weatherCycle', '#122640', '#122640');
+  g.fillStyle = '#bae6fd'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center';
+  g.fillText(`${wpRad.name} ${wpRad.tempC}°`, 451, 27);
+  // 顶栏可点胶囊 2：前挡 HUD 开关
+  drawTileBox(524, 9, 126, 34, 17, STATE.hudOn, 'hudToggle', '#14324a', '#0c1524');
+  g.fillStyle = STATE.hudOn ? '#e0f2fe' : '#64748b'; g.font = 'bold 18px sans-serif';
+  g.fillText(STATE.hudOn ? 'HUD 已开' : 'HUD 已关', 587, 27);
+  // 右侧时钟
+  g.textAlign = 'right'; g.fillStyle = '#ffffff'; g.font = 'bold 24px monospace';
+  g.fillText(`${hh}:${mm}`, 752, 27);
+  // 2. 左卡片：数字座舱设定
+  rRectPath(g, 14, 60, 368, 268, 16);
+  g.fillStyle = '#0a1220'; g.fill();
+  g.strokeStyle = 'rgba(190,215,250,0.24)'; g.lineWidth = 2; g.stroke();
+  const brightLbls = ['柔和低', '标准中', '明亮高'];
+  const ambOn = ambMode !== (AMBIENT_THEMES.length - 1);
+  const tiles = [
+    [22,  68, '氛围灯色', AMBIENT_THEMES[ambMode].name, ambOn, 'ambient'],
+    [204, 68, '氛围亮度', brightLbls[STATE.ambBright], ambOn, 'ambBright']
+  ];
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let i = 0; i < tiles.length; i++) {
+    const t = tiles[i];
+    drawTileBox(t[0], t[1], 172, 84, 13, t[4], t[5]);
+    g.fillStyle = t[4] ? '#93c5fd' : '#64748b'; g.font = 'bold 19px sans-serif';
+    g.fillText(t[2], t[0] + 14, t[1] + 25);
+    g.fillStyle = t[4] ? '#ffffff' : '#94a3b8'; g.font = 'bold 28px sans-serif';
+    g.fillText(t[3], t[0] + 14, t[1] + 58);
+  }
+  // 中排通栏：防眩目功能已移除，仅保留静态说明占位，避免中控布局重排
+  drawTileBox(22, 160, 354, 84, 13, false, '');
+  g.fillStyle = '#64748b'; g.font = 'bold 19px sans-serif';
+  g.fillText('内后视镜防眩目', 38, 187);
+  g.fillStyle = '#64748b'; g.font = 'bold 17px sans-serif';
+  g.fillText('已固定原厂标准反射亮度', 38, 221);
+  // 左下 3 键专属工具条：护眼暗屏 / 夜航仪表 / 小计清零
+  const quickBtns = [
+    [22,  STATE.screenDimOn ? '暗屏 已开' : '中控 护眼', STATE.screenDimOn, 'screenDim'],
+    [142, STATE.nightPanelOn ? '夜航 极简' : '仪表 全显', STATE.nightPanelOn, 'nightPanel'],
+    [262, '小计清零', false, 'tripReset']
+  ];
+  g.textAlign = 'center';
+  for (let i = 0; i < 3; i++) {
+    const q = quickBtns[i];
+    drawTileBox(q[0], 256, 114, 60, 12, q[2], q[3], '#162b3d', '#0b1424');
+    g.fillStyle = q[2] ? '#ffffff' : '#cbd5e1'; g.font = 'bold 21px sans-serif';
+    g.fillText(q[1], q[0] + 57, 287);
+  }
+  // 3. 右卡片：全车唯一车载音乐中心
+  const isOn = RADIO_PLAYER.power;
+  const track = RADIO_PLAYER.getCurrentTrack();
+  rRectPath(g, 394, 60, 360, 268, 16);
+  g.fillStyle = isOn ? '#0a1f1d' : '#0a1220'; g.fill();
+  g.strokeStyle = isOn ? accent : 'rgba(190,215,250,0.24)'; g.lineWidth = 2.2; g.stroke();
+  const volPct = Math.round(RADIO_PLAYER.volume * 100);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = isOn ? '#6ee7b7' : '#93c5fd'; g.font = 'bold 20px sans-serif';
+  g.fillText(isOn ? `● 音乐 · 音量${volPct}%` : `○ 音乐已关 · ${volPct}%`, 410, 86);
+  // 右上独立胶囊按钮：打开音乐 / 关闭音乐
+  drawTileBox(608, 68, 134, 36, 18, isOn, 'radio', '#14532d', '#1e3a5f');
+  g.textAlign = 'center';
+  g.fillStyle = '#ffffff'; g.font = 'bold 20px sans-serif';
+  g.fillText(isOn ? '关闭音乐' : '打开音乐', 675, 87);
+  // 曲目名称（无本地曲目且开机时自动切入深夜 FM 97.4 实时路况/天气电台字幕）+ 右侧循环徽标
+  const fmLive = isOn && !track;
+  g.textAlign = 'left';
+  g.fillStyle = !isOn ? '#cbd5e1' : (track ? '#ffffff' : '#7dd3b0');
+  g.font = 'bold 34px sans-serif';
+  let titleStr = '音乐已关闭';
+  if (isOn) {
+    if (track) {
+      const rawTitle = track.title || '本地音乐';
+      if (rawTitle.length > 7) {
+        const loopStr = rawTitle + '   ·   ';
+        const off = Math.floor(timeSec * 2.2) % loopStr.length;
+        titleStr = (loopStr.slice(off) + loopStr.slice(0, off)).slice(0, 7);
+      } else titleStr = rawTitle;
+    } else titleStr = 'FM 97.4 夜航';
+  }
+  g.fillText(titleStr, 410, 134, 212);
+  drawTileBox(632, 116, 110, 34, 17, RADIO_PLAYER.loopOne, 'radioLoop', '#163832', '#0d1829');
+  g.textAlign = 'center';
+  g.fillStyle = RADIO_PLAYER.loopOne ? '#6ee7b7' : '#94a3b8';
+  g.font = 'bold 17px sans-serif';
+  g.fillText(RADIO_PLAYER.loopOne ? '单曲循环' : '列表循环', 687, 134);
+  g.textAlign = 'left';
+  g.fillStyle = fmLive ? '#e2e8f0' : '#cbd5e1'; g.font = 'bold 19px sans-serif';
+  let subStr = '点击[打开音乐]播放';
+  if (isOn) {
+    if (track) {
+      subStr = `第 ${(RADIO_PLAYER.index % RADIO_PLAYER.tracks.length) + 1}/${RADIO_PLAYER.tracks.length} 首 · ${RADIO_PLAYER.playing ? '播放中' : '已暂停'}`;
+    } else {
+      const dName = ENV.district ? ENV.district.name : '主干道';
+      const wName = ENV.weatherPreset ? ENV.weatherPreset.name : '中雨';
+      const tC = ENV.weatherPreset ? ENV.weatherPreset.tempC : 18;
+      let roadTip = `${dName}路面湿滑请控速`;
+      const dTun = tunnelObj ? Math.round(tunnelObj.zone.startZ - STATE.carZ) : 99999;
+      const dBr  = bridgeObj ? Math.round(bridgeObj.zone.startZ - STATE.carZ) : 99999;
+      if (ENV.shelterFactor > 0.35 && tunnelObj) roadTip = `${tunnelObj.name}通行顺畅`;
+      else if (ENV.bridgeFactor > 0.35 && bridgeObj) roadTip = `${bridgeObj.name}跨海阵风明显`;
+      else if (dTun > 0 && dTun < 650) roadTip = `前方${dTun}m进入${tunnelObj.name}`;
+      else if (dBr > 0 && dBr < 650) roadTip = `前方${dBr}m驶上${bridgeObj.name}`;
+      else if (ENV.weatherId === 'storm') roadTip = '暴雨积水较深注意车距';
+      const fmRaw = `${dName} ${wName}${tC}°C · ${roadTip}   `;
+      const fmOff = Math.floor(timeSec * 2.6) % fmRaw.length;
+      subStr = (fmRaw.slice(fmOff) + fmRaw.slice(0, fmOff)).slice(0, 16);
+    }
+  }
+  g.fillText(subStr, 410, 172);
+  // 紧凑音乐动态频谱条 + 实时播放进度条与时长读数
+  for (let b = 0; b < 12; b++) {
+    const h = (isOn && RADIO_PLAYER.playing)
+      ? (7 + Math.abs(Math.sin(timeSec * (2.5 + b * 0.45) + b * 1.1)) * 24)
+      : (fmLive ? (6 + Math.abs(Math.sin(timeSec * (1.4 + b * 0.28) + b * 0.9)) * 12) : 6);
+    g.fillStyle = b % 2 === 0 ? accent : '#34d399';
+    g.fillRect(412 + b * 27, 222 - h, 18, h);
+  }
+  const prog = RADIO_PLAYER.getProgress();
+  const fmtMMSS = (sec) => {
+    const t = Math.max(0, Math.floor(sec || 0));
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  };
+  rRectPath(g, 412, 235, 206, 6, 3);
+  g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill();
+  if (prog.frac > 0.002) {
+    rRectPath(g, 412, 235, Math.max(6, 206 * prog.frac), 6, 3);
+    g.fillStyle = accent; g.fill();
+  }
+  g.textAlign = 'right'; g.fillStyle = '#cbd5e1'; g.font = 'bold 16px monospace';
+  g.fillText(prog.dur > 0 ? `${fmtMMSS(prog.cur)} / ${fmtMMSS(prog.dur)}` : '--:-- / --:--', 742, 238);
+  // 右下 3 个独立音乐控制按钮：上一首 / 打开或关闭音乐 / 下一首
+  g.textAlign = 'center';
+  drawTileBox(406, 256, 72, 60, 12, isOn && !!track, 'radioPrev', '#152c36', '#0c1626');
+  g.fillStyle = '#ffffff'; g.font = 'bold 24px sans-serif'; g.fillText('⏮', 442, 287);
+  drawTileBox(486, 256, 108, 60, 12, isOn, 'radio', '#14532d', '#1d4ed8');
+  g.fillStyle = '#ffffff'; g.font = 'bold 21px sans-serif'; g.fillText(isOn ? '关闭音乐' : '打开音乐', 540, 287);
+  drawTileBox(602, 256, 72, 60, 12, isOn && !!track, 'radioNext', '#152c36', '#0c1626');
+  g.fillStyle = '#ffffff'; g.font = 'bold 24px sans-serif'; g.fillText('⏭', 638, 287);
+  g.restore();
+  radioTex.needsUpdate = true;
+}
+

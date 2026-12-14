@@ -1,0 +1,167 @@
+  // 7. 人机工程标准位运动三辐方向盘
+  steeringWheelGroup = new THREE.Group();
+  steeringWheelGroup.position.set(-0.37, 0.810, -0.290);
+  steeringWheelGroup.rotation.x = -0.22;
+  carRig.add(steeringWheelGroup);
+  // 雕塑转向柱护罩 + 皮质伸缩防尘套（无缝衔接全液晶仪表下沿）
+  const colShroud = new THREE.Mesh(makeSquircleGeo(0.114, 0.094, 0.028, 0.26, 0.007), softTrim);
+  colShroud.position.set(-0.37, 0.782, -0.452); colShroud.rotation.x = -0.20;
+  const colBoot = new THREE.Mesh(makeSquircleGeo(0.130, 0.036, 0.012, 0.085, 0.004), dashLeather);
+  colBoot.position.set(-0.37, 0.822, -0.578); colBoot.rotation.x = -0.10;
+  carRig.add(colShroud, colBoot);
+  // 实车扁平渐扩流线转向柱双拨杆
+  const stalkHitMat = hitInvisibleMat;
+  const buildSculptStalk = (side, action) => {
+    const sg = new THREE.Group();
+    sg.position.set(-0.37 + side * 0.055, 0.810, -0.388);
+    sg.rotation.z = side * 0.14;
+    const rootBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.019, 0.024, 12), softTrim);
+    rootBoot.rotation.z = Math.PI / 2; rootBoot.position.x = side * 0.008;
+    const shaft = new THREE.Mesh(makeSquircleGeo(0.118, 0.013, 0.0055, 0.015, 0.002), pianoDark);
+    shaft.position.x = side * 0.072;
+    const tipBand = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.007, 14), satinChrome);
+    tipBand.rotation.z = Math.PI / 2; tipBand.position.x = side * 0.132;
+    const tipCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0098, 0.0108, 0.024, 14), pianoDark);
+    tipCap.rotation.z = Math.PI / 2; tipCap.position.x = side * 0.148;
+    const tipEnd = new THREE.Mesh(new THREE.SphereGeometry(0.0098, 12, 8), brushedSilver);
+    tipEnd.scale.set(0.45, 1.0, 1.0); tipEnd.position.x = side * 0.160;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.056, 0.056), stalkHitMat);
+    hit.position.x = side * 0.100;
+    [rootBoot, shaft, tipBand, tipCap, tipEnd, hit].forEach(o => { o.userData.action = action; sg.add(o); });
+    carRig.add(sg);
+    interactiveMeshes.push(shaft, tipCap, hit);
+    return sg;
+  };
+  const beamStalkGroup = buildSculptStalk(-1, 'beam');
+  const wiperStalkGroup = buildSculptStalk(1, 'wiper');
+  // 常规家用/行政轿车全圆形精雕三辐方向盘
+  const wheelTexSet = createWheelRimTextures();
+  const rimMat = cabMat(new THREE.MeshStandardMaterial({
+    map: wheelTexSet.mapTex, color: 0xa4acb8, roughness: 0.90, roughnessMap: wheelTexSet.roughTex, metalness: 0.0,
+    normalMap: wheelTexSet.normalTex, normalScale: new THREE.Vector2(0.56, 0.56), envMapIntensity: P0_ON ? 0.50 : 0.40
+  }));
+  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.149, 0.0156, 18, 64), rimMat);
+  steeringWheelGroup.add(wheelRim);
+  const spokeDarkMat = cabMat(new THREE.MeshStandardMaterial({
+    color: 0x1a1e26, roughness: 0.44, metalness: 0.36, envMapIntensity: 0.72
+  }));
+  const makeTaperSpoke = (w1, w2, len) => {
+    const sp = new THREE.Shape();
+    sp.moveTo(-w1 * 0.5, 0); sp.lineTo(w1 * 0.5, 0);
+    sp.lineTo(w2 * 0.5, len); sp.lineTo(-w2 * 0.5, len);
+    sp.closePath();
+    const g = new THREE.ExtrudeGeometry(sp, { depth: 0.011, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0025, bevelSegments: 2 });
+    g.translate(0, 0, -0.0055);
+    return g;
+  };
+  // 对称 3 点 / 9 点内敛深空灰水平辐条 + 6 点实心双肋哑光下辐条 + 克制暗缎铬细镶边
+  const hSpokeGeo = makeTaperSpoke(0.036, 0.025, 0.114);
+  const spokeL = new THREE.Mesh(hSpokeGeo, spokeDarkMat); spokeL.rotation.z = Math.PI / 2; spokeL.position.set(-0.034, -0.004, -0.005);
+  const spokeR = new THREE.Mesh(hSpokeGeo, spokeDarkMat); spokeR.rotation.z = -Math.PI / 2; spokeR.position.set(0.034, -0.004, -0.005);
+  const spokeBL = new THREE.Mesh(makeTaperSpoke(0.017, 0.012, 0.110), spokeDarkMat); spokeBL.rotation.z = Math.PI - 0.13; spokeBL.position.set(-0.014, -0.035, -0.005);
+  const spokeBR = new THREE.Mesh(makeTaperSpoke(0.017, 0.012, 0.110), spokeDarkMat); spokeBR.rotation.z = Math.PI + 0.13; spokeBR.position.set( 0.014, -0.035, -0.005);
+  const bottomAccent = new THREE.Mesh(makeSquircleGeo(0.036, 0.010, 0.004, 0.008, 0.0015), satinChrome);
+  bottomAccent.position.set(0, -0.132, 0.002);
+  // 左右横辐下沿极细暗缎铬高光倒角饰线（随车外路灯与仪表溢光划出细腻金属轮廓）
+  [-1, 1].forEach(s => {
+    const spTrim = new THREE.Mesh(makeSquircleGeo(0.068, 0.0038, 0.0016, 0.006, 0.001), satinChrome);
+    spTrim.position.set(s * 0.088, -0.0195, 0.0025);
+    steeringWheelGroup.add(spTrim);
+  });
+  steeringWheelGroup.add(spokeL, spokeR, spokeBL, spokeBR, bottomAccent);
+  // 家用车平整紧凑型多功能按键区
+  const mkWheelPodTex = (isCruise) => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0d1017'; g.fillRect(0, 0, 128, 64);
+    rRectPath(g, 4, 4, 120, 56, 10);
+    g.fillStyle = '#121620'; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = '#e5cfa4'; g.fillStyle = '#e5cfa4'; g.lineWidth = 3.5; g.lineCap = 'round';
+    if (isCruise) {
+      // ISO 定速巡航标准符号（速度弧 + 指针 + 外侧箭头）
+      g.beginPath(); g.arc(64, 38, 16, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      g.beginPath(); g.moveTo(64, 38); g.lineTo(74, 27); g.stroke();
+      g.beginPath(); g.moveTo(86, 16); g.lineTo(76, 22); g.stroke();
+    } else {
+      // 驾驶模式选择圆弧指针图标
+      g.beginPath(); g.arc(64, 38, 16, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+      g.beginPath(); g.moveTo(64, 38); g.lineTo(54, 26); g.stroke();
+      g.beginPath(); g.arc(64, 38, 3.2, 0, Math.PI * 2); g.fill();
+    }
+    return mkSharpScreenTex(c);
+  };
+  // 贴合横辐轮廓的内嵌圆角多功能按键壳 + 暗缎铬微滚轮
+  [-1, 1].forEach(side => {
+    const bx = side * 0.088;
+    const act = side === -1 ? 'cruise' : 'sportMode';
+    const podShell = new THREE.Mesh(makeSquircleGeo(0.044, 0.023, 0.006, 0.007, 0.0018), pianoDark);
+    podShell.position.set(bx, -0.004, 0.0025); podShell.userData.action = act;
+    const podTex = mkWheelPodTex(side === -1);
+    const podFaceMat = new THREE.MeshBasicMaterial({ map: podTex, toneMapped: false, fog: false });
+    SHARED.cabinBacklightMats.push(podFaceMat);
+    const podFace = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.018), podFaceMat);
+    podFace.position.set(bx - side * 0.002, -0.004, 0.0082); podFace.userData.action = act;
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.014, 12), satinChrome);
+    roller.position.set(bx + side * 0.0155, -0.004, 0.0068); roller.userData.action = act;
+    steeringWheelGroup.add(podShell, podFace, roller);
+    interactiveMeshes.push(podShell, podFace, roller);
+  });
+  // 微拱软包盾形/圆梯行政雕塑气囊盖
+  const hornGeo = (() => {
+    const rings = 8, segs = 32;
+    const pos = [], uv = [], idx = [];
+    const shieldRad = (ang) => {
+      const s = Math.sin(ang), c = Math.cos(ang);
+      // 上缘饱满圆润(r≈0.055)，左右微外扩衔接横辐，下缘柔和内收过渡到双肋下辐条
+      const sideBulge = 0.0045 * (c * c);
+      const botTaper  = s < 0 ? (-0.0045 * s * s * Math.abs(c)) : 0.0;
+      const topTrim   = s > 0 ? (-0.0015 * s * s) : 0.0;
+      return 0.0535 + sideBulge + botTaper + topTrim;
+    };
+    pos.push(0, 0, 0.0185); uv.push(0.5, 0.5);
+    for (let r = 1; r <= rings; r++) {
+      const t = r / rings;
+      const zOff = (t <= 0.72)
+        ? (0.0185 - 0.0075 * Math.pow(t / 0.72, 2.0))
+        : (0.0110 - 0.0170 * ((t - 0.72) / 0.28));
+      const scaleR = (t <= 0.72) ? (0.94 * (t / 0.72)) : (0.94 + 0.08 * ((t - 0.72) / 0.28));
+      for (let s = 0; s < segs; s++) {
+        const ang = (s / segs) * Math.PI * 2;
+        const R = shieldRad(ang) * scaleR;
+        const x = Math.cos(ang) * R, y = Math.sin(ang) * R;
+        pos.push(x, y, zOff);
+        uv.push(0.5 + (x / 0.12), 0.5 + (y / 0.12));
+      }
+    }
+    for (let s = 0; s < segs; s++) {
+      const sn = (s + 1) % segs;
+      idx.push(0, 1 + s, 1 + sn);
+    }
+    for (let r = 1; r < rings; r++) {
+      const base = 1 + (r - 1) * segs, next = base + segs;
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        idx.push(base + s, next + s, next + sn, base + s, next + sn, base + sn);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
+  const hornBase = new THREE.Mesh(hornGeo, dashLeather);
+  hornBase.position.set(0, -0.003, 0.001); hornBase.userData.action = 'horn';
+  const hornRing = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0019, 10, 32), satinChrome);
+  hornRing.position.set(0, -0.002, 0.0178); hornRing.userData.action = 'horn';
+  const wTex = mkTex(256, 256, wg => {
+    wg.fillStyle = '#151820'; wg.beginPath(); wg.arc(128, 128, 124, 0, Math.PI * 2); wg.fill();
+    wg.strokeStyle = 'rgba(182,192,206,0.58)'; wg.lineWidth = 6; wg.beginPath(); wg.arc(128, 128, 106, 0, Math.PI * 2); wg.stroke();
+    wg.fillStyle = '#d4dce8'; wg.font = 'bold 98px sans-serif'; wg.textAlign = 'center'; wg.textBaseline = 'middle'; wg.fillText('W', 128, 134);
+  });
+  const hornLogo = new THREE.Mesh(new THREE.CircleGeometry(0.034, 28), cabMat(new THREE.MeshStandardMaterial({ map: wTex, roughness: 0.42, metalness: 0.24, envMapIntensity: 0.65 })));
+  hornLogo.position.set(0, -0.002, 0.0196); hornLogo.userData.action = 'horn';
+  steeringWheelGroup.add(hornBase, hornRing, hornLogo);
+  interactiveMeshes.push(hornBase, hornRing, hornLogo);

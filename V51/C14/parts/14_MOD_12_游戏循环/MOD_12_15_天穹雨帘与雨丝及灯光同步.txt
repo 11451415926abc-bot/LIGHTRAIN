@@ -1,0 +1,133 @@
+  // 同步程序化雨夜低云天穹与中远景雨雾薄帘
+  if (skyCloudDome) {
+    if (!STATE.paused) SKY_SHADER_UNIFORMS.uCloudPhase.value += dt * ENV.cloudDrift;
+    skyCloudDome.visible = !deepSkyHide;
+    if (skyCloudDome.visible) {
+      skyCloudDome.position.x = STATE.carX;
+      SKY_SHADER_UNIFORMS.uSkyCol.value.setRGB(ENV.baseSkyR, ENV.baseSkyG, ENV.baseSkyB);
+      SKY_SHADER_UNIFORMS.uFogCol.value.setRGB(ENV.outFogR, ENV.outFogG, ENV.outFogB);
+      SKY_SHADER_UNIFORMS.uHorizonCol.value.setRGB(ENV.baseHorizonR, ENV.baseHorizonG, ENV.baseHorizonB);
+      SKY_SHADER_UNIFORMS.uCloudCover.value = ENV.cloudCover;
+      SKY_SHADER_UNIFORMS.uCloudDark.value  = ENV.cloudDark;
+      SKY_SHADER_UNIFORMS.uDawn.value       = ENV.dawnT;
+      SKY_SHADER_UNIFORMS.uLightning.value  = skyLightningPulse;
+      const horFogFade = Math.max(0.12, 1.0 - Math.max(0, ENV.fogDensity - 0.0032) * 120.0);
+      SKY_SHADER_UNIFORMS.uHorFade.value    = (ENV.baseHorizonOp + skyLightningPulse * 0.28) * horFogFade;
+      if (PILOT_NODE) syncSkyTSLUniforms(); // V51C1 批3a#16：天穹 TSL uniform 逐帧同步（零GC）
+    }
+  }
+  if (rainCurtainMesh) {
+    // 隧道内部由着色器逐像素精准挖空；距出口 208m 内平移雨帘至洞外出口（保持 scale=1 零 UV 拉伸！），出洞线性归零无缝衔接
+    const effCurtain = ENV.curtainAlpha * (deepInTunnel ? 0.0 : (tunExitCurtFade * tunInCurtFade));
+    rainCurtainMesh.visible = (!deepInTunnel || isGlassRoofTun) && effCurtain > 0.004;
+    if (rainCurtainMesh.visible) {
+      rainCurtainMesh.position.set(STATE.carX, 0, tunExitCurtZ);
+      CURTAIN_SHADER_UNIFORMS.uTime.value         = timeSec % (LEGACY_TIME ? 1000.0 : ANIM_WRAP); // V48.1
+      CURTAIN_SHADER_UNIFORMS.uCarZ.value         = ((STATE.carZ % CARZ_WRAP) + CARZ_WRAP) % CARZ_WRAP; // V49 CARZ_WRAP
+      CURTAIN_SHADER_UNIFORMS.uWindX.value        = windX;
+      CURTAIN_SHADER_UNIFORMS.uCurtainAlpha.value = effCurtain;
+      syncCurtainTSLUniforms(); // V51C1#19：TSL 节点 uniform 与原表双写同步（零GC；替代 V51B 降级 opacity 平板行）
+      CURTAIN_SHADER_UNIFORMS.uSkyCol.value.setRGB(ENV.outFogR, ENV.outFogG, ENV.outFogB);
+      CURTAIN_SHADER_UNIFORMS.uDawn.value         = ENV.dawnT;
+      CURTAIN_SHADER_UNIFORMS.uBridge.value       = ENV.bridgeFactor;
+      CURTAIN_SHADER_UNIFORMS.uLightning.value    = skyLightningPulse;
+      CURTAIN_SHADER_UNIFORMS.uTunStartRel.value  = tunnelObj ? (tunnelObj.zone.startZ - STATE.carZ) : 99999.0;
+      CURTAIN_SHADER_UNIFORMS.uTunEndRel.value    = tunnelObj ? (tunnelObj.zone.endZ - STATE.carZ) : -99999.0;
+    }
+  }
+  // 统一夜景材质压暗同步
+  if (Math.abs(ENV.nightFactor - ENV._lastNightFade) > 0.0005) {
+    ENV._lastNightFade = ENV.nightFactor;
+    const nf = ENV.nightFactor;
+    const colorScale = 0.25 + 0.75 * nf;
+    const emScale = 0.20 + 0.80 * nf;
+    if (SHARED.nightFadeMats) {
+      for (let i = 0; i < SHARED.nightFadeMats.length; i++) {
+        const item = SHARED.nightFadeMats[i];
+        if (item.mode === 'opacity') item.mat.opacity = item.baseOpacity * nf;
+        else item.mat.color.setRGB(item.baseR * colorScale, item.baseG * colorScale, item.baseB * colorScale);
+      }
+    }
+    if (SHARED.emissiveMats) {
+      for (let i = 0; i < SHARED.emissiveMats.length; i++) {
+        const m = SHARED.emissiveMats[i];
+        m.emissiveIntensity = (m.userData.baseEmissive || 0.4) * emScale;
+      }
+    }
+  }
+  // 同步 3D 羽化雨丝着色器实光与环境参数
+  RAIN_SHADER_UNIFORMS.uTime.value        = timeSec % (LEGACY_TIME ? 1000.0 : ANIM_WRAP); // V48.1
+  RAIN_SHADER_UNIFORMS.uCarZ.value        = ((STATE.carZ % CARZ_WRAP) + CARZ_WRAP) % CARZ_WRAP; // V49 CARZ_WRAP
+  RAIN_SHADER_UNIFORMS.uCarX.value        = STATE.carX;
+  RAIN_SHADER_UNIFORMS.uCarCos.value      = Math.cos(STATE.carYaw);
+  RAIN_SHADER_UNIFORMS.uCarSin.value      = Math.sin(STATE.carYaw);
+  RAIN_SHADER_UNIFORMS.uCarSpeedMps.value = mps;
+  RAIN_SHADER_UNIFORMS.uWindX.value       = windX;
+  RAIN_SHADER_UNIFORMS.uHeadlightOn.value = STATE.lightMode === 0 ? 0.0 : (STATE.lightMode === 1 ? 0.28 : 1.0);
+  RAIN_SHADER_UNIFORMS.uHighBeam.value    = (STATE.lightMode === 2 && STATE.highBeam) ? 1.0 : 0.0;
+  RAIN_SHADER_UNIFORMS.uAfsX.value        = STATE.afsOffsetX;
+  RAIN_SHADER_UNIFORMS.uDawn.value        = ENV.dawnT;
+  RAIN_SHADER_UNIFORMS.uLightning.value   = skyLightningPulse;
+  RAIN_SHADER_UNIFORMS.uTunStartRel.value = tunnelObj ? (tunnelObj.zone.startZ - STATE.carZ) : 99999.0;
+  RAIN_SHADER_UNIFORMS.uTunEndRel.value   = tunnelObj ? (tunnelObj.zone.endZ - STATE.carZ) : -99999.0;
+  RAIN_SHADER_UNIFORMS.uTunExitExt.value  = tunExitExt;
+  RAIN_SHADER_UNIFORMS.uRainVis.value     = ENV.rainVis;
+  RAIN_SHADER_UNIFORMS.uDropWidth.value   = ENV.dropWidth;
+  RAIN_SHADER_UNIFORMS.uDropSpeed.value   = ENV.dropSpeed;
+  RAIN_SHADER_UNIFORMS.uStreakScale.value = ENV.streakScale;
+  RAIN_SHADER_UNIFORMS.uBaseAlpha.value   = ENV.baseAlpha;
+  RAIN_SHADER_UNIFORMS.uLitAlpha.value    = ENV.litAlpha;
+  RAIN_SHADER_UNIFORMS.uSkyDark.value     = ENV.skyDark;
+  // 路灯嵌入式 LED 灯面与紧凑光学微辉光同步当前街区色温、四档室外雨雾湿度与破晓夜色衰减
+  const lampColorScale = 0.25 + 0.75 * ENV.nightFactor;
+  if (SHARED.lampBulbMat) SHARED.lampBulbMat.color.setRGB(ENV.distBulbR * lampColorScale, ENV.distBulbG * lampColorScale, ENV.distBulbB * lampColorScale);
+  if (SHARED.lampSpriteMat) {
+    SHARED.lampSpriteMat.color.setRGB(ENV.distLampR, ENV.distLampG, ENV.distLampB);
+    SHARED.lampSpriteMat.opacity = (0.20 + 0.17 * Math.min(1.55, ENV.weatherRain)) * ENV.nightFactor;
+  }
+  if (SHARED.npc) {
+    const npcLightFade = Math.max(sf * 0.85, 0.28 + 0.72 * ENV.nightFactor);
+    if (SHARED.npc.beamMat) SHARED.npc.beamMat.opacity = 0.065 * npcLightFade;
+    if (SHARED.npc.hlHaloMat) SHARED.npc.hlHaloMat.opacity = 0.66 * npcLightFade;
+  }
+  if (RAIN_SHADER_UNIFORMS.uLampCol.value) {
+    RAIN_SHADER_UNIFORMS.uLampCol.value.set(ENV.distLampR, ENV.distLampG, ENV.distLampB);
+  }
+  // 同向与对向 NPC 车尾水雾随四档雨势分级伸缩与增浓 + 干燥隧道内严格隐藏
+  const sprayTier = Math.max(0.25, Math.min(1.6, ENV.weatherRain));
+  const sprayPulse = (0.65 + sprayTier * 0.44) * (0.88 + Math.sin(timeSec * 14) * 0.12);
+  const sprayW = 0.78 + sprayTier * 0.24;
+  if (SHARED.npc && SHARED.npc.sprayMat) {
+    SHARED.npc.sprayMat.opacity = Math.min(0.175, 0.014 + 0.100 * sprayTier);
+  }
+  const tunSz = tunnelObj ? tunnelObj.zone.startZ : 1e9;
+  const tunEz = tunnelObj ? tunnelObj.zone.endZ : -1e9;
+  for (let sc of sameDirPool) {
+    if (sc.userData.sprays) {
+      const scWz = STATE.carZ - sc.position.z;
+      // 同向车(+Z行驶)：入洞后 10m 带水雾，此后干至出口 endZ 才恢复水雾，彻底杜绝洞内提前喷雾
+      const inDryTun = (scWz >= tunSz + 10 && scWz <= tunEz);
+      const showSp = !inDryTun && sc.userData.curSpeed > 2.5;
+      for (let sp of sc.userData.sprays) {
+        sp.visible = showSp;
+        if (showSp) sp.scale.set(sprayW, sprayPulse, 1);
+      }
+    }
+  }
+  for (let oc of oncomingPool) {
+    if (oc.userData.sprays) {
+      const ocWz = STATE.carZ - oc.position.z;
+      // 对向车(-Z行驶)：从 endZ 入洞带水雾 10m，此后干至 startZ 驶出才恢复水雾
+      const inDryTun = (ocWz >= tunSz && ocWz <= tunEz - 10);
+      const showSp = !inDryTun && oc.position.z > -160;
+      for (let sp of oc.userData.sprays) {
+        sp.visible = showSp;
+        if (showSp) sp.scale.set(sprayW, sprayPulse, 1);
+      }
+    }
+  }
+  // V51C1#9：加色雾消隐共享密度 uniform 帧内同步（构建期节点，帧内只写 .value 零GC）
+  if (SHARED._addFogD && scene.fog) SHARED._addFogD.value = scene.fog.density;
+  // stepAtmosphereAndLighting 结束
+}
+

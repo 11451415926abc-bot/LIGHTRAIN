@@ -1,0 +1,24 @@
+# Local rebuilds and private phone exports
+/dist/
+/build/
+/out/
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+*.log
+*.mp4
+*.webm
+*.mov
+*.zip
+*.har
+*.sqlite*
+*.local.*
+*.trace
+*.heapsnapshot
+**/LIGHTRAIN_*.json
+**/upload/
+**/saves/
+**/recordings/
+.DS_Store

@@ -1,0 +1,301 @@
+  // 物理光学羽化 3D 雨丝系统
+  // V51B试点降级：雨丝条纹GLSL→Points点近似（PILOT_NODE恒开；原实例化几何与着色器保留供阶段C恢复）
+  const rainGeo = PILOT_NODE ? new THREE.BufferGeometry() : new THREE.InstancedBufferGeometry();
+  if (!PILOT_NODE) {
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      -0.5, 0.0, 0.0,
+       0.5, 0.0, 0.0,
+      -0.5, 1.0, 0.0,
+       0.5, 1.0, 0.0
+    ]), 3));
+    rainGeo.setIndex([0, 1, 2, 2, 1, 3]);
+  }
+  rainPositions = new Float32Array(RAIN_COUNT * 3);
+  rainSpeeds = new Float32Array(RAIN_COUNT);
+  const rainParams = new Float32Array(RAIN_COUNT * 4);
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    // 65% 细腻雨丝 + 35% 饱满前景雨珠，按比例打散在所有前缀索引内
+    const isFuller = (i % 10) < 3;
+    const wScale = isFuller ? (0.98 + VRAND() * 0.28) : (0.68 + VRAND() * 0.30);
+    const spdFac = 0.72 + VRAND() * 0.56;
+    const lumFac = 0.68 + VRAND() * 0.48;
+    const phase  = VRAND() * 6.2831853;
+    const p4 = i * 4;
+    rainParams[p4]     = wScale;
+    rainParams[p4 + 1] = spdFac;
+    rainParams[p4 + 2] = lumFac;
+    rainParams[p4 + 3] = phase;
+    rainSpeeds[i] = 15.0 + 9.0 * spdFac;
+    resetRainDrop(i, true);
+  }
+  const dropPosAttr = PILOT_NODE ? new THREE.BufferAttribute(rainPositions, 3) : new THREE.InstancedBufferAttribute(rainPositions, 3);
+  dropPosAttr.setUsage(THREE.DynamicDrawUsage);
+  rainGeo.setAttribute(PILOT_NODE ? 'position' : 'aDropPos', dropPosAttr);
+  if (!PILOT_NODE) rainGeo.setAttribute('aDropParam', new THREE.InstancedBufferAttribute(rainParams, 4));
+  prevActiveRainDrops = Math.floor(RAIN_COUNT * ENV.dropCountFrac);
+  if (PILOT_NODE) rainGeo.setDrawRange(0, prevActiveRainDrops); else rainGeo.instanceCount = prevActiveRainDrops;
+  const rainMat = PILOT_NODE ? new THREE.PointsMaterial({
+    size: 0.06, color: 0x9fb6cc, transparent: true, opacity: 0.5,
+    depthWrite: false, sizeAttenuation: true, fog: true
+  }) : new THREE.ShaderMaterial({
+    uniforms: {
+      uTime:        RAIN_SHADER_UNIFORMS.uTime,
+      uCarZ:        RAIN_SHADER_UNIFORMS.uCarZ,
+      uCarX:        RAIN_SHADER_UNIFORMS.uCarX,
+      uCarCos:      RAIN_SHADER_UNIFORMS.uCarCos,
+      uCarSin:      RAIN_SHADER_UNIFORMS.uCarSin,
+      uCarSpeedMps: RAIN_SHADER_UNIFORMS.uCarSpeedMps,
+      uWindX:       RAIN_SHADER_UNIFORMS.uWindX,
+      uHeadlightOn: RAIN_SHADER_UNIFORMS.uHeadlightOn,
+      uHighBeam:    RAIN_SHADER_UNIFORMS.uHighBeam,
+      uAfsX:        RAIN_SHADER_UNIFORMS.uAfsX,
+      uDawn:        RAIN_SHADER_UNIFORMS.uDawn,
+      uLightning:   RAIN_SHADER_UNIFORMS.uLightning,
+      uTunStartRel:    RAIN_SHADER_UNIFORMS.uTunStartRel,
+      uTunEndRel:      RAIN_SHADER_UNIFORMS.uTunEndRel,
+      uTunExitExt:     RAIN_SHADER_UNIFORMS.uTunExitExt,
+      uBridgeStartRel: ROAD_SHADER_UNIFORMS.uBridgeStartRel,
+      uBridgeEndRel:   ROAD_SHADER_UNIFORMS.uBridgeEndRel,
+      uRainVis:     RAIN_SHADER_UNIFORMS.uRainVis,
+      uDropWidth:   RAIN_SHADER_UNIFORMS.uDropWidth,
+      uDropSpeed:   RAIN_SHADER_UNIFORMS.uDropSpeed,
+      uStreakScale: RAIN_SHADER_UNIFORMS.uStreakScale,
+      uBaseAlpha:   RAIN_SHADER_UNIFORMS.uBaseAlpha,
+      uLitAlpha:    RAIN_SHADER_UNIFORMS.uLitAlpha,
+      uSkyDark:     RAIN_SHADER_UNIFORMS.uSkyDark,
+      uLampCol:     (RAIN_SHADER_UNIFORMS.uLampCol.value = RAIN_SHADER_UNIFORMS.uLampCol.value || new THREE.Vector3(1.0, 0.76, 0.42), RAIN_SHADER_UNIFORMS.uLampCol),
+      uTunLightCol: (ROAD_SHADER_UNIFORMS.uTunLightCol.value = ROAD_SHADER_UNIFORMS.uTunLightCol.value || new THREE.Vector3(0.86, 0.91, 0.98), ROAD_SHADER_UNIFORMS.uTunLightCol),
+      uNpcHead0:    ROAD_SHADER_UNIFORMS.uNpcHead0,
+      uNpcHead1:    ROAD_SHADER_UNIFORMS.uNpcHead1,
+      uNpcTail0:    ROAD_SHADER_UNIFORMS.uNpcTail0,
+      uNpcTail1:    ROAD_SHADER_UNIFORMS.uNpcTail1
+    },
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    vertexShader: `
+attribute vec3 aDropPos;
+attribute vec4 aDropParam;
+uniform float uTime;
+uniform float uCarZ;
+uniform float uCarX;
+uniform float uCarCos;
+uniform float uCarSin;
+uniform float uCarSpeedMps;
+uniform float uWindX;
+uniform float uHeadlightOn;
+uniform float uHighBeam;
+uniform float uAfsX;
+uniform float uDawn;
+uniform float uLightning;
+uniform float uTunStartRel;
+uniform float uTunEndRel;
+uniform float uTunExitExt;
+uniform float uBridgeStartRel;
+uniform float uBridgeEndRel;
+uniform float uRainVis;
+uniform float uDropWidth;
+uniform float uDropSpeed;
+uniform float uStreakScale;
+uniform float uSkyDark;
+uniform vec3 uLampCol;
+uniform vec3 uTunLightCol;
+uniform vec4 uNpcHead0;
+uniform vec4 uNpcHead1;
+uniform vec4 uNpcTail0;
+uniform vec4 uNpcTail1;
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vEnergy;
+varying float vMask;
+float rnSq(float x) { return x * x; }
+float calcNpcHeadRain(vec3 p, vec4 carInfo) {
+  if (carInfo.w < 0.01) return 0.0;
+  float ahead = -p.z;
+  float dz = carInfo.y - ahead; // >0 表示位于对向车头灯正前方光锥内
+  if (dz < 0.0 || dz > 26.0) return 0.0;
+  float latW = 1.25 + dz * 0.15;
+  float lat = exp(-rnSq((p.x - carInfo.x) / latW));
+  float vert = smoothstep(-0.1, 0.3, p.y) * (1.0 - smoothstep(1.2, 2.7 + dz * 0.05, p.y));
+  float lon = smoothstep(0.0, 1.4, dz) * exp(-dz * 0.10);
+  return lat * vert * lon * carInfo.w;
+}
+
+float calcNpcTailRain(vec3 p, vec4 carInfo) {
+  if (carInfo.w < 0.01) return 0.0;
+  float ahead = -p.z;
+  float dz = carInfo.y - ahead; // >0 表示位于前方同向车尾灯后方雨幕
+  if (dz < 0.0 || dz > 12.0) return 0.0;
+  float lat = exp(-rnSq((p.x - carInfo.x) / 1.55));
+  float vert = smoothstep(-0.1, 0.25, p.y) * (1.0 - smoothstep(1.0, 2.2, p.y));
+  float lon = smoothstep(0.0, 1.0, dz) * exp(-dz * 0.22);
+  return lat * vert * lon * carInfo.z * carInfo.w;
+}
+
+float calcShelterMask(vec3 p) {
+  float ahead = -p.z;
+  float inLon = smoothstep(uTunStartRel - 1.2, uTunStartRel + 0.6, ahead)
+              * (1.0 - smoothstep(uTunEndRel - 0.6, uTunEndRel + 1.2, ahead));
+  float inBox = (1.0 - smoothstep(10.6, 11.8, abs(p.x))) * (1.0 - smoothstep(7.55, 8.15, p.y));
+  return 1.0 - inLon * inBox;
+}
+
+float calcCabinMask(vec3 p) {
+  float dx = p.x - uCarX;
+  float dz = p.z;
+  float lx =  dx * uCarCos - dz * uCarSin;
+  float lz =  dx * uCarSin + dz * uCarCos;
+  float inX = 1.0 - smoothstep(1.12, 1.42, abs(lx));
+  float inZ = smoothstep(-2.72, -2.35, lz) * (1.0 - smoothstep(2.15, 2.52, lz));
+  float inY = 1.0 - smoothstep(1.56, 1.88, p.y);
+  return 1.0 - inX * inZ * inY;
+}
+
+void main() {
+  vUv = vec2(position.x * 2.0, position.y); // x: -1..+1, y: 0(落点底尖)..1(上方拖尾)
+  float fallSpd = (15.0 + 9.0 * aDropParam.y) * uDropSpeed;
+  vec3 vel = vec3(uWindX * (0.88 + 0.24 * aDropParam.x), -fallSpd, uCarSpeedMps);
+  vec3 pHead = aDropPos;
+  vec3 vHead = (modelViewMatrix * vec4(pHead, 1.0)).xyz;
+  float rawCamDist = length(vHead);
+  // 远距视角（如隧道距出口 200m 望洞外）温和补偿拖尾长宽比，严防退化成早期粗短白棒，100% 保持细斜光学雨丝形态
+  float hiSpdT = smoothstep(32.0, 62.0, uCarSpeedMps); // 115..223 km/h 高速雨丝纤细与透光度自适配
+  float farStretch = 1.0 + smoothstep(38.0, 175.0, rawCamDist) * 1.15;
+  float shutter = ((0.024 + 0.011 * aDropParam.y) * uStreakScale * farStretch) / (1.0 + uCarSpeedMps * 0.0074);
+  vec3 pTail = pHead - vel * shutter;
+  vec3 pMid  = mix(pHead, pTail, 0.42);
+  // 视图空间中点一致面向相机展开，杜绝近处梯形畸变与直冲 NaN
+  vec3 vTail = (modelViewMatrix * vec4(pTail, 1.0)).xyz;
+  vec3 vMid  = 0.5 * (vHead + vTail);
+  vec3 vCenter = mix(vHead, vTail, position.y);
+  vec3 vSeg = vTail - vHead;
+  vec3 sideRaw = cross(vSeg, vMid);
+  float sideLen = length(sideRaw);
+  vec3 vSide = sideLen > 0.0001 ? (sideRaw / sideLen) : vec3(1.0, 0.0, 0.0);
+  float camDist = length(vMid);
+  // 近中景稳定 2.2..3.6px 柔化丝带，42m 以上压抑宽度膨胀（~1.6px 细丝），彻底消灭洞口粗白条
+  float effDistW = min(camDist, 42.0) + max(0.0, camDist - 42.0) * 0.40;
+  float halfW = (0.0056 + effDistW * 0.00138) * aDropParam.x * uDropWidth * mix(1.0, 0.72, hiSpdT);
+  vec3 vFinal = vCenter + vSide * (position.x * 2.0 * halfW);
+  gl_Position = projectionMatrix * vec4(vFinal, 1.0);
+  // 1. 暗夜天光基础显色
+  float shimmer = 0.85 + 0.15 * sin(uTime * 11.0 + aDropParam.w + pHead.y * 1.4);
+  float skyBase = (0.14 + uDawn * 0.24 + uLightning * 0.65) * (0.72 + 0.28 * uSkyDark) * aDropParam.z * shimmer;
+  vec3 baseCol = mix(vec3(0.54, 0.66, 0.84), vec3(0.78, 0.86, 0.96), uDawn);
+  baseCol = mix(baseCol, vec3(0.88, 0.94, 1.0), clamp(uLightning * 1.25, 0.0, 1.0));
+  vec3 litCol = baseCol * skyBase;
+  float litEnergy = skyBase;
+  // 2. 自车双前大灯光锥实光照明
+  if (uHeadlightOn > 0.01) {
+    float dxC = pMid.x - uCarX;
+    float dzC = pMid.z;
+    float lxC =  dxC * uCarCos - dzC * uCarSin;
+    float lzC =  dxC * uCarSin + dzC * uCarCos;
+    float aheadC = -lzC;
+    if (aheadC > 1.5 && aheadC < 86.0) {
+      float afsShift = uAfsX * min(1.0, aheadC / 38.0);
+      float latW = 1.05 + aheadC * (0.18 + 0.05 * uHighBeam);
+      float latL = exp(-rnSq((lxC - (-0.70 + afsShift)) / latW));
+      float latR = exp(-rnSq((lxC - ( 0.70 + afsShift)) / latW));
+      float yCut = (1.58 + 0.65 * uHighBeam) + aheadC * (0.048 + 0.092 * uHighBeam);
+      float vEnv = smoothstep(-0.08, 0.34, pMid.y) * (1.0 - smoothstep(yCut * 0.56, yCut, pMid.y));
+      float lonEnv = smoothstep(1.5, 4.0, aheadC) * exp(-aheadC / (18.5 + 20.0 * uHighBeam));
+      float hlHit = max(latL, latR) * vEnv * lonEnv * uHeadlightOn * (1.05 + 0.62 * uHighBeam) * aDropParam.z;
+      litCol += vec3(1.0, 0.92, 0.78) * (hlHit * 1.08);
+      litEnergy += hlHit * 0.96;
+    }
+  }
+  // 3. 逐雨滴城区/跨海大桥精确分界
+  float dFromBrIn = (-pMid.z) - uBridgeStartRel;
+  float pxBr = smoothstep(-3.0, 4.0, dFromBrIn) * smoothstep(-3.0, 4.0, uBridgeEndRel - (-pMid.z));
+  float cityMask = (1.0 - pxBr) * (1.0 - uDawn * 0.64);
+  if (cityMask > 0.02) {
+    float wz = uCarZ - pMid.z;
+    float lc0 = 0.5 + 0.5 * cos(wz * (6.2831853 / 64.0)); float lc2 = lc0 * lc0; float lc4 = lc2 * lc2; float lLon = lc4 * lc4;
+    float rc0 = 0.5 + 0.5 * cos((wz - 32.0) * (6.2831853 / 64.0)); float rc2 = rc0 * rc0; float rc4 = rc2 * rc2; float rLon = rc4 * rc4;
+    float coneR = 2.05 + max(0.0, 7.8 - pMid.y) * 0.42;
+    float lLat = exp(-rnSq((pMid.x + 5.85) / coneR));
+    float rLat = exp(-rnSq((pMid.x - 5.85) / coneR));
+    float lVert = (1.0 - smoothstep(7.4, 9.2, pMid.y)) * (0.34 + 0.66 * exp(-max(0.0, 7.8 - pMid.y) * 0.20));
+    float lampHit = (lLon * lLat + rLon * rLat) * lVert * cityMask * aDropParam.z;
+    litCol += uLampCol * (lampHit * 1.22);
+    litEnergy += lampHit * 1.04;
+  }
+  // 4. 跨海大桥 32.5m 真实海鸥翼暖白灯锥周期 + 海雾银白护栏柔光照明
+  if (pxBr > 0.02) {
+    float bc0 = 0.5 + 0.5 * cos((dFromBrIn - 16.25) * (6.2831853 / 32.5)); float bc2 = bc0 * bc0; float brLon = bc2 * bc2 * bc2;
+    float brConeR = 2.25 + max(0.0, 8.1 - pMid.y) * 0.40;
+    float brLat = exp(-rnSq((abs(pMid.x) - 6.25) / brConeR));
+    float brVert = (1.0 - smoothstep(7.6, 9.4, pMid.y)) * (0.32 + 0.68 * exp(-max(0.0, 8.0 - pMid.y) * 0.18));
+    float brLampHit = (0.14 + 0.86 * brLon) * brLat * brVert * aDropParam.z;
+    float brEdge = exp(-rnSq((abs(pMid.x) - 8.1) / 2.6)) * (1.0 - smoothstep(1.2, 4.8, pMid.y)) * aDropParam.z;
+    float brFade = pxBr * (1.0 - uDawn * 0.58);
+    litCol += (vec3(0.76, 0.86, 0.96) * brEdge * 0.36 + vec3(0.96, 0.91, 0.80) * brLampHit * 0.95) * brFade;
+    litEnergy += (brEdge * 0.36 + brLampHit * 0.86) * brFade;
+  }
+  // 5. 对向来车头灯冰白光束 & 前方刹车红尾灯柔光照明
+  float npcH = calcNpcHeadRain(pMid, uNpcHead0) + calcNpcHeadRain(pMid, uNpcHead1);
+  if (npcH > 0.005) {
+    litCol += vec3(0.86, 0.94, 1.0) * (npcH * 0.88);
+    litEnergy += npcH * 0.80;
+  }
+  float npcT = calcNpcTailRain(pMid, uNpcTail0) + calcNpcTailRain(pMid, uNpcTail1);
+  if (npcT > 0.005) {
+    litCol += vec3(1.0, 0.22, 0.14) * (npcT * 0.72);
+    litEnergy += npcT * 0.64;
+  }
+  // 5.5 隧道出口克制柔和溢光
+  if (uTunExitExt > 0.01 && uTunEndRel > -6.0 && uTunEndRel < 245.0) {
+    float dOut = (-pMid.z) - uTunEndRel;
+    if (dOut > 0.2 && dOut < 22.0) {
+      float exitLon  = smoothstep(0.2, 3.0, dOut) * exp(-dOut * 0.11);
+      float exitLat  = exp(-rnSq(pMid.x / 10.5));
+      float exitVert = smoothstep(0.0, 0.5, pMid.y) * (1.0 - smoothstep(6.8, 10.2, pMid.y));
+      float exitGlow = exitLon * exitLat * exitVert * uTunExitExt * aDropParam.z;
+      litCol += mix(uTunLightCol, uLampCol, 0.34) * (exitGlow * 0.38);
+      litEnergy += exitGlow * 0.32;
+    }
+  }
+  // 6. 零穿模遮蔽：车厢内外 + 近镜头柔隐 + 隧道内外 + 触地消隐 + 精准 200m 出洞自然景深渐现包络
+  float cabVis = min(calcCabinMask(pHead), calcCabinMask(pTail));
+  float tunVis = min(calcShelterMask(pHead), calcShelterMask(pTail));
+  float nearVis = smoothstep(1.45, 2.60, camDist);
+  float groundVis = smoothstep(-0.06, 0.28, pHead.y);
+  float farK   = 0.00046 * (1.0 - 0.94 * uTunExitExt);
+  float farVis = exp(-camDist * camDist * farK) * (1.0 - smoothstep(35.0 + 195.0 * uTunExitExt, 48.0 + 225.0 * uTunExitExt, camDist));
+  float distSoft = mix(1.0, 0.72, smoothstep(48.0, 190.0, camDist));
+  float hiSpdAlpha = mix(1.0, 0.72, hiSpdT);
+  vColor = litCol * mix(1.0, 0.84, hiSpdT);
+  vEnergy = litEnergy * mix(1.0, 0.86, hiSpdT);
+  vMask = cabVis * tunVis * nearVis * groundVis * farVis * distSoft * uRainVis * hiSpdAlpha;
+}
+`,
+    fragmentShader: `
+uniform float uBaseAlpha;
+uniform float uLitAlpha;
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vEnergy;
+varying float vMask;
+void main() {
+  if (vMask < 0.004) discard;
+  // 横向柔滑羽化（指数 1.55 兼顾边缘细腻无锯齿与手机屏稳定着色）+ 纵向水珠微亮头与渐隐拖尾
+  float sideFade = pow(max(0.0, 1.0 - abs(vUv.x)), 1.55);
+  float lenFade  = smoothstep(0.0, 0.13, vUv.y) * pow(max(0.0, 1.0 - vUv.y), 1.38);
+  float dTip = (vUv.y - 0.16) / 0.12;
+  float tipGlint = exp(-(dTip * dTip)) * 0.32;
+  float shape = sideFade * (lenFade + sideFade * tipGlint);
+  if (shape < 0.006) discard;
+  vec3 hue = vColor / max(0.001, vEnergy);
+  vec3 finalRgb = clamp(hue * (0.68 + 0.32 * min(1.0, vEnergy)), 0.0, 1.0);
+  float finalAlpha = clamp((uBaseAlpha + min(1.25, vEnergy) * uLitAlpha) * shape * vMask, 0.0, 0.62);
+  gl_FragColor = vec4(finalRgb, finalAlpha);
+}
+`
+  });
+  rainPoints = PILOT_NODE ? new THREE.Points(rainGeo, rainMat) : new THREE.Mesh(rainGeo, rainMat); // V51B试点降级：条纹→点（登记）
+  rainPoints.frustumCulled = false; // 严禁视锥剔除，确保 360° 环视雨幕始终完整
+  rainPoints.renderOrder = 2;       // 严格位于雨雾帘(1)之后、车窗玻璃(8)之前
+  scene.add(rainPoints);

@@ -1,0 +1,182 @@
+// 4/4：座舱氛围灯呼吸、3D 玻璃雨珠步进、着色器同步与四屏/HUD 错帧刷新
+function stepCabinAndScreens(dt, timeSec) {
+  // 主动安全制动氛围灯微红呼吸联动
+  if (STATE.started && !STATE.paused) {
+    const ambIdx = STATE.ambientMode % AMBIENT_THEMES.length;
+    const ambOff = (ambIdx === AMBIENT_THEMES.length - 1) && !STATE.sportMode;
+    const wantBrakePulse = (!ambOff && STATE.speed > 18 && (INPUT.brake || STATE.aebBrakePedal > 0.38)) ? Math.max(INPUT.brake ? 1.0 : 0.0, Math.min(1.0, STATE.aebBrakePedal)) : 0.0;
+    const prevPulse = STATE.brakeAmbPulse;
+    STATE.brakeAmbPulse += (wantBrakePulse - STATE.brakeAmbPulse) * Math.min(1, dt * 8.0);
+    if (wantBrakePulse === 0 && STATE.brakeAmbPulse < 0.004) STATE.brakeAmbPulse = 0.0;
+    if (STATE.brakeAmbPulse !== prevPulse && ambientWarmMat) {
+      if (STATE.brakeAmbPulse === 0.0 || ambOff) {
+        STATE.brakeAmbPulse = 0.0;
+        applyCabinLighting();
+      } else {
+        const th = AMBIENT_THEMES[ambIdx];
+        const baseHex = STATE.sportMode ? 0xf87171 : th.hex;
+        const p = STATE.brakeAmbPulse;
+        const r0 = ((baseHex >> 16) & 255) / 255, g0 = ((baseHex >> 8) & 255) / 255, b0 = (baseHex & 255) / 255;
+        const ur = r0 + (0.96 - r0) * p, ug = g0 + (0.26 - g0) * p, ub = b0 + (0.26 - b0) * p;
+        const wMul = STATE.ambBright === 0 ? 0.65 : (STATE.ambBright === 2 ? 1.18 : 1.0);
+        ambientWarmMat.color.setRGB(ur * wMul, ug * wMul, ub * wMul);
+        if (ambientSpillMat) ambientSpillMat.color.setRGB(ur, ug, ub);
+        if (footwellGlowMat) footwellGlowMat.color.setRGB(ur, ug, ub);
+        CABIN_SHADER_UNIFORMS.uAmbR.value = ur;
+        CABIN_SHADER_UNIFORMS.uAmbG.value = ug;
+        CABIN_SHADER_UNIFORMS.uAmbB.value = ub;
+      }
+    }
+  }
+  // 高帧独立液晶仪表 + 错帧辅屏调度器
+  if (!STATE.paused) {
+    const clockMin = Math.floor(STATE.clockMins) % 1440;
+    SCREEN_SYNC.clusterAccum += dt;
+    SCREEN_SYNC.hudAccum += dt;
+    SCREEN_SYNC.slotAccum += dt;
+    SCREEN_SYNC.phoneAccum += dt;
+    SCREEN_SYNC.radioPlayAccum += dt;
+    if (SCREEN_SYNC.radioFlashTimer > 0) {
+      SCREEN_SYNC.radioFlashTimer -= dt;
+      if (SCREEN_SYNC.radioFlashTimer <= 0) {
+        SCREEN_SYNC.radioFlashTimer = 0;
+        SCREEN_SYNC.radioFlashAction = '';
+        SCREEN_SYNC.fRadio = true;
+      }
+    }
+    // 1. 主驾全液晶仪表盘独立流畅通道
+    if (SCREEN_SYNC.fCluster || SCREEN_SYNC.clusterAccum >= 0.033) {
+      const cEnvBit = ENV.shelterFactor > 0.35 ? 1 : (ENV.bridgeFactor > 0.35 ? 2 : 0);
+      const cWIdx = ENV.weatherId === 'drizzle' ? 0 : (ENV.weatherId === 'moderate' ? 1 : (ENV.weatherId === 'heavy' ? 2 : 3));
+      const cKeyA = ((STATE.turnSignal + 2) & 7)
+        | (STATE.blinkerOn ? 8 : 0)
+        | (STATE.handbrakeOn ? 16 : 0)
+        | (INPUT.brake ? 32 : 0)
+        | (STATE.cruiseOn ? 64 : 0)
+        | (STATE.sportMode ? 128 : 0)
+        | ((STATE.lightMode & 3) << 8)
+        | (STATE.highBeam ? 1024 : 0)
+        | ((STATE.wiperMode & 3) << 11)
+        | ((STATE.ambientMode & 7) << 13)
+        | ((Math.round(STATE.speed) & 511) << 16)
+        | ((STATE.currentGear & 7) << 25)
+        | ((cEnvBit & 3) << 28);
+      const cKeyB = (clockMin & 2047)
+        | ((Math.round(STATE.rpm * 0.04) & 511) << 11)
+        | ((cWIdx & 3) << 20)
+        | (STATE.autoHoldOn ? (1 << 22) : 0)
+        | (STATE.autoHoldActive ? (1 << 23) : 0)
+        | (STATE.nightPanelOn ? (1 << 24) : 0)
+        | (STATE.aebOn ? (1 << 25) : 0)
+        | (((Math.round(STATE.steerInput * 8) + 16) & 31) << 26);
+      const cKeyC = (Math.round(STATE.coolantTemp) & 255)
+        | ((Math.round(STATE.fuelPct) & 127) << 8)
+        | ((STATE.cruiseTarget & 255) << 15)
+        | ((STATE.aebLevel & 3) << 23);
+      if (SCREEN_SYNC.fCluster || STATE.speed > 0.5 || cKeyA !== SCREEN_SYNC.clusterKeyA || cKeyB !== SCREEN_SYNC.clusterKeyB || cKeyC !== SCREEN_SYNC.clusterKeyC) {
+        SCREEN_SYNC.clusterAccum = 0;
+        SCREEN_SYNC.clusterKeyA = cKeyA;
+        SCREEN_SYNC.clusterKeyB = cKeyB;
+        SCREEN_SYNC.clusterKeyC = cKeyC;
+        SCREEN_SYNC.fCluster = false;
+        updateClusterTexture();
+      }
+    }
+    // 2. 前挡风抬头显示 HUD 独立流畅通道
+    if (STATE.hudOn && (SCREEN_SYNC.fHud || SCREEN_SYNC.hudAccum >= 0.032)) {
+      const hEnvBit = ENV.shelterFactor > 0.35 ? 1 : (ENV.bridgeFactor > 0.35 ? 2 : 0);
+      const hWIdx = ENV.weatherId === 'drizzle' ? 0 : (ENV.weatherId === 'moderate' ? 1 : (ENV.weatherId === 'heavy' ? 2 : 3));
+      const hDIdx = DISTRICT_ORDER.indexOf(ENV.districtId) & 3;
+      const hMisBit = STATE.mission === 'pickup' ? 1 : (STATE.mission === 'carrying' ? 2 : 0);
+      const hSt = stationPool[STATE.activeStationIdx];
+      const hDist = (hSt && (hMisBit === 1 || hMisBit === 2)) ? Math.max(0, Math.min(65535, Math.round(hSt.worldZ - STATE.carZ))) : 0;
+      const hKeyA = (Math.round(STATE.speed) & 511)
+        | ((STATE.currentGear & 7) << 9)
+        | (STATE.handbrakeOn ? (1 << 12) : 0)
+        | (STATE.cruiseOn ? (1 << 13) : 0)
+        | (STATE.sportMode ? (1 << 14) : 0)
+        | (STATE.dispatchOn ? (1 << 15) : 0)
+        | ((hMisBit & 3) << 16)
+        | ((hEnvBit & 3) << 18)
+        | ((hDIdx & 3) << 20)
+        | ((hWIdx & 3) << 22)
+        | ((STATE.lightMode & 3) << 24)
+        | (STATE.highBeam ? (1 << 26) : 0);
+      const hKeyB = (STATE.cruiseTarget & 255) | (hDist << 8);
+      if (SCREEN_SYNC.fHud || hKeyA !== SCREEN_SYNC.hudKeyA || hKeyB !== SCREEN_SYNC.hudKeyB) {
+        SCREEN_SYNC.hudAccum = 0;
+        SCREEN_SYNC.hudKeyA = hKeyA;
+        SCREEN_SYNC.hudKeyB = hKeyB;
+        SCREEN_SYNC.fHud = false;
+        updateHudTexture();
+      }
+    }
+    // 3. 中控触控屏 / 手机实景地图双槽错帧分摊
+    if (SCREEN_SYNC.slotAccum >= 0.034) {
+      SCREEN_SYNC.slotAccum = 0;
+      const slot = SCREEN_SYNC.slot;
+      SCREEN_SYNC.slot = (slot + 1) & 1;
+      if (slot === 0) {
+        const wIdx = ENV.weatherId === 'drizzle' ? 0 : (ENV.weatherId === 'moderate' ? 1 : (ENV.weatherId === 'heavy' ? 2 : 3));
+        const rKeyA = (RADIO_PLAYER.power ? 1 : 0)
+          | (RADIO_PLAYER.playing ? 2 : 0)
+          | ((RADIO_PLAYER.index & 255) << 2)
+          | ((Math.round(RADIO_PLAYER.volume * 10) & 15) << 10)
+          | ((STATE.acMode & 3) << 14)
+          | ((STATE.acTemp & 63) << 16)
+          | ((STATE.ambientMode & 7) << 22)
+          | ((STATE.ambBright & 3) << 25)
+          | ((STATE.seatHeat & 3) << 27)
+          | ((wIdx & 3) << 29);
+        const rKeyB = (clockMin & 2047)
+          | (STATE.frontDefogOn ? (1 << 11) : 0)
+          | (STATE.hudOn ? (1 << 12) : 0)
+          | (STATE.mirrorDimOn ? (1 << 13) : 0)
+          | (STATE.screenDimOn ? (1 << 14) : 0)
+          | (STATE.nightPanelOn ? (1 << 15) : 0)
+          | (STATE.sportMode ? (1 << 16) : 0)
+          | (RADIO_PLAYER.loopOne ? (1 << 17) : 0)
+          | ((RADIO_PLAYER.tracks.length & 255) << 18);
+        if (STATE.lookYaw > 0.68) {
+          SCREEN_SYNC.fRadio = true; // 大幅左看时中控屏离屏休眠，转回即补刷，省 2MB 画布上传
+        } else {
+          const animMusic = RADIO_PLAYER.power && ((RADIO_PLAYER.playing && SCREEN_SYNC.radioPlayAccum >= 0.14) || (!RADIO_PLAYER.tracks.length && SCREEN_SYNC.radioPlayAccum >= 0.34));
+          if (SCREEN_SYNC.fRadio || rKeyA !== SCREEN_SYNC.radioKeyA || rKeyB !== SCREEN_SYNC.radioKeyB || animMusic) {
+            SCREEN_SYNC.radioKeyA = rKeyA;
+            SCREEN_SYNC.radioKeyB = rKeyB;
+            SCREEN_SYNC.fRadio = false;
+            SCREEN_SYNC.radioPlayAccum = 0;
+            updateRadioTexture(timeSec);
+          }
+        }
+      } else {
+        const phoneOffScreen = STATE.lookYaw < -0.35;
+        if (phoneOffScreen) {
+          SCREEN_SYNC.fPhone = true; // 视线转回左侧时立即补刷，离屏期间零 4MB 大画布上传！
+        } else {
+          const lookingPhone = STATE.lookYaw > 0.15;
+          const phoneInterval = STATE.speed > 1.5 ? (lookingPhone ? 0.10 : 0.165) : 0.35;
+          if (SCREEN_SYNC.fPhone || SCREEN_SYNC.phoneAccum >= phoneInterval) {
+            SCREEN_SYNC.fPhone = false;
+            SCREEN_SYNC.phoneAccum = 0;
+            updatePhoneTexture();
+          }
+        }
+      }
+    }
+  }
+  syncRoadShaderUniforms(timeSec, dt);
+  UI.updateHUD();
+}
+
+function update(dt, timeSec) {
+  if (!STATE.ready3D) return;
+  stepDrivingPhysics(dt, timeSec, _frameCtx);
+  stepWorldAndTraffic(dt, timeSec, _frameCtx);
+  stepAtmosphereAndLighting(dt, timeSec, _frameCtx);
+  stepCabinAndScreens(dt, timeSec);
+
+}
+
+//#endregion [MOD_12_UPDATE_LOOP]
+

@@ -1,0 +1,138 @@
+  // 城市港湾深炭细粒沥青停靠区湿润水洼与街区色温同步反射着色器
+  installBayWetShader(mat) {
+    // V51C1 批1（#14）：港湾水洼 TSL 节点材质（原 GLSL 4155–4222 全语义等价；fbm水洼/路缘湿带/涟漪/路灯色温倒影/车灯三分量恢复）
+    if (PILOT_NODE) {
+      if (!window.TSL || !RENDER_PIPELINE.enableWetShader) return mat;
+      const by = buildBayTSLNodes();
+      const P = {
+        map: mat.map, normalMap: mat.normalMap, normalScale: mat.normalScale,
+        roughness: 0.80, metalness: 0.0, envMapIntensity: 0.72
+      };
+      if (mat.polygonOffset) { P.polygonOffset = true; P.polygonOffsetFactor = mat.polygonOffsetFactor; P.polygonOffsetUnits = mat.polygonOffsetUnits; }
+      const nm = new THREE.MeshStandardNodeMaterial(P);
+      nm.name = 'lightrain_bay_tsl_c1';
+      nm.customProgramCacheKey = () => 'lightrain_bay_tsl_c1';
+      nm.colorNode = by.bayDiffuseFn();
+      nm.roughnessNode = by.bayRoughFn();
+      nm.normalNode = by.bayNormalFn();
+      nm.emissiveNode = by.bayEmissiveFn();
+      syncRoadTSLUniforms();
+      return nm;
+    }
+    if (!mat || !RENDER_PIPELINE.enableWetShader) return mat;
+    mat.name = 'lightrain_wet_bay_v3';
+    mat.customProgramCacheKey = () => 'lightrain_wet_bay_v3';
+    mat.onBeforeCompile = shader => {
+      const bayKeys = ['uTime','uRain','uWetness','uCarZ','uCarZRaw','uP4','uCarX','uCarCos','uCarSin','uAfsX','uHeadlightOn','uHighBeam','uDawn','uLampCol'];
+      for (let i = 0; i < bayKeys.length; i++) shader.uniforms[bayKeys[i]] = ROAD_SHADER_UNIFORMS[bayKeys[i]];
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vBayWorldPos;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvBayWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vBayWorldPos;
+uniform float uTime;
+uniform float uRain;
+uniform float uWetness;
+uniform float uCarZ;
+uniform float uCarZRaw;
+uniform float uP4;
+uniform float uCarX;
+uniform float uCarCos;
+uniform float uCarSin;
+uniform float uAfsX;
+uniform float uHeadlightOn;
+uniform float uHighBeam;
+uniform float uDawn;
+uniform vec3 uLampCol;
+${GROUND_COMMON_GLSL}`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+float lrBayWZ = uCarZRaw - vBayWorldPos.z; // V50 噪声对齐（对齐关时=回绕值=旧行为）
+float lrBayFbm = lrNoise2(vec2(vBayWorldPos.x * 0.24, lrBayWZ * 0.14));
+float lrBayEdge = smoothstep(11.1, 12.65, vBayWorldPos.x);
+float lrBayPuddle = smoothstep(0.52, 0.72, lrBayFbm + lrBayEdge * 0.30) * uWetness;
+diffuseColor.rgb *= mix(1.0, 0.54, lrBayPuddle);
+roughnessFactor = mix(mix(0.80, 0.46, uWetness), 0.030, lrBayPuddle * 0.94);`
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+float lrBayCamDist = length(cameraPosition - vBayWorldPos);
+float lrBayRipFade = (1.0 - smoothstep(10.0, 42.0, lrBayCamDist)) * clamp(uRain, 0.0, 1.25) * max(lrBayPuddle, 0.20 * uWetness);
+vec3 lrBayUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+float lrBayRipCrest = 0.0;
+if (lrBayRipFade > 0.01) {
+  vec4 bRip = lrSampleRipples(vec2(vBayWorldPos.x, lrBayWZ), uTime, lrBayCamDist);
+  lrBayRipCrest = (bRip.z * 0.42 + bRip.w * 0.80) * lrBayRipFade;
+  vec3 bRipViewN = (viewMatrix * vec4(bRip.x * 0.48 * lrBayRipFade, 0.0, bRip.y * 0.48 * lrBayRipFade, 0.0)).xyz;
+  normal = normalize(mix(normal, lrBayUpView, lrBayPuddle * 0.94) + bRipViewN);
+} else if (lrBayPuddle > 0.04) {
+  normal = normalize(mix(normal, lrBayUpView, lrBayPuddle * 0.94));
+}`
+        )
+        .replace(
+          '#include <tonemapping_fragment>',
+          `{
+  vec3 lrBayV = normalize(cameraPosition - vBayWorldPos);
+  float lrBayFr = pow(1.0 - clamp(lrBayV.y, 0.0, 1.0), 3.6);
+  vec3 lrBayCol = mix(vec3(0.28, 0.52, 0.84), uLampCol, 0.58) * (1.0 - uDawn * 0.55);
+  vec3 lrBayHl = lrEvalHeadlightBeam(vBayWorldPos.xz);
+  float lrBayHlAdapt = 0.55 + 0.45 * (1.0 - uDawn * 0.72);
+  vec3 lrBayHlCol = diffuseColor.rgb * vec3(1.0, 0.92, 0.78) * (lrBayHl.x * 1.42 * lrBayHlAdapt)
+                  + vec3(1.0, 0.92, 0.78) * (lrBayHl.y * (0.06 + 0.14 * lrBayPuddle) * (0.28 + 0.72 * lrBayFr) * lrBayHlAdapt)
+                  + vec3(0.46, 0.70, 1.0) * (lrBayHl.z * 0.028 * lrBayHlAdapt);
+  gl_FragColor.rgb += lrBayCol * (lrBayPuddle * (0.14 + 0.48 * lrBayFr) * 0.34 + lrBayRipCrest * 0.52) + lrBayHlCol;
+}
+#include <tonemapping_fragment>`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
+  },
+  // 全场景 AdditiveBlending 材质雾效消隐修复
+  installAdditiveFogFix(mat) {
+    if (PILOT_NODE) {
+      // V51C1 雾罩修复批#9：TSL 等价恢复 alpha×(1−fogFactor)（原 ADDITIVE_FOG_FRAG_GLSL 语义）。
+      // color/map/opacity 走 materialColor/materialOpacity 引用节点逐帧自动同步 → 原帧内 .color/.opacity 写入点全部保留；
+      // 仅共享雾密度 uniform 每帧写 .value（零GC）。fog:false 防内置 rgb 混雾（原修复只消隐 alpha、不混色）。
+      // 登记：原 MeshBasic/Sprite 默认 toneMapped:true 且节点构建无材质级开关 → ACES+sRGB 语义一致；
+      // 原材质含 tonemapping_fragment（toneMapped 默认 true）→ 节点版 ACES+sRGB 与原作一致，无预期色彩差异。
+      if (!mat || !window.TSL) return mat;
+      const T = window.TSL;
+      if (!SHARED._addFogD) {
+        SHARED._addFogD = T.uniform(0.009); // 共享雾密度节点（构建期一次）
+        SHARED._addFogFade = T.densityFogFactor(SHARED._addFogD).oneMinus();
+      }
+      const P = {
+        color: mat.color, transparent: mat.transparent, opacity: mat.opacity,
+        blending: mat.blending, depthWrite: mat.depthWrite, depthTest: mat.depthTest,
+        side: mat.side, fog: false
+      };
+      if (mat.map) P.map = mat.map;
+      if (mat.alphaMap) P.alphaMap = mat.alphaMap;
+      if (mat.alphaTest) P.alphaTest = mat.alphaTest;
+      if (mat.polygonOffset) { P.polygonOffset = true; P.polygonOffsetFactor = mat.polygonOffsetFactor; P.polygonOffsetUnits = mat.polygonOffsetUnits; }
+      const nm = mat.isSpriteMaterial ? new THREE.SpriteNodeMaterial(P) : new THREE.MeshBasicNodeMaterial(P);
+      if (mat.isSpriteMaterial) nm.sizeAttenuation = mat.sizeAttenuation;
+      nm.opacityNode = T.materialOpacity.mul(SHARED._addFogFade);
+      nm.name = mat.isSpriteMaterial ? 'lightrain_add_fog_sprite_tsl_c1' : 'lightrain_add_fog_mesh_tsl_c1';
+      nm.customProgramCacheKey = () => nm.name;
+      return nm;
+    }
+    if (!mat) return mat;
+    const tag = mat.isSpriteMaterial ? 'lightrain_add_fog_sprite_v2' : 'lightrain_add_fog_mesh_v2';
+    mat.name = tag;
+    mat.customProgramCacheKey = () => tag;
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = DIAG.assertReplace(tag, shader.fragmentShader, '#include <fog_fragment>', ADDITIVE_FOG_FRAG_GLSL);
+    };
+    mat.needsUpdate = true;
+    return mat;
+  }
+};
+

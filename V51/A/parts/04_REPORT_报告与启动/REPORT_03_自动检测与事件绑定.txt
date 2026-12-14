@@ -1,0 +1,21 @@
+/* SECTION: boot */
+collectEnv();
+probeSecure();
+probeGLite();
+buildReport();
+probeUA().catch(function(e){kv($('uaBox'),'⑥ 采集异常',errText(e),'warn');buildReport();});
+probeWebGPU().then(function(){
+  state.gpu.done=true;state.autoDone=true;updateTop();buildReport();
+},function(e){
+  state.gpu.done=true;state.autoDone=true;state.gpu.fatal=errText(e);
+  kv($('gpuBox'),'检测链异常',state.gpu.fatal,'bad');
+  updateTop();buildReport();
+});
+$('btnReload').addEventListener('click',function(){location.reload();});
+$('btnLoad').addEventListener('click',runLoads);
+$('btnCopy').addEventListener('click',copyReport);
+$('btnDownload').addEventListener('click',downloadReport);
+})();
+</script>
+</body>
+</html>

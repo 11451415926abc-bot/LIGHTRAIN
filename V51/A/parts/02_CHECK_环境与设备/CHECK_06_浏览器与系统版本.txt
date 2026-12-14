@@ -1,0 +1,41 @@
+/* SECTION: ⑥ UA / system version */
+async function probeUA(){
+  var box=$('uaBox');box.textContent='';
+  var u=state.ua;
+  u.raw=navigator.userAgent||'未知';
+  kv(box,'User-Agent（原文）',u.raw);
+  kv(box,'UA 口径提示','Chrome 安卓 UA 冻结统一报「Android 10; K」，不能据此断定系统版本','warn');
+  var ud=navigator.userAgentData;
+  if(!ud){
+    kv(box,'userAgentData','不可用（此浏览器未暴露）','warn');
+    kv(box,'真实系统版本','⚠️暂未获取','warn');
+    buildReport();return;
+  }
+  try{
+    u.data={platform:ud.platform,mobile:ud.mobile,brands:(ud.brands||[]).map(function(b){return b.brand+' '+b.version;}).join('; ')};
+    kv(box,'userAgentData.platform',u.data.platform||'（空）');
+    kv(box,'mobile',String(u.data.mobile));
+    kv(box,'brands',u.data.brands||'（空）');
+  }catch(e){kv(box,'userAgentData 读取异常',errText(e),'warn');}
+  if(typeof ud.getHighEntropyValues!=='function'){
+    kv(box,'getHighEntropyValues','不可用','warn');
+    kv(box,'真实系统版本','⚠️暂未获取','warn');
+    buildReport();return;
+  }
+  try{
+    var hv=await withTimeout(ud.getHighEntropyValues(['platform','platformVersion','architecture','bitness','model','uaFullVersion','fullVersionList']),8000,'getHighEntropyValues');
+    u.high=hv;
+    kv(box,'platformVersion（系统版本旁证）',hv.platformVersion||'（空）',hv.platformVersion?'good':'warn');
+    kv(box,'model',hv.model||'（空）');
+    kv(box,'architecture / bitness',(hv.architecture||'（空）')+' / '+(hv.bitness||'（空）'));
+    kv(box,'uaFullVersion',hv.uaFullVersion||'（空）');
+    kv(box,'fullVersionList',JSON.stringify(hv.fullVersionList||[]));
+    kv(box,'判读提示','Android 上 platformVersion 主版本号即系统大版本（如 15.0.0 → Android 15）；最终以回传后主窗口判读为准');
+  }catch(e){
+    u.highErr=errText(e);
+    kv(box,'getHighEntropyValues','失败：'+u.highErr,'warn');
+    kv(box,'真实系统版本','⚠️暂未获取','warn');
+  }
+  buildReport();
+}
+
