@@ -1,0 +1,106 @@
+{
+  "clarity10": [
+    {
+      "actual_disk": {
+        "folded": false,
+        "model": "bar",
+        "read": 0
+      },
+      "checks": 8,
+      "errors": [],
+      "phase": "selected",
+      "physical": {
+        "art_layout": "bar",
+        "art_pixels": "(448, 936)",
+        "bar_parts_in_tree": [
+          true,
+          true,
+          true
+        ],
+        "hinge_in_tree": false,
+        "input": "passive",
+        "layout": "bar",
+        "map_body": "[P: (22.0, 186.0), S: (404.0, 550.0)]",
+        "map_pixel_size": [
+          448,
+          936
+        ],
+        "physical_glass_reads_map_texture": true,
+        "spans": 3
+      },
+      "scope": "new process and honest headless scene, no pixels or Android test"
+    },
+    {
+      "actual_disk": {
+        "folded": false,
+        "model": "bar",
+        "read": 0
+      },
+      "checks": 5,
+      "errors": [],
+      "phase": "reopened",
+      "physical": {
+        "art_layout": "bar",
+        "art_pixels": "(448, 936)",
+        "bar_parts_in_tree": [
+          true,
+          true,
+          true
+        ],
+        "hinge_in_tree": false,
+        "input": "passive",
+        "layout": "bar",
+        "map_body": "[P: (22.0, 186.0), S: (404.0, 550.0)]",
+        "map_pixel_size": [
+          448,
+          936
+        ],
+        "physical_glass_reads_map_texture": true,
+        "spans": 3
+      },
+      "scope": "new process and honest headless scene, no pixels or Android test"
+    }
+  ],
+  "journey_restore": [
+    {
+      "failed": [],
+      "mode": "back-write",
+      "state": {
+        "clock_minute": 1381.22777777776,
+        "kind": "free_driving",
+        "lane_x": 2.2,
+        "odometer_m": 36.416339672883,
+        "route_m": 42.416339672883,
+        "schema": 1.0,
+        "seed": 95001285.0,
+        "weather": "heavy"
+      }
+    },
+    {
+      "failed": [],
+      "mode": "new-process-read",
+      "state": {
+        "phone": "cover",
+        "s_m": 42.416339672883,
+        "vehicle_odometer_m": 36.416339672883,
+        "weather": "heavy"
+      }
+    }
+  ],
+  "cockpit_font": {
+    "checked": 33,
+    "failed": [],
+    "hit_rectangles": "unaltered",
+    "limits": "real licensed font widths; no rendered or phone legibility claim",
+    "state_px": 25,
+    "title_px": 32
+  },
+  "compact_real_touch": {
+    "aeb": "(217.3006, 85.18369)",
+    "focused_center": "(192.7722, 89.64049)",
+    "issues": [],
+    "scope": "actual two-finger native input in headless Godot, no on-screen contrast or X9 proof",
+    "touch_cue": "(268.4952, 150.0036)",
+    "view": "(384.0, 178.0)"
+  }
+}

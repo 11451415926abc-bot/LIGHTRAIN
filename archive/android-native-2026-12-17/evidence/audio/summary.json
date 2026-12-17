@@ -1,0 +1,64 @@
+{
+  "accepted": true,
+  "actions": [
+    "focusConsole",
+    "driveAudio",
+    "driveAudio"
+  ],
+  "ready": {
+    "button": "坐进驾驶座",
+    "supported": true,
+    "world": true
+  },
+  "stages": [
+    {
+      "capture_discarded_frames": 0,
+      "capture_pushed_frames": 94208,
+      "display_audio_on": true,
+      "display_caption": "开",
+      "engine_rpm": 760.0,
+      "frames": 32768,
+      "motor_target": 0.0260639991611242,
+      "nonzero_frames": 30132,
+      "peak": 0.0775578394532204,
+      "pipeline_audio_on": true,
+      "rain_target": 0.183823868632317,
+      "rate": 44100,
+      "rms": 0.0228695230717084,
+      "weather": "storm"
+    },
+    {
+      "capture_discarded_frames": 0,
+      "capture_pushed_frames": 139264,
+      "display_audio_on": false,
+      "display_caption": "关",
+      "engine_rpm": 760.0,
+      "frames": 32768,
+      "motor_target": 0.0,
+      "nonzero_frames": 0,
+      "peak": 0.0,
+      "pipeline_audio_on": false,
+      "rain_target": 0.0,
+      "rate": 44100,
+      "rms": 0.0,
+      "weather": "storm"
+    },
+    {
+      "capture_discarded_frames": 0,
+      "capture_pushed_frames": 184320,
+      "display_audio_on": true,
+      "display_caption": "开",
+      "engine_rpm": 760.0,
+      "frames": 32768,
+      "motor_target": 0.0260639991611242,
+      "nonzero_frames": 30134,
+      "peak": 0.0711806267499924,
+      "pipeline_audio_on": true,
+      "rain_target": 0.183823868632317,
+      "rate": 44100,
+      "rms": 0.0214648959563563,
+      "weather": "storm"
+    }
+  ],
+  "viewport": "(896.0, 414.0)"
+}
