@@ -1,0 +1,28 @@
+{
+  "name": "LIGHTRAIN-025-stock-short-actual-door-overlay.zip",
+  "zip_sha256": "8c56c0831660ccb5ba8bd39110def3bd73b59760030961f386929550dc282937",
+  "bytes": 595509,
+  "parts": [
+    {
+      "path": "checkpoints/short-door/door-00.part",
+      "bytes": 180000,
+      "sha256": "22a2f31a3a97ff8468ad7eb1825107f44b0e6bae075c11f8e19ee525d727b986"
+    },
+    {
+      "path": "checkpoints/short-door/door-01.part",
+      "bytes": 180000,
+      "sha256": "37746bf2f108c7673a3ce26e08bc488d1b69a2eebc5cb872ab3ba0f1dca393e1"
+    },
+    {
+      "path": "checkpoints/short-door/door-02.part",
+      "bytes": 180000,
+      "sha256": "432b68058f74f3c8a58bfc37c174df834132209cd98ee3df2191c59e97ae21e1"
+    },
+    {
+      "path": "checkpoints/short-door/door-03.part",
+      "bytes": 55509,
+      "sha256": "a7c4c9925e64fad50a614889de0509c2af769606db1b0e5eed354e822b960a0a"
+    }
+  ],
+  "library": "libfile_fde3_f-f685c078162c8191999ffab25dc9b3d0_6b60a47a8c6c8191b640c3050606b377"
+}
