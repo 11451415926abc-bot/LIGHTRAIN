@@ -1,0 +1,23 @@
+{
+  "archive_bytes": 529701,
+  "archive_sha256": "31ead1f7f49610e4053d5f15c36c4bbd4af6abe92c052234ff209dd4d4f55252",
+  "library_id": "libfile_fde3_f-80f89d7a318c8191ac1a2a2526318626_6b60a47a8c6c8191b640c3050606b377",
+  "parts": [
+    {
+      "name": "proof-00.part",
+      "bytes": 180000,
+      "git_blob_sha": "1cf83df90dc254342f264363958e536f669e7ad8"
+    },
+    {
+      "name": "proof-01.part",
+      "bytes": 180000,
+      "git_blob_sha": "b171b22115e96c2bc3c09be7f792889ea89b8d89"
+    },
+    {
+      "name": "proof-02.part",
+      "bytes": 169701,
+      "git_blob_sha": "e5269f527b5152b4c7e04115ad95c3659fb2c38a"
+    }
+  ],
+  "scope": "0.2.5 隔离原帧 A 与原生联合02逐像素相同。原路材未自动接收天空，B 同时调整湿底透减与漆/retro，只明显收敛标线，不能单变量因果或声称黑路/反射/整街已修。默认OFF，不合稳定、不是Mobile/Android。按 manifest 顺序拼接并校验。"
+}
