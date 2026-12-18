@@ -1,0 +1,28 @@
+{
+  "archive_bytes": 550105,
+  "archive_sha256": "47689d88e863d3b9f9614b29e151f16fbe2ed26d79aa40b81a4621d60b7ef3ac",
+  "library_id": "libfile_fde3_f-5611d7a2fa748191b196481d26f4780a_6b60a47a8c6c8191b640c3050606b377",
+  "parts": [
+    {
+      "name": "proof-00.part",
+      "bytes": 180000,
+      "git_blob_sha": "ff3b48ee521fc8d81804c38852eaa8e8a45dd49e"
+    },
+    {
+      "name": "proof-01.part",
+      "bytes": 180000,
+      "git_blob_sha": "37503ff77e492005f9f9ad5f75aba5b3dba7768b"
+    },
+    {
+      "name": "proof-02.part",
+      "bytes": 180000,
+      "git_blob_sha": "13d5349296c942a737eec99f141ac0302751fb1e"
+    },
+    {
+      "name": "proof-03.part",
+      "bytes": 10105,
+      "git_blob_sha": "46e6b1c98cd6448f54eff4e9c33b86954df95053"
+    }
+  ],
+  "scope": "恢复0.2.5同机位原图。真实环境平色只作线性漫反射，不是天空反射；划线核心/缘石顶/本隧道投影零差、贴缘有15点1–2级，不声称全域外零。B湿沥青蓝灰基底较清楚，但缘石、商铺楼脚仍割裂。否决合入，不再加亮；无Android或GPU代价证据。按 manifest 拼接校验。"
+}
