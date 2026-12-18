@@ -1,0 +1,17 @@
+{
+  "format": "LIGHTRAIN handoff metadata, not runtime configuration",
+  "scope": "current conversation only",
+  "as_of_user_local": "2026-12-19T03:26:00+08:00",
+  "role": "independent second opinion and technical/art review; implementation if requested",
+  "user_planned_model_selection": "GPT-6.3 Astra, medium reasoning (user-reported UI label, not independently verified)",
+  "runtime_settings": "inherit actual Codex defaults and user's own selected settings; no overrides applied",
+  "approach": "use available native capabilities, tools and independent reasoning; historical plans are context, not fixed execution limits",
+  "source_of_truth": "latest user-confirmed intent and current verified evidence; historical snapshots and reported status explicitly separated",
+  "project_mainline": "native Android Godot/Vulkan; HTML preserved",
+  "latest_reported_phase": "P1",
+  "latest_reported_installable_version": "0.2.5",
+  "latest_reported_candidate": "38e653b8… (not included)",
+  "target_device": "OPPO Find X9 Pro / Dimensity 9500",
+  "attachments": "all original user uploads from this conversation; see manifest",
+  "entry": "START_HERE.md"
+}
