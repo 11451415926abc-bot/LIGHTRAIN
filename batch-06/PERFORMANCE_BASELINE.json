@@ -1,0 +1,13 @@
+{
+  "source": "35047c16",
+  "target": "OPPO Find X9 Pro / Dimensity 9500",
+  "desktop_engine": "4.8.stable.official.6b1d9928d",
+  "configured_renderer": "mobile",
+  "configured_android_api": "vulkan",
+  "device_test_status": "not_run",
+  "device": null,
+  "frame_time": null,
+  "gpu_time": null,
+  "thermal": null,
+  "notes": "配置不是实测；独立记录桌面软件GPU和Android真机。"
+}
