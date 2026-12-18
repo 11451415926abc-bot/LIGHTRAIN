@@ -1,0 +1,34 @@
+{
+  "name": "LIGHTRAIN-025-native-combined-first-street-three-states.zip",
+  "bytes": 788781,
+  "sha256": "065e8516dac8284040d833fb4c4048d03c8ab4231827f61896c437d7bbf0c2b7",
+  "parts": [
+    {
+      "path": "checkpoints/combined-street-original/sequence-00.part",
+      "bytes": 180000,
+      "sha256": "0d100fcafd5a377438cf568e224b45731f54881689c287442e17885574d32a3c"
+    },
+    {
+      "path": "checkpoints/combined-street-original/sequence-01.part",
+      "bytes": 180000,
+      "sha256": "dcad7ca7ebfd72856b42da977dc6d2c24685e6e5b21a4a6de7fe943a41be9404"
+    },
+    {
+      "path": "checkpoints/combined-street-original/sequence-02.part",
+      "bytes": 180000,
+      "sha256": "e1ea9122ea177485ed8eccc22ccfedc4915acc4818026e95f6eb43853734d3a2"
+    },
+    {
+      "path": "checkpoints/combined-street-original/sequence-03.part",
+      "bytes": 180000,
+      "sha256": "2bb78df0224f1db204cdd89ec601676cdb3d888585d3b71a53056946ad9add38"
+    },
+    {
+      "path": "checkpoints/combined-street-original/sequence-04.part",
+      "bytes": 68781,
+      "sha256": "fd6bb1fa695b41df386adf3c74713f8637ec4c421ecf768921a02d9c01191fee"
+    }
+  ],
+  "library": "libfile_fde3_f-a758b3afbc5881919837eb974e37a28c_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "恢复0.2.5原入座、三个真实触控时点的受控Compatibility原帧：双侧3街块、原道材/外雨/雨刷/车灯、首洞实际入口及内衬70m同时可见。道路23字段20恢复3原默认，非原运行动态视频或Android。整体夜景失衡、湿光孤立、暗铺，美术否决。不发包。拼接parts后校验SHA/CRC。"
+}
