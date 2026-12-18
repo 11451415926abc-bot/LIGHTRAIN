@@ -1,0 +1,36 @@
+# 《灯雨 LIGHTRAIN》RAINSCENE1 · 完整分区读取说明
+
+这不是单独的建筑包。这份 ZIP 收录 RAINSCENE1 的原版游戏、全部 38 个源码分区、重建脚本和该版的云端验证记录。打包没有改动游戏。
+
+## 我该打开哪一个？
+
+- **在手机上玩**：先用文件管理器解压 ZIP，再找 `play/` 下的 `灯雨_RAINSCENE1_雨夜街景重塑.html`，用支持 WebGPU 的浏览器打开。压缩包预览不是游戏运行界面；如果本地文件打不开，可在受支持的浏览器通过 HTTPS 页面打开该 HTML。无需安装 APK。
+- **读代码或交给 AI**：发整个 ZIP，让它先读本说明，再读 `source/parts.json` 的 `orderedParts`，按要改的功能查看对应分区。别只发建筑目录，也不要按文件名字母顺序拼接。
+- **重新合成 HTML**：解压后在包根目录用 Python 3.9 或更新版本运行 `python3 rebuild.py`（Windows 可用 `py rebuild.py`）。无需额外安装 Python 库。原始分区会逐个校验，输出到 `rebuilt/`，不会覆盖 `play/` 中的原版。
+
+## 源码地图
+
+下表路径都在 `source/` 里。分区是按源码结构拆出的片段，不是可单独运行或直接 import 的独立模块。
+
+| 你想找什么 | 先读这里 |
+| --- | --- |
+| HTML 页面、界面样式 | `shell/`、`style/` |
+| Three.js r187、TSL、WebGPU 库 | `vendor/`（原版内嵌，不是游戏逻辑） |
+| 启动保护、配置、故事、存档、车载音频 | `game/MOD_00_*` 至 `game/MOD_03_*` |
+| 游戏状态、环境和城区分区、HUD | `game/MOD_04_*`、`game/MOD_05_*` |
+| 材质、着色器、湿地反射、玻璃雨滴 | `game/MOD_06_*`、`game/MOD_07_*` |
+| 座舱、车内屏幕和后视镜 | `game/MOD_08_*`、`game/MOD_09_*` |
+| 道路、桥隧及其他世界对象、3D 初始化 | `game/MOD_10_*`、`game/MOD_11_*` |
+| 建筑什么时候出现、怎么回收，商铺灯光怎么落到湿地 | `game/city/new-city.js`，接入看 `game/city/host.js` |
+| 建筑造型、沿街排布、二排街区 | `game/city/civic-models.js`、`frontage.js`、`districts.js`、`backlots.js` |
+| 招牌、建筑材质、街具与加油站地块 | `game/city/signs.js`、`grain.js`、`street-kit.js`、`fuel-site.js`、`site-lane.js` |
+| 驾驶更新、交互、诊断 | `game/MOD_12_UPDATE_LOOP.js` 及同名 `.continuation.js`、`game/MOD_13_*`、`game/MOD_14_*` |
+
+`source/parts.json` 是完整索引，包含原始拼接顺序、每段字节数和 SHA-256。注意：**11 个城区分区插在 MOD_12 的前半和后半之间**，不要挪到文件末尾。完整性校验按字节进行，请保留 UTF-8 和原始换行。
+
+## 查验或修改
+
+- 只校验不生成文件：`python3 rebuild.py --check`。
+- 改了分区后生成实验版：`python3 rebuild.py --edited`，输出独立的实验 HTML。脚本只报告变动，不会把它误认成原版，也不替代浏览器测试。原始索引和原版 HTML 不会被改写。
+- 原版大小：2,375,715 字节。SHA-256：`339f4e50f119b570b19c72eb72e33b9625862dd0bff4fb1a46fda68e15df780f`。
+- `verify/cloud-validation.json` 是这版的云端验证记录，不是 Find X9 Pro 真机长程测试。
