@@ -1,0 +1,28 @@
+{
+  "sha256": "6d3a8b1ef25946b7e42d6f6ec95d6f60bac5c1dbc5caab94f44e05e37024b464",
+  "bytes": 616557,
+  "parts": [
+    [
+      "checkpoints/west-upper-streetwall/proof-00.part",
+      180000,
+      "a678a3a39f6bcbb81b1308292d35b1157029b6de8636b24eb754f0ebe85efb11"
+    ],
+    [
+      "checkpoints/west-upper-streetwall/proof-01.part",
+      180000,
+      "c663c52b4fe4bc3fa8bcf2d1a9fd2e36b0bcb89b952d299888adbd6b0820b738"
+    ],
+    [
+      "checkpoints/west-upper-streetwall/proof-02.part",
+      180000,
+      "6cd21b45e0c8ef6452c5c6c5f448ec1e1cdfe429965f95b16d8a15a4647fec6b"
+    ],
+    [
+      "checkpoints/west-upper-streetwall/proof-03.part",
+      76557,
+      "80f9bcbec15f31e34db6a2e90359735fac2e4fd7bd0700c2a1973e921cae2d3b"
+    ]
+  ],
+  "library": "libfile_fde3_f-b6f6cc87d69c8191ac37bf51ed26867b_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "0.2.5 西侧固定单栋上部退线，试件默认关闭；原生实录正视一组软件兼容静帧，右侧/洞口没有变化。窗、窗台、上部墙和原底层接合，局部檐线能读；并未解决整街空城感。无 P1/Android/性能或所有洞口结构结论。按顺序拼接校验 SHA/CRC，不合稳定。"
+}
