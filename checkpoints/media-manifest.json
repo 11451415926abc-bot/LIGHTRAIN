@@ -1,0 +1,83 @@
+[
+  {
+    "name": "film-v1",
+    "bytes": 679258,
+    "sha256": "83ed701211010c73411569dcfc49ba256bb964574e09867b1d2f2112c5b199f4",
+    "parts": [
+      {
+        "path": "checkpoints/media-parts/film-v1-00.part",
+        "bytes": 180000,
+        "sha256": "8894d6e6730207b26baec632b77b0ff1b575d07ebf3d0bf0803f488659c07693"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v1-01.part",
+        "bytes": 180000,
+        "sha256": "3bf8080fdff8d77c78de535bc793122f873a6452f18c15dbf484fe009280ed56"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v1-02.part",
+        "bytes": 180000,
+        "sha256": "bc48521be669d4ee6835d0aa38ea32a33fc05f8fcf269828a5b1fb027a55e0ea"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v1-03.part",
+        "bytes": 139258,
+        "sha256": "e2910193c1eac8b6e7f55cf44cda5e9c681d09bff954fdb02be9b334acdf4d80"
+      }
+    ]
+  },
+  {
+    "name": "film-v2",
+    "bytes": 677802,
+    "sha256": "32a18dc107acd8c2ec258f297d6e9ff1e941b35efda18ef6e1347612cb573978",
+    "parts": [
+      {
+        "path": "checkpoints/media-parts/film-v2-00.part",
+        "bytes": 180000,
+        "sha256": "064dbd3050572ab2a3ed331d3df47681c2c8f587a265e7cb62c1a41c4c019458"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v2-01.part",
+        "bytes": 180000,
+        "sha256": "573c5ff1a4f8523a6f3c11fbe27b00aa47763b8b6baf2b99a4e1cfdf73b3bc72"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v2-02.part",
+        "bytes": 180000,
+        "sha256": "6f948d99c67649c2b64d6a77add4c3d76ec778cab2568fbd522696ed6f2dd144"
+      },
+      {
+        "path": "checkpoints/media-parts/film-v2-03.part",
+        "bytes": 137802,
+        "sha256": "0f8d3e340c63c321a011abae47044d083f85e15500a0dd7cc4f55ef17f867f2d"
+      }
+    ]
+  },
+  {
+    "name": "night-front",
+    "bytes": 569598,
+    "sha256": "2a9a2c9a25b467b4166b840efb3a34c9463265e9ebef79c993baee1807b5cd9e",
+    "parts": [
+      {
+        "path": "checkpoints/media-parts/night-front-00.part",
+        "bytes": 180000,
+        "sha256": "83bc90ead5c583f20032cfe4c6f24ec93e2ae83c18863a1a0cddd6557de9bace"
+      },
+      {
+        "path": "checkpoints/media-parts/night-front-01.part",
+        "bytes": 180000,
+        "sha256": "6e3b01bd5c4044cb04db2b110afc1e983372143efb9adc18ce8e8c1322856836"
+      },
+      {
+        "path": "checkpoints/media-parts/night-front-02.part",
+        "bytes": 180000,
+        "sha256": "c8acf443347cbda98e0edfb345aaed2f16ef41ee8b87d1fb25bba7f9cad764f2"
+      },
+      {
+        "path": "checkpoints/media-parts/night-front-03.part",
+        "bytes": 29598,
+        "sha256": "9ce9e8f0723296179bf7f1d8080133ba3789a31c964bc1b87f3e3a356c249336"
+      }
+    ]
+  }
+]
