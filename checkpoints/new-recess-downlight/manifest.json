@@ -1,0 +1,23 @@
+{
+  "archive_bytes": 530632,
+  "archive_sha256": "24a4384e1c084b0675b6e7b82b6a85ddcffbb1ad2186265bb3992389e91fc4bc",
+  "library_id": "libfile_fde3_f-fc718f234f8c8191ac3f3315ea7b567e_6b60a47a8c6c8191b640c3050606b377",
+  "parts": [
+    {
+      "name": "proof-00.part",
+      "bytes": 180000,
+      "git_blob_sha": "e2f2283d16b13606c9f949c00fb9d5f535bf7b0d"
+    },
+    {
+      "name": "proof-01.part",
+      "bytes": 180000,
+      "git_blob_sha": "2f78871f0e81a09f0b6242fd90602e8c6670a944"
+    },
+    {
+      "name": "proof-02.part",
+      "bytes": 170632,
+      "git_blob_sha": "9ab3488358d77085c7f9356326c0e4ffdc298540"
+    }
+  ],
+  "scope": "恢复0.2.5。显式新挂灯接实原梁，新Spot只照已有短基座，不借原悬空发光盒或更动市政灯。A与旧门洞打开原图字节相同，基座只有8像素差>4，整体仍读不出。保留真托点与落光负视觉证据，未合并/未验Android。按段拼接校验。"
+}
