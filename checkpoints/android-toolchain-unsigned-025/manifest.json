@@ -1,0 +1,13 @@
+{
+  "archive_bytes": 5068,
+  "archive_sha256": "bc378594a0e81703a31f5e14bb6f86d8d04f552395ece8176a3362442fa02302",
+  "library_id": "libfile_fde3_f-cfd981e6d46881918ce94540bd1cd3dd_6b60a47a8c6c8191b640c3050606b377",
+  "parts": [
+    {
+      "name": "proof-00.part",
+      "bytes": 5068,
+      "git_blob_sha": "bfc8d35ced7b64e547d107ff0f823a49a9f90ddf"
+    }
+  ],
+  "scope": "恢复0.2.5官方工具链；基线原0.2.5不动。正式属性检查：internal .smoke code7/target36/ARM64 only、CRC/16KiB测试退出0、Vulkan typed，apksigner预期拒绝(no signature)。独立核无INTERNET，两个.so各ELF64/AArch64且PT_LOAD 16KiB；.so为DEFLATE，不能说验证了未压缩mmap。ZIP仅证据和有限提取脚本，不含依赖二进制、APK、签名或个人数据。不证明真手机或可覆盖更新。"
+}
