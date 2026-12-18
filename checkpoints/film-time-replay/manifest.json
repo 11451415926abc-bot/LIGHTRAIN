@@ -1,0 +1,28 @@
+{
+  "file": "灯雨_原生挡风膜时序接线_0.2.5.zip",
+  "bytes": 669297,
+  "sha256": "1ec23e6d37864355fd47d42d91bfb82fe510a0b41c367c5772728c7bef889ed0",
+  "parts": [
+    {
+      "path": "checkpoints/film-time-replay/film-00.part",
+      "bytes": 180000,
+      "sha256": "5765c3df0f8e51f8fdd8fb5aaaab6d7bc80b2657e87a21dc44b6978743edecc9"
+    },
+    {
+      "path": "checkpoints/film-time-replay/film-01.part",
+      "bytes": 180000,
+      "sha256": "730ba49f13e251e8901a14c7a36ac0e2703f86dbbcd6664bfa3ab9cbd290661f"
+    },
+    {
+      "path": "checkpoints/film-time-replay/film-02.part",
+      "bytes": 180000,
+      "sha256": "4d10ce6695ed387bb7cf90f9937ef79b50092f3b9da37b0ba7737b9dc426b841"
+    },
+    {
+      "path": "checkpoints/film-time-replay/film-03.part",
+      "bytes": 129297,
+      "sha256": "91fdeca6dd5830fbddf49784ea15975a87171fc72af3d58d7f61a787ed5884d4"
+    }
+  ],
+  "library": "libfile_fde3_f-2a45ae4686b481919befd50c12321785_6b60a47a8c6c8191b640c3050606b377"
+}
