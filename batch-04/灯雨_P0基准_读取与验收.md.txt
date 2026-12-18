@@ -1,0 +1,6 @@
+# 《灯雨》原生重启 · P0 基准 0.2.2
+APK 由原封 35047c16 游戏源新导出，不是旧 0.2.1 改名，也不是美术升级版本。SHA-256：02168bc5b40645a278b0bc8a1dfa2eafe98a46230d8347345718d0374424d95f。
+- 已验证：227 项冻结源字节一致、Godot 4.8 无图形主场景启动、ARM64 导出、旧证书连续性、APK v2/v3 签名与 16 KiB 对齐。包名保持 net.lightrain.freeride，版本码由 3 增至 4。
+- 未验证：Find X9 Pro 安装覆盖、存档读回、真实帧率、温度。新一轮软件 Vulkan 复验启动后超时，没有新的画面。附过去同一冻结源码的真实软件 Vulkan 驾驶截图，仅作基准画面对照，不是此 APK 的真机截图。
+- 0.2.2 不含仍在验证的手机诊断；也未合入 P1 新资产。不用现在做长测。若自行安装后系统提示签名冲突，不要卸载旧版本或清空存档。
+- 解压源码 ZIP，Godot 打开 work/project/project.godot。PROJECT_CHARTER.md 和 PROJECT_AUTHORIZATION.md 完整保留；BUILD_RELEASE.md 说明编译、签名与回滚。源包不带私钥、密码、个人存档和缓存。
