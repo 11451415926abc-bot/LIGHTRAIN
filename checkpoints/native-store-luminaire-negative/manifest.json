@@ -1,0 +1,13 @@
+{
+  "archive_bytes": 34109,
+  "archive_sha256": "b80578b8d0e9bd21ae9c36363193aa5a60f11a9cb8d6b5a082f3b5e19918d00b",
+  "library_id": "libfile_fde3_f-23803e31d85c8191baf178990e7be2a9_6b60a47a8c6c8191b640c3050606b377",
+  "parts": [
+    {
+      "name": "proof-00.part",
+      "bytes": 34109,
+      "git_blob_sha": "59969fb5f409e93a832dd9d04584b6fe61e05aec"
+    }
+  ],
+  "scope": "0.2.5 原生静态商铺仅 emission .14；所测块无店灯/GI，市政杆头不等于店灯。前三原生块16个低位同类盒在已导出不透明批次最近约55mm，不能外推所有亮体。选定开间原公步道至营业地坪断1.56m；此前独立地基/门洞未启用。没有照明A/B或新帧。记录中 original_lightmap_source_metadata 字段实为路shader nlk 灯参数，不是烘焙光图。仅负证据，未改生产或安卓。"
+}
