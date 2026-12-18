@@ -1,0 +1,12 @@
+《灯雨 LIGHTRAIN》RAINSCENE1 建筑源码摘包
+本包直接摘自对应已交付版本，未改任何一行源码。
+
+建议先读：
+game/city/civic-models.js  建筑建模、立面、窗、阳台、装饰、招牌安装位置
+game/city/districts.js     分区、用地和业态组合、基础尺寸
+game/city/new-city.js      街区生成、加载/回收、模型分批、店前湿地补光
+game/city/signs.js         招牌字体、横竖牌图集和网格
+game/city/grain.js         立面材质和表面细节
+
+其余同目录文件包括街面设施、退界、后排建筑、加油站和游戏接入。
+这不是可直接运行的游戏。源码仍依赖完整项目的 Three.js/TSL、道路、水面、镜面等模块；要运行请打开完整的 RAINSCENE1 HTML。

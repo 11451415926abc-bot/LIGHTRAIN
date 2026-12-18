@@ -1,0 +1,61 @@
+{
+  "release": "灯雨_RAINSCENE1_雨夜街景重塑.html",
+  "originalHtmlSha256": "339f4e50f119b570b19c72eb72e33b9625862dd0bff4fb1a46fda68e15df780f",
+  "modulesInOriginalOrder": [
+    {
+      "path": "game/city/civic-models.js",
+      "bytes": 26259,
+      "sha256": "67f788e6510238e28beee065640ccbf1a2c5da85b4ad4343653fafa0619d3f73"
+    },
+    {
+      "path": "game/city/street-kit.js",
+      "bytes": 4881,
+      "sha256": "5a7168c1a78c71a951d281cc186bee99304f5ec6dff9a16e7735ed0dae9bd476"
+    },
+    {
+      "path": "game/city/signs.js",
+      "bytes": 7620,
+      "sha256": "258a0c60a378a194a890a206eb356db0122eae9cb578c443d0170f13a2d46ac6"
+    },
+    {
+      "path": "game/city/districts.js",
+      "bytes": 2083,
+      "sha256": "ce2271c57918c87e25b140cc94c77322475ea4e23058b7834a8bcc7a83eea45e"
+    },
+    {
+      "path": "game/city/frontage.js",
+      "bytes": 6575,
+      "sha256": "344059119a52006484a9b4b7514d6a8900be5357b815e4085a488e0bbdb569b6"
+    },
+    {
+      "path": "game/city/site-lane.js",
+      "bytes": 1713,
+      "sha256": "659b7151d796ea4cb63f40b65094130be508637e4be53e05dd82c10ab999c490"
+    },
+    {
+      "path": "game/city/backlots.js",
+      "bytes": 6882,
+      "sha256": "b6be013545f2dcd0435e87fb7ea7e1b77e680234d9ee629b7010a7283cb02913"
+    },
+    {
+      "path": "game/city/fuel-site.js",
+      "bytes": 2775,
+      "sha256": "4e449231d101f8c1fbf03d8a66e9e4b4d4d41292a317f7290d5a73e212c52205"
+    },
+    {
+      "path": "game/city/grain.js",
+      "bytes": 5876,
+      "sha256": "793b8334d884d6355ba089bf395113f5c4402ab3eddc0db582b2c47698877984"
+    },
+    {
+      "path": "game/city/new-city.js",
+      "bytes": 33552,
+      "sha256": "964b79668ebb6dacd19033368a13c9ec6193a86f209d253c8c8f7b0da0308505"
+    },
+    {
+      "path": "game/city/host.js",
+      "bytes": 4837,
+      "sha256": "47c2d983736823d98e02845b083b7df5c1231f0371eabb0563df8006643ab736"
+    }
+  ]
+}
