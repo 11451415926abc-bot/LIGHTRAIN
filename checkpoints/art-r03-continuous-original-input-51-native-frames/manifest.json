@@ -1,0 +1,15 @@
+{
+  "sha256": "8e2855048fdb81cfc78738c7daa5a35e91da84bb7016a473ea1c537f1bdf0b68",
+  "library_file_id": "libfile_fde3_f-325076abc8088191974b61355ea390a3_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "405实际原触控状态，s14.142–85.141，51帧真实GodotCompatibility定序重绘，6.8秒7.5fps不是实时/手机。视频 libfile_fde3_f-a564db938c208191bd18569c6e07815f_6b60a47a8c6c8191b640c3050606b377 SHA1a7972de0db655974913d84192bcea5d52abb772d7bbb449efde71fbf9e88d4a；原PNG0–25 libfile_fde3_f-c7776d5944748191b94cf19992045c6b_6b60a47a8c6c8191b640c3050606b377 SHA41e2c84d472129cba82b6f58392bb11438c66189ecb0c751e393109b5caf846a；26–50 libfile_fde3_f-1e474626608c8191b028839d9ef970f8_6b60a47a8c6c8191b640c3050606b377 SHA105b10a44e6bbd3dea0220227a9900b2cac1997a81b02e4d0f9d8bd7bccaedc0。",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part",
+    "proof-02.part",
+    "proof-03.part",
+    "proof-04.part",
+    "proof-05.part",
+    "proof-06.part",
+    "proof-07.part"
+  ]
+}
