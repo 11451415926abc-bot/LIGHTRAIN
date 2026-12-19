@@ -190,3 +190,6 @@ s250.5–277.7 W16/E16两私宗重塑屋肩、保旧二排W25/E25和公步/雾/�
 
 ### P1本轮通过形体的完整原生源码可冷恢复
 基准为已恢复0.2.5，整合隔离R05约70米结构、真实斜角/门面和R04 E08实际盲认便利店的工程源码版本（bd591cb归档路径）。不带否决的灯路、顶灯、湿路、风挡偏移或双侧错榫；不带参考照片、密钥、Android模板或缓存。私库快照 libfile_fde3_f-0f4e149acef88191986511440e92ed35_6b60a47a8c6c8191b640c3050606b377 SHA256 0d7d42511b31cf8d8d15ca92614905d118d844692c56d490921b1a929b6868dc，从真正独立目录重新拉取14,290,618字节；校验342项工程文件并用Godot4.8新导入。原入口/触控暴雨同原物理到443.7855米、0等待/拒、两owner按原池全回收。证实可恢复，不是美术整体、可安装APK、Vulkan或真机验收。Git保留所有先前归档和独立验证证据；HTML/历史/Codex档案均不动。
+
+### 挡风玻璃零偏移授权门仍未通过
+独立复核49aa0499旧画面和原透明材质：原罩层`hint_screen_texture`只取不透明阶段，水珠遮罩用ALPHA=1写回，优先级不能把原风挡、雨幕及雨丝装到副本里。未扫/已扫时有18572/12984像素>4的原画差；绝不当作正常玻璃失真。保留原合成，Compatibility停止尝试。待真实原生Mobile/Vulkan才验证原主镜头透明后阶段和MSAA解析：读而不写原像素相同，只证明接入；真正采样零偏移也相同才能进入水珠位移，无原生结果。参考[Godot屏幕读取](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html)、[CompositorEffect透明后与解析](https://docs.godotengine.org/en/stable/classes/class_compositoreffect.html)。
