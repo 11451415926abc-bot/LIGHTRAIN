@@ -1,0 +1,8 @@
+{
+  "sha256": "8525dff6c36f6f5bb1fb1aaa6c1c0ae01b660df0941afcdac342fa2f303f18d7",
+  "library_file_id": "libfile_fde3_f-bcf6eff5a730819197a76b4f796af3bb_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Actual validated official Gradle Android source 208061761B SHA 2080fcfd2ce973b4bf3553caf114ee4b5be013983cd82ca3ddd89a9d09305be1. Official JDK17 and Gradle integrity. Dependency network issue in current supported environment, no new APK.",
+  "parts": [
+    "proof-00.part"
+  ]
+}
