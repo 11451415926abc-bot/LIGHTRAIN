@@ -1,0 +1,15 @@
+{
+  "sha256": "945ff7f4bc1052f173e26636ba8cf2a8816e2b3a3ce749bfe64249ea8149bc3c",
+  "library_file_id": "libfile_fde3_f-f10fe44755408191b810520097120151_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "E02 rev1独审通过两门与架板接缝修订。实际10节点变，其余96不变，门口1.58米与10窗保持。允许单次原驾驶位灯雨辨认试验；未重跑原生夹具、未实画或签手机。",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part",
+    "proof-02.part",
+    "proof-03.part",
+    "proof-04.part",
+    "proof-05.part",
+    "proof-06.part",
+    "proof-07.part"
+  ]
+}
