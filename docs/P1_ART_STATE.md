@@ -193,3 +193,6 @@ s250.5–277.7 W16/E16两私宗重塑屋肩、保旧二排W25/E25和公步/雾/�
 
 ### 挡风玻璃零偏移授权门仍未通过
 独立复核49aa0499旧画面和原透明材质：原罩层`hint_screen_texture`只取不透明阶段，水珠遮罩用ALPHA=1写回，优先级不能把原风挡、雨幕及雨丝装到副本里。未扫/已扫时有18572/12984像素>4的原画差；绝不当作正常玻璃失真。保留原合成，Compatibility停止尝试。待真实原生Mobile/Vulkan才验证原主镜头透明后阶段和MSAA解析：读而不写原像素相同，只证明接入；真正采样零偏移也相同才能进入水珠位移，无原生结果。参考[Godot屏幕读取](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html)、[CompositorEffect透明后与解析](https://docs.godotengine.org/en/stable/classes/class_compositoreffect.html)。
+
+### R04原创「檐谷」实体双面牌
+实屋顶3.88m上有底座和背支杆，不挡橱窗与入口，原Noto字形OFL保留记录，不带字体全包或参考图。512×236原轨7对可认店牌、整字未过；1024×472同轨真实重渲3张，s136.80独立盲读朝车牌‘檐谷’、斜侧较小；不是放大截图也不是真机或全程可读。保留造型和独立开关，原暴雨进入/驾驶443.7855米物理相同、0等/拒、两个owner回收。无整街或新APK。原画私库 libfile_fde3_f-de1b941178f48191b5351a8adcc58686_6b60a47a8c6c8191b640c3050606b377 SHA256 e1dd33d17a4147f3266a0f6e21096615d6cd4d2da831c60897d4bfd437a97193。
