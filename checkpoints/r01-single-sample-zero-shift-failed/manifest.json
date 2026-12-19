@@ -1,0 +1,8 @@
+{
+  "sha256": "b7a57841f0dec5fe8b96a813ec8677d2960ef7f04e0c613ff149e58ca85e135a",
+  "library_file_id": "libfile_fde3_f-93360dc7ce748191ace8446185b7adea_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Original fixed storm pose, raw archive SHA 2cd4170ee0e5722733d14c74fa7ea9c3d61a5e4d3e7bc5a9bf9ddae7a6237330. Code and calibrated original-edge verification without new dynamic/mobile claims. Full replacement introduces objectionable non-offset patches; no merge.",
+  "parts": [
+    "proof-00.part"
+  ]
+}
