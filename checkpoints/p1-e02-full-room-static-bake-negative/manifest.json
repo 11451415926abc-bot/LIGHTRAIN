@@ -1,0 +1,8 @@
+{
+  "sha256": "131ade065c6a6bd39a63f258b715ad5dff0ea03cc1f81f70a470372710a298fb",
+  "library_file_id": "libfile_fde3_f-441ec5eab80c81918bf2c2c1038ccdf5_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Source and reproducibility in Git, exact original room baked GLB+source archived privately as libfile_fde3_f-0188cf3fa18881918e1eb6c6f19a1987_6b60a47a8c6c8191b640c3050606b377 SHA d731b644f28f52e001f3cfd0403de9b12fe43f740ffad7960dbcde34cac1f6a4; raw same-camera visual archive SHA 36d0ce4c5cca83e21e95c2de487ddc4cecb41fc25d52240bf99ecee336409da9.",
+  "parts": [
+    "proof-00.part"
+  ]
+}
