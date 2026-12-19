@@ -1,0 +1,9 @@
+{
+  "sha256": "0f35c8d653bb84feff99d9e2d1159be74861bf089d631adb0ed54696faad9b1a",
+  "library_file_id": "libfile_fde3_f-3e783a1be75481919518bb5959513b2f_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Two original Blender forms, source and patch; raw true same-state comparison and headless evidence private Library SHA256 dcd1d25318ae44ac2a972c69a5e0832968b7e0f776593f664ee522ae64f73271",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part"
+  ]
+}
