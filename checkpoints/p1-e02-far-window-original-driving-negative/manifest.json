@@ -1,0 +1,8 @@
+{
+  "sha256": "3f6bc8b9073d797a9eb3e038b200c8d51c5fcaf7dce65e63597a0e4a24a9e32b",
+  "library_file_id": "libfile_fde3_f-0915000cf7c881919f76042e5fd77d74_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Raw 14 Compatibility PNGs and sampled states (separate private Library ZIP SHA256 a47f4da5f2f32b6293f7bcde15996e22d2841426d7ab81b581e3e6ab11fb5bf4). Git carriers contain proof, experiment sources and blinded panel notes, not installed code.",
+  "parts": [
+    "proof-00.part"
+  ]
+}
