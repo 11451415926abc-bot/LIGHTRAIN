@@ -1,0 +1,15 @@
+{
+  "sha256": "73488f5b51a6786756859e6a6a10148cbcb477db269dc93b5ac63c7fa0c57df9",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part",
+    "proof-02.part",
+    "proof-03.part",
+    "proof-04.part",
+    "proof-05.part",
+    "proof-06.part",
+    "proof-07.part"
+  ],
+  "library_file_id": "libfile_fde3_f-44f22d5f1e30819181f1b03569072ea9_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "新建默认关闭的试件。两独立Godot工程验证关闭输出完全等同0.2.5；真生成36三角、54闭合边，0.91m单开间净宽。静态几何证据，待独立复核和画面验证，不是整街／Android。"
+}
