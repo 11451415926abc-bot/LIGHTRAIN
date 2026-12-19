@@ -1,0 +1,9 @@
+{
+  "sha256": "2a9631d4363ccfca39354f1281b4bc36c4bb5543d07394d02f540cfa4c366319",
+  "library_file_id": "libfile_fde3_f-1cc90640e744819190f09eeaa9aad906_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Original 43 actual software frames ZIP SHA 8928b01f352970334fdeb5d782fd590765252f26d992beeea8e9c3a238f46817. Two natural A/B MP4 clips (do not splice/claim realtime): early libfile_fde3_f-3fc819ddc61c8191b22738b2e9aacbe9_6b60a47a8c6c8191b640c3050606b377 SHA 345501fbc531036b7abaeba2e65ce4fe75e68e30a993439f9d74628d97b4ada6; late libfile_fde3_f-899d467dd8c88191b939422401eee99d_6b60a47a8c6c8191b640c3050606b377 SHA bb61a5168045ddb966e598b784a299680ab735a4d1614bb882811ea615eeee7f. Entire code cold checked; material input original CC0 private archive. No new install or mobile.",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part"
+  ]
+}
