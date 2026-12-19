@@ -1,0 +1,8 @@
+{
+  "sha256": "7916b0153a44d60510138852207d2c6e4770bae2f99c6a5964a6dc6711a53727",
+  "library_file_id": "libfile_fde3_f-0413660637808191af0c8e32c526888b_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Actual R05 native isolated raw payload exit 0 (not previous 0.2.5 smoke), candidate package 40143885 bytes SHA 1a7b63d90180ab0ef3480a8c54e039ada53a7b1d07c112941d3a5d4f9d1f2a16 only metadata, never signed/delivered; strict manifest failure. Official stable downloads separately reproducible.",
+  "parts": [
+    "proof-00.part"
+  ]
+}
