@@ -1,0 +1,22 @@
+{
+  "sha256": "21946f0a264416cb1e631191b35f7cc8bc427d52fe33241194de416cbcfd5419",
+  "library_file_id": "libfile_fde3_f-9a91258eee0481919c85ba0ef1e443f2_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "可复用建模族真实GLB：W04、E07、E13，三组Godot导入，待独审与实际车内视图，后排降低不可直接落位。",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part",
+    "proof-02.part",
+    "proof-03.part",
+    "proof-04.part",
+    "proof-05.part",
+    "proof-06.part",
+    "proof-07.part",
+    "proof-08.part",
+    "proof-09.part",
+    "proof-10.part",
+    "proof-11.part",
+    "proof-12.part",
+    "proof-13.part",
+    "proof-14.part"
+  ]
+}
