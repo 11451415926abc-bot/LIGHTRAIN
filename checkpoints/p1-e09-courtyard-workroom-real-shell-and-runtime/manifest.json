@@ -1,0 +1,9 @@
+{
+  "sha256": "1292a95ad2ef8de2642265eb474528d5228dd0b3c338d8418bb36bc9c39a1a30",
+  "library_file_id": "libfile_fde3_f-4fb9a091d9048191a351cdf7b4f530a6_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Original paired native Compatibility archive SHA 79a9055f852285ecb4c765060b78ac95f95e2a8d5fad2876190092b2fdee5ac5. Source, geometry and both real-input route proofs restorable; no APK, no real-device inference.",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part"
+  ]
+}
