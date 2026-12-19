@@ -1,0 +1,14 @@
+{
+  "sha256": "bdf218e08cb592ef50f7c246b1834b2122cb733db43d47b48c1d44b415c3648d",
+  "library_file_id": "libfile_fde3_f-2c0540b5e74481919be24df05ca2a34f_6b60a47a8c6c8191b640c3050606b377",
+  "scope": "Complete authored W05/E05 GLB, editable Blender scene, build script, isolated reversible patch, actual Godot original-control storm A/B and lifecycle logs. Visual frame replay saved independently when available.",
+  "parts": [
+    "proof-00.part",
+    "proof-01.part",
+    "proof-02.part",
+    "proof-03.part",
+    "proof-04.part",
+    "proof-05.part",
+    "proof-06.part"
+  ]
+}
