@@ -1,0 +1,7 @@
+{ samples: 473450, maxGainChangePer5cm: 0.006868703713638347 }
+R8 {
+  at4: [ -0.8, 6.754424205218055 ],
+  at26: [ -0.8, 5.66429769126755 ],
+  stationaryLitSteps: 568
+}
+R9 { at4: [ -1.65, 0 ], at26: [ -0.25, 0 ], stationaryLitSteps: 0 }

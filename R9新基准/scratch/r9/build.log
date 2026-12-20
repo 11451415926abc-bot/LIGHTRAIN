@@ -1,0 +1,12 @@
+r187-core 386692 -> 173120 bytes, tokens & AST OK
+r187-tsl 281516 -> 151540 bytes, tokens & AST OK
+r187-webgpu 352996 -> 198076 bytes, tokens & AST OK
+game 1185351 -> 898933 bytes, tokens & AST OK
+diagnostics 336 -> 249 bytes, tokens & AST OK
+release/LIGHTRAIN_VAULT1_R9.html 2261596 -> 1476623 bytes e5395c56dfb20dad3686c51b78dfc62cacbf5f2f37f00d0518d15a37eb341f7f
+r187-core 386692 -> 173120 bytes, tokens & AST OK
+r187-tsl 281516 -> 151540 bytes, tokens & AST OK
+r187-webgpu 352996 -> 198076 bytes, tokens & AST OK
+game 1317021 -> 1008696 bytes, tokens & AST OK
+diagnostics 24250 -> 19678 bytes, tokens & AST OK
+release/LIGHTRAIN_VAULT1_R9_DEV.html 2430499 -> 1619134 bytes 51a932aaf3e4a66d824578c3f328b940a8218d5ebaac4bd7f65c654e4b4a1174

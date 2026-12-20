@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>灯雨 R6 · 版本与源码复核</title>
+<style>
+*{box-sizing:border-box}body{background:#091521;color:#d8e6ec;max-width:890px;margin:auto;padding:38px 5% 64px;font:16px/1.8 system-ui}header,small{color:#a0b7c6}header{letter-spacing:.13em}h1{font-size:clamp(24px,5vw,38px);margin:10px 0 18px;line-height:1.4}h2{font-size:20px;margin:28px 0 8px}b,summary{color:#8adacb}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}article{padding:15px 20px;background:#122737;border-radius:12px}strong{font-size:27px;display:block;color:#f2e6cd}p{margin:10px 0}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;border-bottom:1px solid #30414f;padding:7px 3px}div{display:flex;border-radius:5px;overflow:hidden;height:12px;margin:15px 0}i{background:#6ec5bb}i+i{background:#7196b7}i+i+i{background:#ecba77}i+i+i+i{background:#ad8fae}small{display:block}aside{border-left:3px solid #e5b476;padding-left:16px;margin-top:24px}
+</style>
+<header>LIGHTRAIN　 /　 VAULT 1　 /　 R6</header>
+<h1>日常驾驶与开发诊断分开运行</h1>
+<section><article><strong>−8.84%</strong>单文件体积<br><small>从 1,612,321 减至 1,469,800 字节</small></article><article><strong>−36.92 MiB</strong>启动时的固定诊断缓冲区<br><small>只计算已验证移除的浮点数组</small></article></section>
+<h2>选择版本</h2><p>日常驾驶打开 <b>R6.html</b> 结尾的游戏文件。需要「记一下」、帧时间、线框、详细报告或 ZIP 导出时，单独打开 <b>R6_DEV.html</b> 结尾的开发版。R5 原文件保留用于回退。</p>
+<p>三版使用相同存档格式。浏览器可能将不同本地文件分开存储，请保留原文件和浏览器数据。换版本不会主动迁移或重置进度。</p>
+<h2>节省的内存来自哪里</h2>
+<div><i style="width:53.83%"></i><i style="width:27.42%"></i><i style="width:11.85%"></i><i style="width:6.9%"></i></div>
+<table><tr><th>启动分配</th><th>R5 和 R6 开发版</th><th>R6 正式版</th></tr>
+<tr><td>行驶明细 T2</td><td>20,840,448 B</td><td>0</td></tr>
+<tr><td>计时与间隔 T1</td><td>10,616,832 B</td><td>0</td></tr>
+<tr><td>诊断明细页</td><td>4,587,520 B</td><td>0</td></tr>
+<tr><td>启动及镜面采样</td><td>2,670,592 B</td><td>0</td></tr></table>
+<small>Chromium 测试页在 3D 引擎加载前统计 TypedArray 的申请容量。总计 38,715,392 字节，不能直接换算为 Android 进程占用、显存或帧率改善。</small>
+<h2>对照检查</h2>
+<p>15 个源码模块中 10 个逐字一致。保留原有的三份 Three.js r187 模块、车辆预热、建筑材质预热、动态分辨率、镜面调度和视觉效果。世界更新仅去掉建筑显示时的事件上报。错误提示、错误复制、物理异常保护和着色器检查仍可用。</p>
+<p>五款车载手机在空闲、接客、载客三种状态下的 15 张车机画布，与 R5 像素摘要一致。换机面板通过 9 组横屏尺寸检查。窄屏仍可横向切换。</p>
+<details><summary>长时间运行与资源回收</summary><p>对实际调度器做了 2,000 次模拟路段切换。3,996 次任务派发均结束，最大并发为 1，纹理队列历史保持在 12 条以内。代码还对镜面预热历史、缓存项和原始管线保留数量分别设置 14、72 和 96 的上限。播放器更换曲目列表或页面离开时会释放本地音频对象地址。上述数字没有计入 GPU 驱动内部缓存。</p></details>
+<aside>正式版和开发版分开打包，日常驾驶不保留逐帧记录。现有验证为桌面浏览器功能短测和模拟压力测试，尚未在 Find X9 Pro 上完成长时间运行验证。</aside></html>

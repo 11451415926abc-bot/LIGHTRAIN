@@ -1,0 +1,10 @@
+LIGHTRAIN_VAULT1_R9.html e5395c56dfb20dad3686c51b78dfc62cacbf5f2f37f00d0518d15a37eb341f7f
+Start [70.734375, 144.859375, False, 'native-ready', None]
+warm [{'facades': {'enabled': True, 'additionalTextures': 8, 'additionalPipelines': 9, 'completed': 0, 'mainFirst': 0, 'centerFirst': 0, 'events': 0, 'excluded': 0}, 'bounds': {'queued': 13, 'computed': 0, 'skipped': 0, 'expired': 0, 'slow': False, 'maxMs': 0}, 'pipeline': {'isolated': 0, 'published': 0, 'liveWon': 0, 'retired': 0}, 'failed': 0, 'initialVisible': {}, 'textures': [{'kind': 'tunnel', 'generation': 1, 'key': '1150:3350:0', 'entranceZ': 1150, 'mainGateZ': 230, 'status': 'stock-initial', 'scanned': 0, 'plannedVersions': 0, 'fencedVersions': 0, 'observedVersionSubmits': 0, 'unqueuedScans': 0, 'queued': 0, 'lapsed': 0, 'lapsedNodes': 0, 'stale': 0, 'clipped': False, 'maxScanMs': 0, 'firstUploadZ': None, 'lastUploadZ': None, 'distanceAtFirstUpload': None, 'distanceAtLastUpload': None, 'admittedAt': None, 'pending': None, 'error': None}, {'kind': 'bridge', 'generation': 1, 'key': '4300:7500:0', 'entranceZ': 4300, 'mainGateZ': 3380, 'status': 'stock-initial', 'scanned': 0, 'plannedVersions': 0, 'fencedVersions': 0, 'observedVersionSubmits': 0, 'unqueuedScans': 0, 'queued': 0, 'lapsed': 0, 'lapsedNodes': 0, 'stale': 0, 'clipped': False, 'maxScanMs': 0, 'firstUploadZ': None, 'lastUploadZ': None, 'distanceAtFirstUpload': None, 'distanceAtLastUpload': None, 'admittedAt': None, 'pending': None, 'error': None}]}, 0, True]
+[[0, 0, 0, 'XYZ'], [-0.37, 1.235, 0.16], 536, 246, 0, 1, 1.06, True]
+front 323872 [0, -85, [-68.77419070045653, 5.384746879112876], [-82.65, 1.7330393249341043], 9.826901820428873, 11.53592822398172] []
+dark 320424 [0, -85, [-68.77419070045653, 5.384746879112876], [-82.65, 1.7330393249341043], 0, 0] []
+high 325604 [0, -85, [-68.77419070045653, 5.384746879112876], [-82.65, 1.7330393249341043], 15.079644737231007, 15.079644737231007] []
+pass 340912 [0, -4, [-1.65, 0], [-68.77419070045653, 5.384746879112876], 9.826901820428873, 11.53592822398172] []
+left 334256 [0, -2.6, [-0.25, 0], [-68.77419070045653, 5.384746879112876], 9.826901820428873, 11.53592822398172] []
+errors []
